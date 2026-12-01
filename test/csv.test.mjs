@@ -48,6 +48,14 @@ const now = Date.parse('2026-11-24T12:00:00Z');
   assert.equal(guessKind('In Review'), 'doing');
   assert.equal(guessKind("Won't Do"), 'skip');
   assert.equal(guessKind('Done'), 'done');
+  // Azure Boards states
+  assert.equal(guessKind('New'), 'todo');
+  assert.equal(guessKind('Approved'), 'todo');
+  assert.equal(guessKind('Active'), 'doing');
+  assert.equal(guessKind('Committed'), 'doing');
+  assert.equal(guessKind('Resolved'), 'done');
+  assert.equal(guessKind('Removed'), 'skip');
+  assert.equal(guessKind('Closed'), 'done');
   console.log('columns ok');
 }
 

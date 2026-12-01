@@ -128,12 +128,15 @@ export function makeDateParser(order = 'dmy') {
 
 /* ---------- statuses ---------- */
 export const KINDS = { todo: 'Not started', doing: 'In progress', done: 'Done', skip: 'Left out' };
-const TODO_NAME = /^(to ?do|open|new|backlog|reopened|triage|icebox|planned|proposed|unstarted|selected for dev|ready for (dev|work|sprint|planning)|ready to (start|work)|not started|on hold|parked)/i;
-const SKIP_NAME = /^(cancell?ed|duplicate|won'?t|declined|rejected|obsolete|invalid|abandoned|not a bug|cannot reproduce)/i;
+const TODO_NAME = /^(to ?do|open|new|backlog|reopened|triage|icebox|planned|proposed|unstarted|selected for dev|ready for (dev|work|sprint|planning)|ready to (start|work)|not started|on hold|parked|approved)/i;
+const SKIP_NAME = /^(cancell?ed|removed|duplicate|won'?t|declined|rejected|obsolete|invalid|abandoned|not a bug|cannot reproduce)/i;
+// Azure Boards states that a bare name does not make obvious: Active and Committed mean work has started.
+const DOING_NAME = /^(active|committed)/i;
 const SKIP_RESOLUTION = /won'?t|duplicate|declin|reject|invalid|cannot reproduce|not a bug|obsolete|incomplete|abandon|cancel|unresolved/i;
 export function guessKind(status) {
   if (SKIP_NAME.test(status || '')) return 'skip';
   if (TODO_NAME.test(status || '')) return 'todo';
+  if (DOING_NAME.test(status || '')) return 'doing';
   return categoryOf(status, null);
 }
 function kindFromCategory(c) {
