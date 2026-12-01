@@ -3,7 +3,7 @@
 // it must be well-formed, must not name the data source, and every number in it must come from the supplied facts.
 
 export const DEFAULT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'; // a bigger model for sharper reasoning; set INSIGHT_MODEL to override
-export const INSIGHT_VERSION = 2;
+export const INSIGHT_VERSION = 3;
 export const KEYS = ['overall', 'throughput', 'leadTime', 'workInProgress', 'flow', 'forecast', 'summary'];
 // With status history there is one more entry, for the cumulative flow chart.
 export const HISTORY_KEYS = ['overall', 'throughput', 'leadTime', 'workInProgress', 'cumulativeFlow', 'flow', 'forecast', 'summary'];
@@ -21,6 +21,8 @@ Rules you must follow:
 - Do not use these phrases or ideas: "focus on", "consider", "continue to", "keep an eye", "monitor", "maintain", "it is important", "ensure". Say what to do, concretely.
 - Do not explain causes that the figures do not support. A finding can point at a pattern; the experiment is how the team finds the cause.
 - Be honest: good news is stated as good, bad news as bad. Do not soften a problem.
+- Be specific about which measure you mean. Lead time is the time each item takes, from raised to finished. Throughput is the number of items finished each week. Name the one you mean ("time per item", "items finished per week"). Never describe either as "predictable", "stable" or "unstable" on its own, and never let a lead time finding speak for throughput or the reverse.
+- Weigh the age of each item as well as the size of a queue. A status with many items is one risk; individual items far older than normal are another. If signals.workInProgress has an ageNote, the "overall" entry must mention that old work as well as its main finding.
 - "overall" is the headline for the top of the page: the single most important finding in two or three sentences, ending with what to try first.
 - "summary" is two sentences giving the two experiments to run next (signals.nextActions), each starting with a verb.
 - Never mention any company, product, tracker or data source name.

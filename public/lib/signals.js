@@ -33,13 +33,13 @@ export function insightSignals(report) {
     else s.throughput = { id: 'steady-output', insight: `Output is steady, between ${Math.min(...full)} and ${Math.max(...full)} a week, so capacity is not what limits delivery.`, experiment: `Stop pushing for faster finishing and cut what is started instead: the lever is the queue, not the team.` };
   }
 
-  // Lead time: two populations, a long tail, or a predictable service level.
+  // Lead time (time per item): two populations, a long tail, or a consistent service level. Wording says which measure it means: time per item, never "predictable" or "stable" alone.
   if (days.length >= 30 && lt.p50) {
     const quick = r0((days.filter((d) => d <= 7).length / days.length) * 100), slow = r0((days.filter((d) => d > 90).length / days.length) * 100);
     const ratio = r1(lt.p95 / lt.p50);
     if (quick >= 15 && slow >= 15) s.leadTime = { id: 'two-populations', insight: `${quick}% of items resolve within a week and ${slow}% take over 90 days. The ${lt.p50} day median describes neither group, so it should not be used as a promise.`, experiment: `Split the board into a quick lane and a planned lane with separate targets, and report the two lead times separately for the next four weeks.` };
     else if (ratio >= 5) s.leadTime = { id: 'long-tail', insight: `The slowest 1 in 20 items takes ${lt.p95} days, ${ratio} times the ${lt.p50} day median. People feel the tail, not the typical item.`, experiment: `Trace the five slowest items from the last month, find the shared wait (approval, hand-off, unclear scope) and set a rule: anything past ${lt.p85} days is split or swarmed.` };
-    else s.leadTime = { id: 'predictable', insight: `The 85th percentile of ${lt.p85} days is only ${r1(lt.p85 / lt.p50)} times the ${lt.p50} day median, so delivery times are predictable.`, experiment: `Publish ${lt.p85} days as the service level and treat any item past it as an incident worth a conversation.` };
+    else s.leadTime = { id: 'predictable', insight: `The 85th percentile of ${lt.p85} days is only ${r1(lt.p85 / lt.p50)} times the ${lt.p50} day median, so the time each item takes is consistent, with no long tail.`, experiment: `Publish ${lt.p85} days as the service level and treat any item past it as an incident worth a conversation.` };
   }
 
   // Work in progress: stuck in one status, too much started at once, or ageing.
@@ -48,12 +48,16 @@ export function insightSignals(report) {
     const bn = bottleneck(ages), topStatus = bn && bn.status, topN = bn ? bn.count : 0, topShare = bn ? bn.share : 0;
     const quiet = ages.filter((i) => i.idle != null && i.idle >= 30).length, quietShare = r0((quiet / n) * 100);
     const over = ages.filter((i) => lt.p85 != null && i.age > lt.p85).length, overShare = r0((over / n) * 100);
+    // Age per ticket, not only queue size: items far older than anything that normally finishes are flagged wherever they sit.
+    const old = ages.filter((i) => lt.p95 != null && i.age > lt.p95);
+    const ageNote = old.length >= 2 ? `${old.length} items in progress are older than the ${lt.p95} day 95th percentile lead time, the oldest ${r0(old[0].age)} days old in "${old[0].status}". Only 1 in 20 finished items took that long.` : null;
     const totalAge = ages.reduce((a, i) => a + i.age, 0), tenth = Math.max(1, Math.ceil(n / 10));
     const oldestShare = totalAge ? r0((ages.slice(0, tenth).reduce((a, i) => a + i.age, 0) / totalAge) * 100) : 0;
     if (bn) s.workInProgress = { id: 'stuck-in-status', insight: `${topShare}% of work in progress (${topN} of ${n} items) sits in one waiting status, "${topStatus}". Work is queueing there, not flowing through it.`, experiment: `Set a pull rule for that stage: nothing new enters it until an item leaves. Review what ${topStatus} is waiting on and check the count after two weeks.` };
     else if (quiet >= 5 && quietShare >= 25) s.workInProgress = { id: 'parked-work', insight: `${quiet} of ${n} items in progress (${quietShare}%) have had no update for 30 days or more. They are parked, not in progress, and they inflate both work in progress and lead time.`, experiment: `Move each parked item back to the queue or close it, then re-measure work in progress and median lead time after two weeks.` };
     else if (weeksOfWork >= 2.5) s.workInProgress = { id: 'too-much-started', insight: `${n} items are in progress, which is ${weeksOfWork} weeks of output at the recent rate of ${r1(last4)} a week. Every new item waits behind all of them, so the queue sets lead time.`, experiment: `Cap work in progress at ${cap} for four weeks. Start nothing new above the cap, and compare median lead time at the end.` };
     else s.workInProgress = { id: 'ageing-debt', insight: `The oldest ${tenth} ${tenth === 1 ? 'item holds' : 'items hold'} ${oldestShare}% of all the time work in progress has been open, and ${overShare}% of items are older than the typical ${lt.p85} day finish.`, experiment: `Take the ${tenth} oldest items and decide this week: finish, split or close. Make "oldest first" the standing pull rule.` };
+    if (ageNote) s.workInProgress.ageNote = ageNote;
   }
 
   // Cumulative flow: is the queue structurally outgrowing capacity, and how much raised work is never touched?
@@ -85,7 +89,7 @@ export function insightSignals(report) {
   const fc = report.forecast;
   if (fc && fc.calibration.judged >= 4) {
     const j = fc.calibration.judged, h = fc.calibration.atLeast85Held, miss = j - h, c85 = fc.outcomes.atLeast85, c50 = fc.outcomes.atLeast50;
-    if (h / j < 0.8) s.forecast = { id: 'overconfident', insight: `Past forecasts missed their own 85% level ${miss} times in ${j}, so output is less stable than the model assumes. The median of ${c50} items is a coin flip.`, experiment: `Commit to ${fc.outcomes.atLeast95} items, the 95% level, until the misses stop. Re-forecast every Monday and log each miss with its reason.` };
+    if (h / j < 0.8) s.forecast = { id: 'overconfident', insight: `Past forecasts missed their own 85% level ${miss} times in ${j}, so the number of items finished each week varied more than the model assumed. The median of ${c50} items is a coin flip.`, experiment: `Commit to ${fc.outcomes.atLeast95} items, the 95% level, until the misses stop. Re-forecast every Monday and log each miss with its reason.` };
     else s.forecast = { id: 'reliable', insight: `Past forecasts held at their 85% level ${h} times in ${j}. The ${c50} item median would be missed about half the time, and ${c85} is the number that has actually been safe.`, experiment: `Commit to ${c85} items for the next four weeks and treat anything above as upside. Re-forecast every Monday.` };
   }
 
@@ -109,7 +113,9 @@ export function insightSignals(report) {
   const ranked = order.map(([k, id]) => s[k] && s[k].id === id ? { chart: k, ...s[k] } : null).filter(Boolean);
   const pick = ranked[0] || Object.entries(s).map(([k, v]) => ({ chart: k, ...v }))[0];
   if (pick) {
-    s.overall = { id: pick.id, insight: pick.insight, experiment: pick.experiment };
+    // The headline weighs the age of each item as well as the size of a queue: old work is named even when another finding leads.
+    const agePick = s.workInProgress && s.workInProgress.ageNote && !['ageing-debt', 'parked-work'].includes(pick.id) ? ' ' + s.workInProgress.ageNote : '';
+    s.overall = { id: pick.id, insight: pick.insight + agePick, experiment: pick.experiment };
     s.nextActions = (ranked.length ? ranked : Object.entries(s).filter(([k]) => k !== 'overall').map(([k, v]) => ({ chart: k, ...v }))).slice(0, 2).map((x) => x.experiment);
   }
   return s;

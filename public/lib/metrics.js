@@ -11,6 +11,9 @@ export function startOfWeekUTC(ms) {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow);
 }
 const startOfDayUTC = (ms) => ms - (((ms % DAY) + DAY) % DAY);
+// The one window every chart and count shares: 26 whole weeks back from the start of this week, up to today.
+export const windowStartUTC = (now) => startOfWeekUTC(now) - WEEKS * 7 * DAY;
+const windowDaysFor = (now) => Math.round((startOfDayUTC(now) - windowStartUTC(now)) / DAY) + 1;
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 const r1 = (x) => (x == null ? null : Math.round(x * 10) / 10);
 const r0 = (x) => (x == null ? null : Math.round(x));
@@ -93,7 +96,7 @@ export function workItemAge(open, now) {
 }
 
 // Cumulative arrivals and departures per day. The gap between the lines is the net change in open work.
-export function arrivalsDepartures(arrivals, resolved, now, windowDays = WEEKS * 7) {
+export function arrivalsDepartures(arrivals, resolved, now, windowDays = windowDaysFor(now)) {
   const today = startOfDayUTC(now);
   const start = today - (windowDays - 1) * DAY;
   const a = new Array(windowDays).fill(0), d = new Array(windowDays).fill(0);
@@ -132,7 +135,7 @@ function stateAt(item, t, map) {
 }
 
 // Daily count of items raised in the window by where they stand that day. Stacked, the top edge is everything raised so far.
-export function cumulativeFlow(items, now, map, windowDays = WEEKS * 7) {
+export function cumulativeFlow(items, now, map, windowDays = windowDaysFor(now)) {
   const today = startOfDayUTC(now), start = today - (windowDays - 1) * DAY;
   const cohort = items.filter((it) => it.created >= start && it.created <= now);
   const days = [];
@@ -281,7 +284,7 @@ export function insightFacts(report, now) {
     },
     workInProgress: {
       itemsInProgress: report.age.count, medianAgeDays: report.age.p50,
-      itemsOlderThanP85LeadTime: over85.length, shareOlderPercent: report.age.count ? r0((over85.length / report.age.count) * 100) : 0,
+      itemsOlderThanP85LeadTime: over85.length, itemsOlderThanP95LeadTime: ages.filter((i) => report.leadTime.p95 != null && i.age > report.leadTime.p95).length, shareOlderPercent: report.age.count ? r0((over85.length / report.age.count) * 100) : 0,
       oldestDays: ages.length ? r0(ages[0].age) : null, byStatus: statuses,
       ...(wipFacts ? { overTime: wipFacts } : {}),
     },
@@ -320,11 +323,11 @@ export function buildEvidence(report, resolved, history, now) {
     if (parked) out.flow = oldest(ages, 'Oldest open work: finish, split or close');
     else if (quiet.length) out.flow = quietRow('Quietest work in progress: finish, hand back or close');
   }
-  const first = startOfWeekUTC(now) - WEEKS * 7 * DAY;
+  const first = windowStartUTC(now);
   const slow = (resolved || []).filter((r) => r.id != null && r.resolved >= first && r.resolved <= now && r.resolved >= r.created).map((r) => ({ id: r.id, d: Math.round((r.resolved - r.created) / DAY) })).sort((a, b) => b.d - a.d);
   if (slow.length) out.leadTime = { title: 'Slowest recent finishes: worth a short retrospective', items: take(slow, (r) => ({ id: r.id, note: `took ${r.d} days from raised to resolved` })) };
   if (history && history.items) {
-    const start = startOfDayUTC(now) - (WEEKS * 7 - 1) * DAY;
+    const start = windowStartUTC(now);
     const todo = history.items.filter((it) => it.id != null && it.created >= start && it.created <= now && stateAt(it, now, history.categories) === 'todo').sort((a, b) => a.created - b.created);
     if (todo.length) out.cumulativeFlow = { title: 'Oldest items raised and never started: decide on each', items: take(todo, (it) => ({ id: it.id, note: `raised ${Math.round((now - it.created) / DAY)} days ago, not started` })) };
   }
@@ -350,7 +353,7 @@ export function pipelineView(p) {
 // chart, weekly for the work-in-progress chart) and joined with straight lines.
 
 // Cumulative count of items raised in the window, and how many of those have finished, for each day.
-export function cohortBase(arrivals, resolved, now, windowDays = WEEKS * 7) {
+export function cohortBase(arrivals, resolved, now, windowDays = windowDaysFor(now)) {
   const today = startOfDayUTC(now), start = today - (windowDays - 1) * DAY;
   const raised = new Array(windowDays).fill(0), done = new Array(windowDays).fill(0);
   const at = (t) => Math.min(windowDays - 1, Math.floor((t - start) / DAY));
@@ -361,7 +364,7 @@ export function cohortBase(arrivals, resolved, now, windowDays = WEEKS * 7) {
 }
 
 // The dates the tracker is asked about.
-export function countPlan(now, windowDays = WEEKS * 7, weeks = WEEKS) {
+export function countPlan(now, windowDays = windowDaysFor(now), weeks = WEEKS) {
   const today = startOfDayUTC(now), start = today - (windowDays - 1) * DAY;
   const cohortDays = [];
   for (let i = 14; i < windowDays - 1; i += 14) cohortDays.push(iso(start + i * DAY));

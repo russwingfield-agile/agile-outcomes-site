@@ -143,4 +143,30 @@ const now = Date.parse('2026-11-24T12:00:00Z');
   assert.ok(r.notes.some((n) => /last updated date was used/.test(n)));
   console.log('fallback ok');
 }
+// --- every chart and count uses the same 26-week window, and dropped items are not raised work
+{
+  const r = buildYourReport(parseCsv(linearCsv(now)), {}, { now });
+  assert.ok(!r.error, r.error);
+  const rep = r.report, last = rep.flow.days.at(-1);
+  const tp = rep.throughput.weeks.reduce((a, w) => a + w.count, 0);
+  assert.equal(tp, rep.leadTime.n, 'throughput and lead time count the same items');
+  assert.equal(tp, last.departed, 'flow chart resolved matches throughput');
+  assert.equal(tp, r.counts.finishedInWindow, 'the note under the file matches the charts');
+  assert.equal(last.arrived, rep.cfd.raised, 'flow raised matches the cumulative flow cohort');
+  assert.equal(rep.flow.netChange, last.arrived - last.departed);
+  assert.equal(rep.flow.days[0].day, rep.throughput.weeks[0].week, 'flow starts in the first throughput week');
+  console.log('window ok');
+}
+// --- the headline weighs age per item as well as queue size; insights name the measure they mean
+{
+  const r = buildYourReport(parseCsv(linearCsv(now)), {}, { now });
+  const sg = r.report.facts.signals, wip = r.report.facts.workInProgress;
+  assert.ok(sg.workInProgress.ageNote && sg.overall.insight.includes(sg.workInProgress.ageNote), 'headline names old items even when a queue leads');
+  assert.ok(wip.itemsOlderThanP95LeadTime >= 2, 'facts carry the count of very old items');
+  for (const k of Object.keys(sg)) {
+    const t = (sg[k] && sg[k].insight) || '';
+    assert.ok(!/predictable|less stable|\bstable\b/i.test(t), 'vague wording in ' + k + ': ' + t);
+  }
+  console.log('headline age ok');
+}
 console.log('all csv tests ok');
