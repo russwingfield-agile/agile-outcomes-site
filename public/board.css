@@ -211,3 +211,6 @@
 .steps-row li{padding-block:clamp(8px,1.1vw,14px)}
 .steps-row .st{font-size:clamp(1.8rem,3vw,2.5rem)}
 .steps-row p{font-size:.95rem}
+
+.o-v[data-d="down"]::before{content:"▼ "}
+.o-spark .sl{stroke-linejoin:round}

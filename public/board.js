@@ -24,13 +24,17 @@
       { name: 'SOC 2', title: 'Pass the SOC 2 audit', target: 7, pool: ['Access review process', 'Encryption at rest', 'Incident response plan', 'Vendor risk register', 'Logging and alerting', 'Policy sign-off workflow', 'Evidence collection'] }
     ]
   };
-  /* the measure each outcome moves as work ships (always increasing, so the chart rises) */
+  /* the measure each outcome moves as work ships; b < a means it comes down */
   var METRIC = {
-    'Onboarding': { l: 'onboarded ≤5d', a: 31, b: 90, f: 'pct' }, 'Support': { l: 'self-served', a: 22, b: 60, f: 'pct' }, 'Cadence': { l: 'releases / mo', a: 1, b: 4, f: 'num' },
+    'Onboarding': { l: 'days to onboard', a: 14, b: 5, f: 'days' }, 'Support': { l: 'tickets / week', a: 420, b: 210, f: 'num' }, 'Cadence': { l: 'releases / mo', a: 1, b: 4, f: 'num' },
     'Renewals': { l: 'renewal rate', a: 82, b: 90, f: 'pct' }, 'NPS': { l: 'net promoter', a: 31, b: 50, f: 'num' }, 'Enterprise': { l: 'accounts won', a: 0, b: 3, f: 'num' },
-    'Germany': { l: 'DE revenue / mo', a: 0, b: 90, f: 'gbp' }, 'Partner API': { l: 'API calls / day', a: 0, b: 50, f: 'k' }, 'SOC 2': { l: 'controls passing', a: 38, b: 100, f: 'pct' }
+    'Germany': { l: 'DE revenue / mo', a: 0, b: 90, f: 'gbp' }, 'Partner API': { l: 'API calls / day', a: 0, b: 50, f: 'k' }, 'SOC 2': { l: 'open audit gaps', a: 24, b: 0, f: 'num' }
   };
-  var FMT = { pct: function (v) { return Math.round(v) + '%'; }, num: function (v) { return String(Math.round(v)); }, gbp: function (v) { return '£' + Math.round(v) + 'k'; }, k: function (v) { return Math.round(v) + 'k'; } };
+  var FMT = {
+    pct: function (v) { return Math.round(v) + '%'; }, num: function (v) { return String(Math.round(v)); },
+    gbp: function (v) { return '£' + Math.round(v) + 'k'; }, k: function (v) { return Math.round(v) + 'k'; },
+    days: function (v) { return (Math.round(v * 10) / 10).toFixed(1) + ' days'; }
+  };
   var SHARED = ['Usage analytics events', 'Notification service', 'Audit log', 'Public status page', 'Shared design system', 'Feature flag service', 'Search service'];
   var UNLINKED = ['Refactor legacy reports', 'Upgrade build tooling', 'Tweak footer layout', 'Rewrite admin help text', 'Rename internal tables', 'Swap the icon set'];
   var SLOTS = ['o1', 'o2', 'o3'];
@@ -147,26 +151,35 @@
     var l = p[p.length - 1];
     return d + ' L' + l.x + ',' + l.y;
   }
-  function paint(k, pts) {
-    var t = btn[k], l = pts[pts.length - 1], d = smooth(pts);
+  function paint(k, pts, dd) {
+    var t = btn[k], l = pts[pts.length - 1], d = dd !== undefined ? dd : smooth(pts);
     t.querySelector('.sl').setAttribute('d', d);
     t.querySelector('.sa').setAttribute('d', d ? d + ' L' + l.x + ',29 L' + pts[0].x + ',29 Z' : '');
     var c = t.querySelector('.sd'); c.setAttribute('cx', l.x); c.setAttribute('cy', l.y);
   }
+  /* cumulative progress after each delivered card; steps are uneven, like real changes landing */
+  function stepsOf(s) {
+    var n = theme(s).target, w = [], t = 0, i, r;
+    for (i = 1; i <= n; i++) { r = Math.abs(Math.sin(i * 12.9898 + ti[s] * 7.1 + s.charCodeAt(1) * 3.3) * 43758.5453) % 1; w.push(0.55 + r); t += w[i - 1]; }
+    var c = [0], a = 0;
+    w.forEach(function (x) { a += x; c.push(a / t); });
+    return c;
+  }
   function drawSpark(s) {
-    var th = theme(s), m = METRIC[th.name], n = th.target, dn = Math.min(done[s], n), pts = [], prev = 0;
+    var th = theme(s), m = METRIC[th.name], n = th.target, dn = Math.min(done[s], n), c = stepsOf(s);
+    var lo = Math.min(m.a, m.b), hi = Math.max(m.a, m.b), down = m.b < m.a;
+    function yOf(p) { var v = m.a + (m.b - m.a) * p; return TOP + H * (1 - (v - lo) / (hi - lo)); }
+    var pts = [], d = '';
     for (var i = 0; i <= dn; i++) {
-      var yn = i / n;
-      if (i > 0 && i < n) {
-        var nz = (Math.sin((i + 1) * 12.9898 + ti[s] * 7.1 + s.charCodeAt(1) * 3.3) * 43758.5453) % 1;
-        yn = Math.max(0, Math.min(1, yn + nz * 0.07)); yn = Math.max(yn, prev - 0.03);
-      }
-      prev = yn;
-      pts.push({ x: 1 + W * (i / n), y: TOP + H * (1 - yn) });
+      pts.push({ x: 1 + W * (i / n), y: yOf(c[i]) });
+      d += i === 0 ? 'M' + pts[0].x + ',' + pts[0].y : ' H' + pts[i].x + ' V' + pts[i].y;
     }
-    paint(s, pts);
-    var t = btn[s];
-    t.querySelector('.o-v').textContent = FMT[m.f](m.a + (m.b - m.a) * (dn / n));
+    paint(s, pts, dn > 0 ? d : '');
+    var t = btn[s], goal = t.querySelector('.sg'), gy = down ? TOP + H : TOP;
+    goal.setAttribute('y1', gy); goal.setAttribute('y2', gy);
+    var v = t.querySelector('.o-v');
+    v.textContent = FMT[m.f](m.a + (m.b - m.a) * c[dn]);
+    v.dataset.d = down ? 'down' : 'up';
     t.querySelector('.o-vl').textContent = m.l;
   }
   /* value lost: money burned on work that serves no outcome keeps climbing */
