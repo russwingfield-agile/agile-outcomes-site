@@ -437,7 +437,7 @@
   setInterval(function () {
     if (reduce || paused || hot || pinned || busy || drag || !vis || document.hidden || Date.now() - lastUser < 7000) return;
     try { tick(); } catch (err) { busy = false; if (window.console) console.warn('board tick', err); }
-  }, 2000);
+  }, 3000);
 
   var entered = false;
   if ('IntersectionObserver' in window) {
@@ -451,6 +451,27 @@
       }
     }, { threshold: 0.25 }).observe(root);
   } else { vis = true; }
+
+  /* "inside your own tools": the host tool changes. "in weeks": a week ruler fills. */
+  function running() { return !(reduce || paused || hot || pinned || drag || !vis || document.hidden); }
+  var TOOLS = ['Jira', 'Azure DevOps', 'Linear', 'GitHub Projects', 'Trello'], toolI = 0;
+  var toolEl = root.querySelector('.ob-tool b');
+  setInterval(function () {
+    if (!running()) return;
+    toolI = (toolI + 1) % TOOLS.length;
+    toolEl.textContent = TOOLS[toolI];
+    toolEl.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }, 4200);
+  var wk = [].slice.call(root.querySelectorAll('.ob-weeks i')), wfill = root.querySelector('.ob-weeks u'), prog = 0;
+  function ruler(w) {
+    wfill.style.width = Math.min(100, w) + '%';
+    wk.forEach(function (el, i) { el.classList.toggle('on', w >= i * 33.3 - 0.01); });
+  }
+  if (reduce) ruler(100);
+  else {
+    ruler(0);
+    setInterval(function () { if (!running()) return; prog = (prog + 0.5) % 108; ruler(prog); }, 200);
+  }
 
   renderTiles();
   stats();
