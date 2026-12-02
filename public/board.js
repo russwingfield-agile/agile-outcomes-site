@@ -1,26 +1,45 @@
-/* Outcome board: illustrative kanban. Hover or tap an outcome to trace the work serving it. */
+/* Outcome board: illustrative kanban. Hover or tap an outcome to trace the work serving it.
+   Outcomes hit their target, celebrate, then roll to a new outcome, so the board runs forever. */
 (function () {
   'use strict';
   var root = document.getElementById('ob');
   if (!root) return;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var NAMES = { o1: 'Onboarding', o2: 'Renewals', o3: 'Germany', u: 'No outcome' };
-  var BASE = { o1: 6, o2: 4, o3: 3 };
-  var POOL = {
-    o1: ['Self-serve account setup', 'Guided data import', 'Welcome checklist', 'Automated ID check', 'In-app progress tracker', 'Remove manual approval step'],
-    o2: ['Renewal reminder emails', 'Usage health score', 'One-click renewal flow', 'Account manager alerts', 'Annual plan discount', 'Churn-risk dashboard'],
-    o3: ['German language pack', 'GDPR consent flow', 'EUR pricing and VAT', 'Local payment methods', 'Legal pages in German', 'Frankfurt data hosting'],
-    u: ['Refactor legacy reports', 'Upgrade build tooling', 'Tweak footer layout', 'Rewrite admin help text']
+  /* three slots (colours), each cycling through outcomes with their own work */
+  var THEMES = {
+    o1: [
+      { name: 'Onboarding', title: 'Cut onboarding to 5 days', target: 6, pool: ['Self-serve account setup', 'Guided data import', 'Welcome checklist', 'Automated ID check', 'In-app progress tracker', 'Remove manual approval step', 'Pre-filled sign-up forms'] },
+      { name: 'Support', title: 'Halve support tickets', target: 7, pool: ['Help centre search', 'Inline error guidance', 'Status page for incidents', 'Auto-reply for common issues', 'Ticket tagging rules', 'Release notes in app', 'Chatbot hand-off'] },
+      { name: 'Cadence', title: 'Ship weekly, not monthly', target: 7, pool: ['Automated regression suite', 'Feature flags for rollout', 'One-click deploys', 'Release train calendar', 'Trunk-based branching', 'Canary releases', 'Rollback runbook'] }
+    ],
+    o2: [
+      { name: 'Renewals', title: 'Grow renewals by 8%', target: 6, pool: ['Renewal reminder emails', 'Usage health score', 'One-click renewal flow', 'Account manager alerts', 'Annual plan discount', 'Churn-risk dashboard', 'Cancellation survey'] },
+      { name: 'NPS', title: 'Lift NPS from 31 to 50', target: 7, pool: ['In-app NPS survey', 'Close the loop on detractors', 'Top-10 complaints sprint', 'Customer advisory board', 'Feedback tagging in CRM', 'Public roadmap page', 'Thank-you after wins'] },
+      { name: 'Enterprise', title: 'Win three enterprise accounts', target: 7, pool: ['SAML single sign-on', 'Security questionnaire pack', 'Admin role permissions', 'Usage-based billing', 'Data export API', 'Dedicated onboarding plan', 'Procurement-ready pricing'] }
+    ],
+    o3: [
+      { name: 'Germany', title: 'Launch in Germany by Q3', target: 5, pool: ['German language pack', 'GDPR consent flow', 'EUR pricing and VAT', 'Local payment methods', 'Legal pages in German', 'Frankfurt data hosting', 'German support hours'] },
+      { name: 'Partner API', title: 'Open the partner API', target: 7, pool: ['API key management', 'Rate limiting', 'Webhook events', 'Sandbox environment', 'OpenAPI documentation', 'Partner onboarding guide', 'Partner usage dashboard'] },
+      { name: 'SOC 2', title: 'Pass the SOC 2 audit', target: 7, pool: ['Access review process', 'Encryption at rest', 'Incident response plan', 'Vendor risk register', 'Logging and alerting', 'Policy sign-off workflow', 'Evidence collection'] }
+    ]
   };
+  var SHARED = ['Usage analytics events', 'Notification service', 'Audit log', 'Public status page', 'Shared design system', 'Feature flag service', 'Search service'];
+  var UNLINKED = ['Refactor legacy reports', 'Upgrade build tooling', 'Tweak footer layout', 'Rewrite admin help text', 'Rename internal tables', 'Swap the icon set'];
+  var SLOTS = ['o1', 'o2', 'o3'];
+  var ti = { o1: 0, o2: 0, o3: 0 };
+  var done = { o1: 4, o2: 3, o3: 2 };
+  var won = {};
+
   var SEED = [
-    ['b', 'o3', 'GDPR consent flow'], ['b', 'u', 'Refactor legacy reports'], ['b', 'o2', 'Churn-risk dashboard'],
-    ['d', 'o1', 'Guided data import'], ['d', 'o2', 'One-click renewal flow'], ['d', 'o3', 'EUR pricing and VAT'],
-    ['r', 'o1', 'Self-serve account setup'], ['r', 'o3', 'German language pack'],
-    ['x', 'o2', 'Renewal reminder emails'], ['x', 'o1', 'Welcome checklist'], ['x', 'u', 'Upgrade build tooling']
+    ['b', ['o3'], 'GDPR consent flow'], ['b', [], 'Refactor legacy reports'], ['b', ['o1', 'o2'], 'Usage analytics events'],
+    ['d', ['o1'], 'Guided data import'], ['d', ['o2'], 'One-click renewal flow'], ['d', ['o3'], 'EUR pricing and VAT'],
+    ['r', ['o1'], 'Self-serve account setup'], ['r', ['o2', 'o3'], 'Notification service'],
+    ['x', ['o2'], 'Renewal reminder emails'], ['x', ['o1'], 'Welcome checklist'], ['x', [], 'Upgrade build tooling']
   ];
 
   var order = ['b', 'd', 'r', 'x'];
+  var COLN = { b: 'Backlog', d: 'Doing', r: 'Review', x: 'Done' };
   var cols = { b: [], d: [], r: [], x: [] };
   var box = {}, colN = {};
   order.forEach(function (k) {
@@ -30,41 +49,71 @@
   var btn = {};
   [].forEach.call(root.querySelectorAll('.o'), function (b) { btn[b.dataset.o] = b; });
   var svg = root.querySelector('.ob-svg');
-  var retired = { o1: 0, o2: 0, o3: 0 };
-  var seq = 140, busy = false;
-
-  function all() { return order.reduce(function (a, k) { return a.concat(cols[k]); }, []); }
-  var COLN = { b: 'Backlog', d: 'Doing', r: 'Review', x: 'Done' };
-  var lastUser = 0, drag = null, picked = null, suppress = false;
   var live = root.querySelector('.ob-sr');
+  var seq = 140, busy = false, lastUser = 0, drag = null, picked = null, suppress = false;
+
+  function theme(s) { return THEMES[s][ti[s]]; }
+  function nameOf(s) { return s === 'u' ? 'No outcome' : theme(s).name; }
+  function all() { return order.reduce(function (a, k) { return a.concat(cols[k]); }, []); }
   function colOf(c) { return order.filter(function (k) { return cols[k].indexOf(c) > -1; })[0]; }
   function byEl(el) { return all().filter(function (c) { return c.el === el; })[0]; }
-  function label(c) { c.el.setAttribute('aria-label', c.t + ', ' + NAMES[c.o] + ', in ' + COLN[colOf(c)] + '. Arrow keys move it between columns.'); }
+  function serves(c, s) { return s === 'u' ? c.os.length === 0 : c.os.indexOf(s) > -1; }
+  function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function onBoard(t) { return all().some(function (c) { return c.t === t; }); }
+  function primary(c) { return c.os.length ? 'var(--' + c.os[0] + ')' : 'var(--muted)'; }
+  function label(c) {
+    var n = c.os.length ? c.os.map(nameOf).join(' and ') : 'no outcome';
+    c.el.setAttribute('aria-label', c.t + ', serves ' + n + ', in ' + COLN[colOf(c)] + '. Arrow keys move it between columns.');
+  }
 
-  function make(o, t) {
-    seq++;
+  /* ---------- cards ---------- */
+  function refresh(c, animate) {
+    var el = c.el;
+    el.dataset.o = c.os[0] || 'u';
+    if (c.os.length > 1) el.setAttribute('data-multi', ''); else el.removeAttribute('data-multi');
+    el.style.setProperty('--c', primary(c));
+    el.style.setProperty('--c1', primary(c));
+    el.style.setProperty('--c2', c.os[1] ? 'var(--' + c.os[1] + ')' : primary(c));
+    var chip = el.querySelector('.kc-chip'); chip.textContent = '';
+    (c.os.length ? c.os : ['u']).forEach(function (s) {
+      var i = document.createElement('i');
+      if (s !== 'u') i.style.background = 'var(--' + s + ')';
+      chip.appendChild(i);
+    });
+    chip.appendChild(document.createTextNode(c.os.length ? c.os.map(nameOf).join(' + ') : 'No outcome'));
+    var t = el.querySelector('.kc-t');
+    if (t.textContent !== c.t) {
+      t.textContent = c.t;
+      if (animate && !reduce) t.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 500 });
+    }
+  }
+  function make(os, t) {
+    seq++; if (seq > 899) seq = 141;
     var el = document.createElement('article');
-    el.className = 'kc';
-    el.dataset.o = o;
-    el.tabIndex = 0;
-    el.style.setProperty('--c', o === 'u' ? 'var(--muted)' : 'var(--' + o + ')');
+    el.className = 'kc'; el.tabIndex = 0;
     var top = document.createElement('div'); top.className = 'kc-top';
     var id = document.createElement('span'); id.className = 'kc-id'; id.textContent = 'AO-' + seq;
     var chip = document.createElement('span'); chip.className = 'kc-chip';
-    var dot = document.createElement('i'); chip.appendChild(dot); chip.appendChild(document.createTextNode(NAMES[o]));
     top.appendChild(id); top.appendChild(chip);
-    var p = document.createElement('p'); p.className = 'kc-t'; p.textContent = t;
+    var p = document.createElement('p'); p.className = 'kc-t';
     el.appendChild(top); el.appendChild(p);
-    return { o: o, t: t, el: el };
+    var c = { os: os.slice(), t: t, el: el };
+    refresh(c);
+    return c;
   }
-
-  function onBoard(t) { return all().some(function (c) { return c.t === t; }); }
-  function pick() {
+  function freeTitle(pool) {
+    var free = pool.filter(function (t) { return !onBoard(t); });
+    return rnd(free.length ? free : pool);
+  }
+  function spawnCard() {
     var r = Math.random();
-    var o = r < 0.16 ? 'u' : ['o1', 'o2', 'o3'][Math.floor(Math.random() * 3)];
-    var free = POOL[o].filter(function (t) { return !onBoard(t); });
-    if (!free.length) return pick();
-    return make(o, free[Math.floor(Math.random() * free.length)]);
+    if (r < 0.14) return make([], freeTitle(UNLINKED));
+    if (r < 0.32) {
+      var a = rnd(SLOTS), b = rnd(SLOTS.filter(function (s) { return s !== a; }));
+      return make([a, b], freeTitle(SHARED));
+    }
+    var s = rnd(SLOTS);
+    return make([s], freeTitle(theme(s).pool));
   }
 
   SEED.forEach(function (s) {
@@ -73,26 +122,63 @@
     box[s[0]].appendChild(c.el);
   });
 
-  /* ---------- stats ---------- */
-  var lastShipped = {};
+  /* ---------- tiles, stats, wins ---------- */
+  function renderTiles() {
+    SLOTS.forEach(function (s) { btn[s].querySelector('.o-t').textContent = theme(s).title; });
+  }
+  var lastDone = {};
   function stats() {
-    ['o1', 'o2', 'o3'].forEach(function (o) {
-      var shipped = BASE[o] + retired[o], inflight = 0, queued = 0;
-      cols.x.forEach(function (c) { if (c.o === o) shipped++; });
-      cols.d.concat(cols.r).forEach(function (c) { if (c.o === o) inflight++; });
-      cols.b.forEach(function (c) { if (c.o === o) queued++; });
-      var m = btn[o].querySelector('.o-m');
-      m.innerHTML = '<b></b> shipped · ' + inflight + ' in flight';
-      var b = m.querySelector('b');
-      b.textContent = shipped;
-      if (lastShipped[o] !== undefined && shipped > lastShipped[o] && !reduce) { b.classList.add('pop'); }
-      lastShipped[o] = shipped;
-      btn[o].querySelector('.o-bar b').style.setProperty('--p', Math.round(100 * shipped / (shipped + inflight + queued)) + '%');
+    SLOTS.forEach(function (s) {
+      var th = theme(s), inflight = 0;
+      cols.d.concat(cols.r).forEach(function (c) { if (serves(c, s)) inflight++; });
+      var m = btn[s].querySelector('.o-m');
+      if (won[s]) {
+        m.textContent = '✓ Outcome achieved';
+      } else {
+        m.innerHTML = '<b></b>/' + th.target + ' shipped · ' + inflight + ' in flight';
+        var b = m.querySelector('b');
+        b.textContent = done[s];
+        if (lastDone[s] !== undefined && done[s] > lastDone[s] && !reduce) b.classList.add('pop');
+      }
+      lastDone[s] = done[s];
+      btn[s].querySelector('.o-bar b').style.setProperty('--p', Math.min(100, Math.round(100 * done[s] / th.target)) + '%');
+      if (done[s] >= th.target && !won[s]) win(s);
     });
-    var n = all().filter(function (c) { return c.o === 'u'; }).length;
+    var n = all().filter(function (c) { return !c.os.length; }).length;
     btn.u.querySelector('.o-m').textContent = n + (n === 1 ? ' card' : ' cards') + ' on this board';
     order.forEach(function (k) { colN[k].textContent = cols[k].length; });
     all().forEach(label);
+  }
+  function win(s) {
+    won[s] = true;
+    btn[s].classList.add('won');
+    btn[s].querySelector('.o-m').textContent = '✓ Outcome achieved';
+    if (live) live.textContent = 'Outcome achieved: ' + theme(s).title;
+    setTimeout(function () { rotate(s); }, reduce ? 1500 : 3600);
+  }
+  function rotate(s) {
+    ti[s] = (ti[s] + 1) % THEMES[s].length;
+    done[s] = 0; lastDone[s] = 0; won[s] = false;
+    btn[s].classList.remove('won');
+    var t = btn[s].querySelector('.o-t');
+    t.textContent = theme(s).title;
+    if (!reduce) t.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    var gone = [];
+    all().forEach(function (c) {
+      if (c.os.indexOf(s) < 0) return;
+      if (c.os.length > 1) { c.os = c.os.filter(function (x) { return x !== s; }); refresh(c, true); return; }
+      if (colOf(c) === 'x') { gone.push(c); return; }
+      c.t = freeTitle(theme(s).pool); refresh(c, true);
+    });
+    if (gone.length) {
+      gone.forEach(function (c) { if (!reduce) c.el.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.92)' }], { duration: 300, fill: 'forwards' }); });
+      setTimeout(function () {
+        flip(function () { gone.forEach(function (c) { var i = cols.x.indexOf(c); if (i > -1) cols.x.splice(i, 1); c.el.remove(); }); });
+      }, reduce ? 0 : 310);
+    }
+    all().forEach(function (c) { if (c.os.length > 1) refresh(c); });
+    stats();
+    apply();
   }
 
   /* ---------- FLIP move ---------- */
@@ -109,14 +195,19 @@
       });
     }
     stats();
-    setTimeout(function () { lines(focusId()); }, 600);
+    setTimeout(function () { lines(fs()); }, 600);
+  }
+  /* shipped count follows cards entering and leaving Done */
+  function track(c, from, to) {
+    if (to === 'x' && from !== 'x') c.os.forEach(function (s) { done[s]++; });
+    if (from === 'x' && to !== 'x') c.os.forEach(function (s) { done[s] = Math.max(0, done[s] - 1); });
   }
   function move(c, from, to) {
     cols[from].splice(cols[from].indexOf(c), 1);
     cols[to].push(c);
     box[to].appendChild(c.el);
+    track(c, from, to);
   }
-
   /* move a card anywhere (drag, keyboard, tap) */
   function moveTo(c, to, idx, rect) {
     var from = colOf(c);
@@ -127,6 +218,7 @@
       cols[to].splice(idx, 0, c);
       var next = cols[to][idx + 1];
       box[to].insertBefore(c.el, next ? next.el : null);
+      track(c, from, to);
     }, rect ? new Map([[c, rect]]) : null);
     if (live && from !== to) live.textContent = c.t + ' moved to ' + COLN[to];
   }
@@ -139,17 +231,17 @@
     if (cols.b.length && cols.d.length < 3) acts.push('bd');
     if (cols.b.length < 3) acts.push('spawn');
     if (!acts.length) return;
-    var a = acts[Math.floor(Math.random() * acts.length)];
+    var a = rnd(acts);
     if (a === 'retire') {
       var c = cols.x[0];
       busy = true;
-      c.el.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.92)' }], { duration: 280, fill: 'forwards' });
+      if (!reduce) c.el.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.92)' }], { duration: 280, fill: 'forwards' });
       setTimeout(function () {
-        flip(function () { cols.x.shift(); c.el.remove(); if (c.o !== 'u') retired[c.o]++; });
-        busy = false;
+        try { flip(function () { var i = cols.x.indexOf(c); if (i > -1) cols.x.splice(i, 1); c.el.remove(); }); }
+        finally { busy = false; }
       }, 290);
     } else if (a === 'spawn') {
-      var n = pick();
+      var n = spawnCard();
       flip(function () { cols.b.push(n); box.b.appendChild(n.el); });
       if (!reduce) n.el.animate([{ opacity: 0, transform: 'translateY(12px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
     } else {
@@ -159,73 +251,92 @@
   }
 
   /* ---------- focus + connectors ---------- */
-  var hover = null, pinned = null;
-  function focusId() { return pinned || hover; }
+  var hoverSlot = null, hoverCard = null, pinned = null;
+  function fs() {
+    if (pinned) return { slots: [pinned], card: null };
+    if (hoverCard) return { slots: hoverCard.os.length ? hoverCard.os.slice() : ['u'], card: hoverCard };
+    if (hoverSlot) return { slots: [hoverSlot], card: null };
+    return null;
+  }
+  function isLit(c, f) { return f.slots.some(function (s) { return serves(c, s); }); }
 
   function lines(f) {
     svg.innerHTML = '';
-    if (!f || f === 'u' || window.innerWidth <= 980) return;
+    if (!f || window.innerWidth <= 980) return;
     var rr = root.getBoundingClientRect();
-    var br = btn[f].getBoundingClientRect();
-    var x1 = br.left + br.width / 2 - rr.left, y1 = br.bottom - rr.top - 2;
     var NS = 'http://www.w3.org/2000/svg';
-    var made = [];
-    all().forEach(function (c, i) {
-      if (c.o !== f) return;
-      var r = c.el.getBoundingClientRect();
-      var x2 = r.left + r.width / 2 - rr.left, y2 = r.top - rr.top - 3;
-      var my = (y1 + y2) / 2;
-      var d = 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + my + ' ' + x2 + ',' + my + ' ' + x2 + ',' + y2;
-      var col = 'var(--' + f + ')';
-      ['glow', 'core'].forEach(function (cls) {
-        var p = document.createElementNS(NS, 'path');
-        p.setAttribute('d', d); p.setAttribute('pathLength', '1'); p.setAttribute('class', cls); p.setAttribute('stroke', col);
-        svg.appendChild(p); made.push(p);
+    var made = [], k = 0;
+    f.slots.forEach(function (s) {
+      if (s === 'u') return;
+      var br = btn[s].getBoundingClientRect();
+      var x1 = br.left + br.width / 2 - rr.left, y1 = br.bottom - rr.top - 2;
+      var targets = f.card ? (serves(f.card, s) ? [f.card] : []) : all().filter(function (c) { return serves(c, s); });
+      targets.forEach(function (c) {
+        var r = c.el.getBoundingClientRect();
+        var x2 = r.left + r.width / 2 - rr.left, y2 = r.top - rr.top - 3;
+        var my = (y1 + y2) / 2;
+        var d = 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + my + ' ' + x2 + ',' + my + ' ' + x2 + ',' + y2;
+        var col = 'var(--' + s + ')';
+        ['glow', 'core'].forEach(function (cls) {
+          var p = document.createElementNS(NS, 'path');
+          p.setAttribute('d', d); p.setAttribute('pathLength', '1'); p.setAttribute('class', cls); p.setAttribute('stroke', col);
+          p.dataset.i = k; svg.appendChild(p); made.push(p);
+        });
+        var dot = document.createElementNS(NS, 'circle');
+        dot.setAttribute('cx', x2); dot.setAttribute('cy', y2); dot.setAttribute('r', 4); dot.setAttribute('fill', col);
+        dot.dataset.i = k; svg.appendChild(dot); made.push(dot);
+        k++;
       });
-      var dot = document.createElementNS(NS, 'circle');
-      dot.setAttribute('cx', x2); dot.setAttribute('cy', y2); dot.setAttribute('r', 4); dot.setAttribute('fill', col);
-      svg.appendChild(dot); made.push(dot);
     });
     void svg.getBoundingClientRect();
-    made.forEach(function (p, i) {
-      if (!reduce) p.style.transitionDelay = (Math.floor(i / 3) * 60) + 'ms';
+    made.forEach(function (p) {
+      if (!reduce) p.style.transitionDelay = (p.dataset.i * 60) + 'ms';
       p.classList.add('go');
     });
   }
 
   function apply() {
-    var f = focusId();
+    var f = fs();
     root.classList.toggle('has-focus', !!f);
-    all().forEach(function (c) { c.el.classList.toggle('lit', c.o === f); });
+    all().forEach(function (c) {
+      var on = !!f && isLit(c, f), cc = primary(c);
+      if (on && f.slots.length === 1 && c.os.length > 1 && serves(c, f.slots[0])) cc = 'var(--' + f.slots[0] + ')';
+      c.el.classList.toggle('lit', on);
+      c.el.style.setProperty('--c', cc);
+    });
     Object.keys(btn).forEach(function (k) {
-      btn[k].classList.toggle('lit', k === f);
+      btn[k].classList.toggle('lit', !!f && f.slots.indexOf(k) > -1);
       btn[k].setAttribute('aria-pressed', String(pinned === k));
     });
     lines(f);
   }
-  function setHover(id) { if (hover === id) return; hover = id; apply(); }
+  function setHov(slot, card) {
+    if (hoverSlot === slot && hoverCard === card) return;
+    hoverSlot = slot; hoverCard = card; apply();
+  }
   function togglePin(id) { pinned = pinned === id ? null : id; apply(); }
 
   Object.keys(btn).forEach(function (k) {
     var b = btn[k];
-    b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') setHover(k); });
-    b.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') setHover(null); });
-    b.addEventListener('focus', function () { if (b.matches(':focus-visible')) setHover(k); });
-    b.addEventListener('blur', function () { setHover(null); });
+    b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') setHov(k, null); });
+    b.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') setHov(null, null); });
+    b.addEventListener('focus', function () { if (b.matches(':focus-visible')) setHov(k, null); });
+    b.addEventListener('blur', function () { setHov(null, null); });
     b.addEventListener('click', function () { togglePin(k); });
   });
   var board = root.querySelector('.ob-board');
   board.addEventListener('pointermove', function (e) {
     if (e.pointerType !== 'mouse' || (drag && drag.on)) return;
     var k = e.target.closest('.kc');
-    setHover(k ? k.dataset.o : null);
+    setHov(null, k ? byEl(k) : null);
     if (k) {
       var r = k.getBoundingClientRect();
       k.style.setProperty('--cx', (e.clientX - r.left) + 'px');
       k.style.setProperty('--cy', (e.clientY - r.top) + 'px');
     }
   });
-  board.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') setHover(null); });
+  board.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') setHov(null, null); });
+
   /* drag with the mouse */
   function colAt(x, y) { var el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('.col') : null; }
   function dropIndex(to, c, y) {
@@ -255,7 +366,7 @@
     var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.on) {
       if (Math.hypot(dx, dy) < 6) return;
-      drag.on = true; hover = null;
+      drag.on = true; hoverSlot = null; hoverCard = null;
       drag.c.el.classList.add('dragging'); root.classList.add('dragging');
       apply();
     }
@@ -266,16 +377,16 @@
   window.addEventListener('pointerup', function (e) { if (drag && e.pointerId === drag.id) endDrag(e, false); });
   window.addEventListener('pointercancel', function (e) { if (drag && e.pointerId === drag.id) endDrag(e, true); });
 
-  /* tap to pick up, tap a column to drop (touch) */
-  function unpick() { if (picked) picked.el.classList.remove('picked'); picked = null; root.classList.remove('has-pick'); }
-  function pick(c) { unpick(); picked = c; c.el.classList.add('picked'); root.classList.add('has-pick'); }
+  /* touch: tap a card to pick it up, tap a column to drop it */
+  function putDown() { if (picked) picked.el.classList.remove('picked'); picked = null; root.classList.remove('has-pick'); }
+  function pickUp(c) { putDown(); picked = c; c.el.classList.add('picked'); root.classList.add('has-pick'); }
   board.addEventListener('click', function (e) {
     if (suppress) return;
     var k = e.target.closest('.kc'), col = e.target.closest('.col');
-    if (picked && col && !k) { var m = picked; unpick(); moveTo(m, col.dataset.col); return; }
+    if (picked && col && !k) { var m = picked; putDown(); moveTo(m, col.dataset.col); return; }
     if (k) {
-      var c = byEl(k); togglePin(c.o);
-      if (e.pointerType === 'touch' || e.pointerType === 'pen') { if (picked === c) unpick(); else pick(c); }
+      var c = byEl(k); togglePin(c.os[0] || 'u');
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') { if (picked === c) putDown(); else pickUp(c); }
     }
   });
   /* keyboard: arrow keys move the focused card between columns */
@@ -289,7 +400,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (drag && drag.on) endDrag(e, true);
-    unpick();
+    putDown();
     if (pinned) { pinned = null; apply(); }
   });
   document.addEventListener('click', function (e) { if (pinned && !root.contains(e.target)) { pinned = null; apply(); } });
@@ -305,9 +416,8 @@
       root.style.setProperty('--my', (e.clientY - r.top) + 'px');
     });
   });
-
   var rz = 0;
-  window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { lines(focusId()); }, 120); });
+  window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { lines(fs()); }, 120); });
 
   /* ---------- autoplay ---------- */
   var hot = false, vis = false, paused = false;
@@ -326,8 +436,8 @@
 
   setInterval(function () {
     if (reduce || paused || hot || pinned || busy || drag || !vis || document.hidden || Date.now() - lastUser < 7000) return;
-    tick();
-  }, 2300);
+    try { tick(); } catch (err) { busy = false; if (window.console) console.warn('board tick', err); }
+  }, 2000);
 
   var entered = false;
   if ('IntersectionObserver' in window) {
@@ -342,6 +452,7 @@
     }, { threshold: 0.25 }).observe(root);
   } else { vis = true; }
 
+  renderTiles();
   stats();
   apply();
 })();

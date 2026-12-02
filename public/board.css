@@ -120,3 +120,14 @@
 .steps-row li{border-bottom:0;border-top:1px solid var(--line);align-content:start}
 .steps-row .st{font-size:clamp(2.1rem,4vw,3.3rem)}
 @media (max-width:760px){.steps-row{grid-template-columns:minmax(0,1fr)}.steps-row li{border-top:1px solid var(--line)}}
+
+/* outcome achieved */
+.o.won{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 38px -8px var(--c)}
+.o.won .o-m{color:var(--c);font-weight:700}
+.o.won::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--c);pointer-events:none;animation:ob-ring 1.3s ease-out forwards}
+@keyframes ob-ring{from{opacity:.95;scale:1}to{opacity:0;scale:1.07}}
+
+/* card serving two outcomes: split rail and two dots */
+.kc[data-multi],.ob.has-focus .kc[data-multi].lit{border-left-width:1px}
+.kc[data-multi]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--c1),var(--c2))}
+.kc-chip i+i{margin-left:-1px}
