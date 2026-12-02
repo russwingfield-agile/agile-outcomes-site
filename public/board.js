@@ -24,6 +24,13 @@
       { name: 'SOC 2', title: 'Pass the SOC 2 audit', target: 7, pool: ['Access review process', 'Encryption at rest', 'Incident response plan', 'Vendor risk register', 'Logging and alerting', 'Policy sign-off workflow', 'Evidence collection'] }
     ]
   };
+  /* the measure each outcome moves as work ships (always increasing, so the chart rises) */
+  var METRIC = {
+    'Onboarding': { l: 'onboarded ≤5d', a: 31, b: 90, f: 'pct' }, 'Support': { l: 'self-served', a: 22, b: 60, f: 'pct' }, 'Cadence': { l: 'releases / mo', a: 1, b: 4, f: 'num' },
+    'Renewals': { l: 'renewal rate', a: 82, b: 90, f: 'pct' }, 'NPS': { l: 'net promoter', a: 31, b: 50, f: 'num' }, 'Enterprise': { l: 'accounts won', a: 0, b: 3, f: 'num' },
+    'Germany': { l: 'DE revenue / mo', a: 0, b: 90, f: 'gbp' }, 'Partner API': { l: 'API calls / day', a: 0, b: 50, f: 'k' }, 'SOC 2': { l: 'controls passing', a: 38, b: 100, f: 'pct' }
+  };
+  var FMT = { pct: function (v) { return Math.round(v) + '%'; }, num: function (v) { return String(Math.round(v)); }, gbp: function (v) { return '£' + Math.round(v) + 'k'; }, k: function (v) { return Math.round(v) + 'k'; } };
   var SHARED = ['Usage analytics events', 'Notification service', 'Audit log', 'Public status page', 'Shared design system', 'Feature flag service', 'Search service'];
   var UNLINKED = ['Refactor legacy reports', 'Upgrade build tooling', 'Tweak footer layout', 'Rewrite admin help text', 'Rename internal tables', 'Swap the icon set'];
   var SLOTS = ['o1', 'o2', 'o3'];
@@ -32,10 +39,10 @@
   var won = {};
 
   var SEED = [
-    ['b', ['o3'], 'GDPR consent flow'], ['b', [], 'Refactor legacy reports'], ['b', ['o1', 'o2'], 'Usage analytics events'],
-    ['d', ['o1'], 'Guided data import'], ['d', ['o2'], 'One-click renewal flow'], ['d', ['o3'], 'EUR pricing and VAT'],
-    ['r', ['o1'], 'Self-serve account setup'], ['r', ['o2', 'o3'], 'Notification service'],
-    ['x', ['o2'], 'Renewal reminder emails'], ['x', ['o1'], 'Welcome checklist'], ['x', [], 'Upgrade build tooling']
+    ['b', ['o3'], 'GDPR consent flow'], ['b', [], 'Refactor legacy reports'], ['b', ['o1', 'o2'], 'Usage analytics events'], ['b', ['o2'], 'Churn-risk dashboard'],
+    ['d', ['o1'], 'Guided data import'], ['d', ['o2'], 'One-click renewal flow'], ['d', ['o3'], 'EUR pricing and VAT'], ['d', [], 'Tweak footer layout'],
+    ['r', ['o1'], 'Self-serve account setup'], ['r', ['o2', 'o3'], 'Notification service'], ['r', [], 'Rewrite admin help text'],
+    ['x', ['o2'], 'Renewal reminder emails'], ['x', ['o1'], 'Welcome checklist'], ['x', [], 'Upgrade build tooling'], ['x', ['o3'], 'German language pack']
   ];
 
   var order = ['b', 'd', 'r', 'x'];
@@ -107,8 +114,8 @@
   }
   function spawnCard() {
     var r = Math.random();
-    if (r < 0.14) return make([], freeTitle(UNLINKED));
-    if (r < 0.32) {
+    if (r < 0.24) return make([], freeTitle(UNLINKED));
+    if (r < 0.42) {
       var a = rnd(SLOTS), b = rnd(SLOTS.filter(function (s) { return s !== a; }));
       return make([a, b], freeTitle(SHARED));
     }
@@ -121,6 +128,64 @@
     cols[s[0]].push(c);
     box[s[0]].appendChild(c.el);
   });
+
+  /* ---------- little charts on the tiles ---------- */
+  var W = 86, TOP = 3, H = 24;
+  function chartHTML(id) {
+    return '<span class="o-v"></span><span class="o-vl"></span>' +
+      '<svg class="o-spark" width="88" height="30" viewBox="0 0 88 30" aria-hidden="true"><defs><linearGradient id="g-' + id + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" style="stop-color:var(--sc);stop-opacity:.4"/><stop offset="1" style="stop-color:var(--sc);stop-opacity:0"/></linearGradient></defs>' +
+      '<line class="sg" x1="1" y1="' + TOP + '" x2="87" y2="' + TOP + '"/><path class="sa" fill="url(#g-' + id + ')"/><path class="sl"/><circle class="sd" r="3"/></svg>';
+  }
+  Object.keys(btn).forEach(function (k) {
+    var w = document.createElement('span'); w.className = 'o-c'; w.innerHTML = chartHTML(k); btn[k].appendChild(w);
+  });
+  function smooth(p) {
+    if (p.length < 2) return '';
+    var d = 'M' + p[0].x + ',' + p[0].y;
+    for (var i = 1; i < p.length - 1; i++) d += ' Q' + p[i].x + ',' + p[i].y + ' ' + (p[i].x + p[i + 1].x) / 2 + ',' + (p[i].y + p[i + 1].y) / 2;
+    var l = p[p.length - 1];
+    return d + ' L' + l.x + ',' + l.y;
+  }
+  function paint(k, pts) {
+    var t = btn[k], l = pts[pts.length - 1], d = smooth(pts);
+    t.querySelector('.sl').setAttribute('d', d);
+    t.querySelector('.sa').setAttribute('d', d ? d + ' L' + l.x + ',29 L' + pts[0].x + ',29 Z' : '');
+    var c = t.querySelector('.sd'); c.setAttribute('cx', l.x); c.setAttribute('cy', l.y);
+  }
+  function drawSpark(s) {
+    var th = theme(s), m = METRIC[th.name], n = th.target, dn = Math.min(done[s], n), pts = [], prev = 0;
+    for (var i = 0; i <= dn; i++) {
+      var yn = i / n;
+      if (i > 0 && i < n) {
+        var nz = (Math.sin((i + 1) * 12.9898 + ti[s] * 7.1 + s.charCodeAt(1) * 3.3) * 43758.5453) % 1;
+        yn = Math.max(0, Math.min(1, yn + nz * 0.07)); yn = Math.max(yn, prev - 0.03);
+      }
+      prev = yn;
+      pts.push({ x: 1 + W * (i / n), y: TOP + H * (1 - yn) });
+    }
+    paint(s, pts);
+    var t = btn[s];
+    t.querySelector('.o-v').textContent = FMT[m.f](m.a + (m.b - m.a) * (dn / n));
+    t.querySelector('.o-vl').textContent = m.l;
+  }
+  /* value lost: money burned on work that serves no outcome keeps climbing */
+  var lost = 18, lostH = [10, 11.2, 12.1, 13.6, 14.4, 15.9, 17, 18];
+  function drawLost() {
+    var mn = Math.min.apply(null, lostH), mx = Math.max.apply(null, lostH), rg = Math.max(6, mx - mn), pts = lostH.map(function (v, i) {
+      return { x: 1 + W * (i / Math.max(1, lostH.length - 1)), y: TOP + H * (1 - (v - mn) / rg) };
+    });
+    paint('u', pts);
+    btn.u.querySelector('.o-v').textContent = '£' + Math.round(lost) + 'k';
+    btn.u.querySelector('.o-vl').textContent = 'spent, no outcome';
+  }
+  function burn() {
+    var live = all().filter(function (c) { return !c.os.length && colOf(c) !== 'b'; }).length;
+    lost += 0.6 + 0.9 * live * Math.random() + 0.4 * Math.random();
+    if (lost >= 100) { lost = 7; lostH = [7]; }
+    lostH.push(lost); if (lostH.length > 20) lostH.shift();
+    drawLost();
+  }
 
   /* ---------- tiles, stats, wins ---------- */
   function renderTiles() {
@@ -142,6 +207,7 @@
       }
       lastDone[s] = done[s];
       btn[s].querySelector('.o-bar b').style.setProperty('--p', Math.min(100, Math.round(100 * done[s] / th.target)) + '%');
+      drawSpark(s);
       if (done[s] >= th.target && !won[s]) win(s);
     });
     var n = all().filter(function (c) { return !c.os.length; }).length;
@@ -225,11 +291,11 @@
 
   function tick() {
     var acts = [];
-    if (cols.x.length >= 3) acts.push('retire');
-    if (cols.r.length && cols.x.length < 3) acts.push('rd');
-    if (cols.d.length && cols.r.length < 2) acts.push('dr');
-    if (cols.b.length && cols.d.length < 3) acts.push('bd');
-    if (cols.b.length < 3) acts.push('spawn');
+    if (cols.x.length >= 4) acts.push('retire');
+    if (cols.r.length && cols.x.length < 4) acts.push('rd');
+    if (cols.d.length && cols.r.length < 3) acts.push('dr');
+    if (cols.b.length && cols.d.length < 4) acts.push('bd');
+    if (cols.b.length < 4) acts.push('spawn');
     if (!acts.length) return;
     var a = rnd(acts);
     if (a === 'retire') {
@@ -436,7 +502,7 @@
 
   setInterval(function () {
     if (reduce || paused || hot || pinned || busy || drag || !vis || document.hidden || Date.now() - lastUser < 7000) return;
-    try { tick(); } catch (err) { busy = false; if (window.console) console.warn('board tick', err); }
+    try { tick(); burn(); } catch (err) { busy = false; if (window.console) console.warn('board tick', err); }
   }, 3000);
 
   var entered = false;
@@ -475,5 +541,6 @@
 
   renderTiles();
   stats();
+  drawLost();
   apply();
 })();
