@@ -330,14 +330,17 @@
   }
 
   /* ---------- focus + connectors ---------- */
-  var hoverSlot = null, hoverCard = null, pinned = null;
+  var hoverSlot = null, hoverCard = null, pinned = null, pinnedCard = null;
+  function cardFocus(c) { return { slots: c.os.length ? c.os.slice() : ['u'], card: c }; }
   function fs() {
-    if (pinned) return { slots: [pinned], card: null };
-    if (hoverCard) return { slots: hoverCard.os.length ? hoverCard.os.slice() : ['u'], card: hoverCard };
+    if (hoverCard) return cardFocus(hoverCard);
     if (hoverSlot) return { slots: [hoverSlot], card: null };
+    if (pinnedCard) return cardFocus(pinnedCard);
+    if (pinned) return { slots: [pinned], card: null };
     return null;
   }
-  function isLit(c, f) { return f.slots.some(function (s) { return serves(c, s); }); }
+  /* a focused card lights only itself and its outcome; a focused outcome lights all the work serving it */
+  function isLit(c, f) { return f.card ? c === f.card : f.slots.some(function (s) { return serves(c, s); }); }
 
   function lines(f) {
     svg.innerHTML = '';
@@ -346,7 +349,7 @@
     var NS = 'http://www.w3.org/2000/svg';
     var made = [], k = 0;
     f.slots.forEach(function (s) {
-      if (s === 'u') return;
+      var u = s === 'u';
       var br = btn[s].getBoundingClientRect();
       var x1 = br.left + br.width / 2 - rr.left, y1 = br.bottom - rr.top - 2;
       var targets = f.card ? (serves(f.card, s) ? [f.card] : []) : all().filter(function (c) { return serves(c, s); });
@@ -355,14 +358,15 @@
         var x2 = r.left + r.width / 2 - rr.left, y2 = r.top - rr.top - 3;
         var my = (y1 + y2) / 2;
         var d = 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + my + ' ' + x2 + ',' + my + ' ' + x2 + ',' + y2;
-        var col = 'var(--' + s + ')';
-        ['glow', 'core'].forEach(function (cls) {
+        var col = u ? 'var(--warn)' : 'var(--' + s + ')';
+        (u ? ['core dash'] : ['glow', 'core']).forEach(function (cls) {
           var p = document.createElementNS(NS, 'path');
-          p.setAttribute('d', d); p.setAttribute('pathLength', '1'); p.setAttribute('class', cls); p.setAttribute('stroke', col);
+          p.setAttribute('d', d); p.setAttribute('class', cls); p.setAttribute('stroke', col);
+          if (!u) p.setAttribute('pathLength', '1');
           p.dataset.i = k; svg.appendChild(p); made.push(p);
         });
         var dot = document.createElementNS(NS, 'circle');
-        dot.setAttribute('cx', x2); dot.setAttribute('cy', y2); dot.setAttribute('r', 4); dot.setAttribute('fill', col);
+        dot.setAttribute('cx', x2); dot.setAttribute('cy', y2); dot.setAttribute('r', 3); dot.setAttribute('fill', col);
         dot.dataset.i = k; svg.appendChild(dot); made.push(dot);
         k++;
       });
@@ -375,6 +379,8 @@
   }
 
   function apply() {
+    if (hoverCard && !colOf(hoverCard)) hoverCard = null;
+    if (pinnedCard && !colOf(pinnedCard)) pinnedCard = null;
     var f = fs();
     root.classList.toggle('has-focus', !!f);
     all().forEach(function (c) {
@@ -393,7 +399,7 @@
     if (hoverSlot === slot && hoverCard === card) return;
     hoverSlot = slot; hoverCard = card; apply();
   }
-  function togglePin(id) { pinned = pinned === id ? null : id; apply(); }
+  function togglePin(id) { pinned = pinned === id ? null : id; pinnedCard = null; apply(); }
 
   Object.keys(btn).forEach(function (k) {
     var b = btn[k];
@@ -464,10 +470,16 @@
     var k = e.target.closest('.kc'), col = e.target.closest('.col');
     if (picked && col && !k) { var m = picked; putDown(); moveTo(m, col.dataset.col); return; }
     if (k) {
-      var c = byEl(k); togglePin(c.os[0] || 'u');
-      if (e.pointerType === 'touch' || e.pointerType === 'pen') { if (picked === c) putDown(); else pickUp(c); }
+      var c = byEl(k);
+      pinnedCard = pinnedCard === c ? null : c; pinned = null; apply();
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') { if (pinnedCard === c) pickUp(c); else putDown(); }
     }
   });
+  board.addEventListener('focusin', function (e) {
+    var k = e.target.closest && e.target.closest('.kc');
+    if (k && k.matches(':focus-visible')) setHov(null, byEl(k));
+  });
+  board.addEventListener('focusout', function (e) { if (e.target.closest && e.target.closest('.kc')) setHov(null, null); });
   /* keyboard: arrow keys move the focused card between columns */
   board.addEventListener('keydown', function (e) {
     var k = e.target.closest && e.target.closest('.kc'); if (!k) return;
@@ -480,9 +492,9 @@
     if (e.key !== 'Escape') return;
     if (drag && drag.on) endDrag(e, true);
     putDown();
-    if (pinned) { pinned = null; apply(); }
+    if (pinned || pinnedCard) { pinned = null; pinnedCard = null; apply(); }
   });
-  document.addEventListener('click', function (e) { if (pinned && !root.contains(e.target)) { pinned = null; apply(); } });
+  document.addEventListener('click', function (e) { if ((pinned || pinnedCard) && !root.contains(e.target)) { pinned = null; pinnedCard = null; apply(); } });
 
   /* spotlight */
   var raf = 0;
@@ -507,7 +519,7 @@
   if (reduce) { paused = true; root.classList.add('paused'); }
 
   setInterval(function () {
-    if (reduce || paused || hot || pinned || busy || drag || !vis || document.hidden || Date.now() - lastUser < 7000) return;
+    if (reduce || paused || hot || pinned || pinnedCard || busy || drag || !vis || document.hidden || Date.now() - lastUser < 7000) return;
     try { tick(); burn(); } catch (err) { busy = false; if (window.console) console.warn('board tick', err); }
   }, 3000);
 
@@ -525,7 +537,7 @@
   } else { vis = true; }
 
   /* "in weeks": a week ruler fills. */
-  function running() { return !(reduce || paused || hot || pinned || drag || !vis || document.hidden); }
+  function running() { return !(reduce || paused || hot || pinned || pinnedCard || drag || !vis || document.hidden); }
   var wk = [].slice.call(root.querySelectorAll('.ob-weeks i')), wfill = root.querySelector('.ob-weeks u'), prog = 0;
   function ruler(w) {
     wfill.style.width = Math.min(100, w) + '%';

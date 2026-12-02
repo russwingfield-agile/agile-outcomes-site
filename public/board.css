@@ -198,3 +198,11 @@
 
 .o-v[data-d="down"]::before{content:"▼ "}
 .o-spark .sl{stroke-linejoin:round}
+
+/* ---- card -> outcome link: thin lines, red dashed for work with no outcome ---- */
+.ob-svg .core{stroke-width:1.5}
+.ob-svg .glow{stroke-width:5;opacity:.1}
+.ob-svg path.dash{stroke-dasharray:4 4;stroke-dashoffset:0;opacity:0;transition:opacity .45s}
+.ob-svg path.dash.go{opacity:.95}
+.ob.has-focus .kc[data-o="u"].lit{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn),0 14px 28px -16px var(--warn)}
+.o-u.lit{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn),0 22px 40px -22px var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent)}
