@@ -50,7 +50,7 @@
   ];
 
   var order = ['b', 'd', 'r', 'x'];
-  var COLN = { b: 'Backlog', d: 'Doing', r: 'Review', x: 'Done' };
+  var COLN = { b: 'Backlog', d: 'In Progress', r: 'In Review', x: 'Done' };
   var cols = { b: [], d: [], r: [], x: [] };
   var box = {}, colN = {};
   order.forEach(function (k) {
@@ -504,14 +504,7 @@
   root.addEventListener('pointerleave', function () { hot = false; });
   root.addEventListener('focusin', function () { hot = true; });
   root.addEventListener('focusout', function () { hot = false; });
-  var pb = root.querySelector('.ob-pause');
-  function pauseLabel() {
-    pb.setAttribute('aria-pressed', String(paused));
-    pb.textContent = paused ? '▶ Play' : '❚❚ Pause';
-    root.classList.toggle('paused', paused);
-  }
-  pb.addEventListener('click', function () { paused = !paused; pauseLabel(); });
-  if (reduce) { paused = true; pb.hidden = true; root.classList.add('paused'); } else { pauseLabel(); }
+  if (reduce) { paused = true; root.classList.add('paused'); }
 
   setInterval(function () {
     if (reduce || paused || hot || pinned || busy || drag || !vis || document.hidden || Date.now() - lastUser < 7000) return;
@@ -531,16 +524,8 @@
     }, { threshold: 0.25 }).observe(root);
   } else { vis = true; }
 
-  /* "inside your own tools": the host tool changes. "in weeks": a week ruler fills. */
+  /* "in weeks": a week ruler fills. */
   function running() { return !(reduce || paused || hot || pinned || drag || !vis || document.hidden); }
-  var TOOLS = ['Jira', 'Azure DevOps', 'Linear', 'GitHub Projects', 'Trello'], toolI = 0;
-  var toolEl = root.querySelector('.ob-tool b');
-  setInterval(function () {
-    if (!running()) return;
-    toolI = (toolI + 1) % TOOLS.length;
-    toolEl.textContent = TOOLS[toolI];
-    toolEl.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  }, 4200);
   var wk = [].slice.call(root.querySelectorAll('.ob-weeks i')), wfill = root.querySelector('.ob-weeks u'), prog = 0;
   function ruler(w) {
     wfill.style.width = Math.min(100, w) + '%';
