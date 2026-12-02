@@ -14,7 +14,7 @@
     u: ['Refactor legacy reports', 'Upgrade build tooling', 'Tweak footer layout', 'Rewrite admin help text']
   };
   var SEED = [
-    ['b', 'o3', 'GDPR consent flow'], ['b', 'u', 'Refactor legacy reports'], ['b', 'o2', 'Churn-risk dashboard'], ['b', 'o1', 'Remove manual approval step'],
+    ['b', 'o3', 'GDPR consent flow'], ['b', 'u', 'Refactor legacy reports'], ['b', 'o2', 'Churn-risk dashboard'],
     ['d', 'o1', 'Guided data import'], ['d', 'o2', 'One-click renewal flow'], ['d', 'o3', 'EUR pricing and VAT'],
     ['r', 'o1', 'Self-serve account setup'], ['r', 'o3', 'German language pack'],
     ['x', 'o2', 'Renewal reminder emails'], ['x', 'o1', 'Welcome checklist'], ['x', 'u', 'Upgrade build tooling']
@@ -34,12 +34,19 @@
   var seq = 140, busy = false;
 
   function all() { return order.reduce(function (a, k) { return a.concat(cols[k]); }, []); }
+  var COLN = { b: 'Backlog', d: 'Doing', r: 'Review', x: 'Done' };
+  var lastUser = 0, drag = null, picked = null, suppress = false;
+  var live = root.querySelector('.ob-sr');
+  function colOf(c) { return order.filter(function (k) { return cols[k].indexOf(c) > -1; })[0]; }
+  function byEl(el) { return all().filter(function (c) { return c.el === el; })[0]; }
+  function label(c) { c.el.setAttribute('aria-label', c.t + ', ' + NAMES[c.o] + ', in ' + COLN[colOf(c)] + '. Arrow keys move it between columns.'); }
 
   function make(o, t) {
     seq++;
     var el = document.createElement('article');
     el.className = 'kc';
     el.dataset.o = o;
+    el.tabIndex = 0;
     el.style.setProperty('--c', o === 'u' ? 'var(--muted)' : 'var(--' + o + ')');
     var top = document.createElement('div'); top.className = 'kc-top';
     var id = document.createElement('span'); id.className = 'kc-id'; id.textContent = 'AO-' + seq;
@@ -85,12 +92,13 @@
     var n = all().filter(function (c) { return c.o === 'u'; }).length;
     btn.u.querySelector('.o-m').textContent = n + (n === 1 ? ' card' : ' cards') + ' on this board';
     order.forEach(function (k) { colN[k].textContent = cols[k].length; });
+    all().forEach(label);
   }
 
   /* ---------- FLIP move ---------- */
-  function flip(mutate) {
+  function flip(mutate, over) {
     var first = new Map();
-    all().forEach(function (c) { first.set(c, c.el.getBoundingClientRect()); });
+    all().forEach(function (c) { first.set(c, (over && over.get(c)) || c.el.getBoundingClientRect()); });
     mutate();
     if (!reduce) {
       all().forEach(function (c) {
@@ -109,13 +117,27 @@
     box[to].appendChild(c.el);
   }
 
+  /* move a card anywhere (drag, keyboard, tap) */
+  function moveTo(c, to, idx, rect) {
+    var from = colOf(c);
+    lastUser = Date.now();
+    flip(function () {
+      cols[from].splice(cols[from].indexOf(c), 1);
+      if (idx == null || idx > cols[to].length) idx = cols[to].length;
+      cols[to].splice(idx, 0, c);
+      var next = cols[to][idx + 1];
+      box[to].insertBefore(c.el, next ? next.el : null);
+    }, rect ? new Map([[c, rect]]) : null);
+    if (live && from !== to) live.textContent = c.t + ' moved to ' + COLN[to];
+  }
+
   function tick() {
     var acts = [];
     if (cols.x.length >= 3) acts.push('retire');
     if (cols.r.length && cols.x.length < 3) acts.push('rd');
     if (cols.d.length && cols.r.length < 2) acts.push('dr');
     if (cols.b.length && cols.d.length < 3) acts.push('bd');
-    if (cols.b.length < 4) acts.push('spawn');
+    if (cols.b.length < 3) acts.push('spawn');
     if (!acts.length) return;
     var a = acts[Math.floor(Math.random() * acts.length)];
     if (a === 'retire') {
@@ -194,7 +216,7 @@
   });
   var board = root.querySelector('.ob-board');
   board.addEventListener('pointermove', function (e) {
-    if (e.pointerType !== 'mouse') return;
+    if (e.pointerType !== 'mouse' || (drag && drag.on)) return;
     var k = e.target.closest('.kc');
     setHover(k ? k.dataset.o : null);
     if (k) {
@@ -204,11 +226,72 @@
     }
   });
   board.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') setHover(null); });
-  board.addEventListener('click', function (e) {
-    var k = e.target.closest('.kc');
-    if (k) togglePin(k.dataset.o);
+  /* drag with the mouse */
+  function colAt(x, y) { var el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('.col') : null; }
+  function dropIndex(to, c, y) {
+    var n = 0;
+    cols[to].forEach(function (o) { if (o === c) return; var r = o.el.getBoundingClientRect(); if (r.top + r.height / 2 < y) n++; });
+    return n;
+  }
+  function endDrag(e, cancel) {
+    var d = drag; drag = null;
+    root.classList.remove('dragging');
+    [].forEach.call(root.querySelectorAll('.col.drop'), function (x) { x.classList.remove('drop'); });
+    if (!d || !d.on) return;
+    suppress = true; setTimeout(function () { suppress = false; }, 0);
+    var c = d.c, rect = c.el.getBoundingClientRect();
+    c.el.classList.remove('dragging'); c.el.style.transform = '';
+    var from = colOf(c), col = cancel ? null : colAt(e.clientX, e.clientY);
+    var to = col ? col.dataset.col : from;
+    moveTo(c, to, col ? dropIndex(to, c, e.clientY) : cols[from].indexOf(c), rect);
+  }
+  board.addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    var k = e.target.closest('.kc'); if (!k) return;
+    drag = { c: byEl(k), x: e.clientX, y: e.clientY, on: false, id: e.pointerId };
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pinned) { pinned = null; apply(); } });
+  window.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.hypot(dx, dy) < 6) return;
+      drag.on = true; hover = null;
+      drag.c.el.classList.add('dragging'); root.classList.add('dragging');
+      apply();
+    }
+    drag.c.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    var col = colAt(e.clientX, e.clientY);
+    [].forEach.call(root.querySelectorAll('.col'), function (x) { x.classList.toggle('drop', x === col); });
+  });
+  window.addEventListener('pointerup', function (e) { if (drag && e.pointerId === drag.id) endDrag(e, false); });
+  window.addEventListener('pointercancel', function (e) { if (drag && e.pointerId === drag.id) endDrag(e, true); });
+
+  /* tap to pick up, tap a column to drop (touch) */
+  function unpick() { if (picked) picked.el.classList.remove('picked'); picked = null; root.classList.remove('has-pick'); }
+  function pick(c) { unpick(); picked = c; c.el.classList.add('picked'); root.classList.add('has-pick'); }
+  board.addEventListener('click', function (e) {
+    if (suppress) return;
+    var k = e.target.closest('.kc'), col = e.target.closest('.col');
+    if (picked && col && !k) { var m = picked; unpick(); moveTo(m, col.dataset.col); return; }
+    if (k) {
+      var c = byEl(k); togglePin(c.o);
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') { if (picked === c) unpick(); else pick(c); }
+    }
+  });
+  /* keyboard: arrow keys move the focused card between columns */
+  board.addEventListener('keydown', function (e) {
+    var k = e.target.closest && e.target.closest('.kc'); if (!k) return;
+    var c = byEl(k), i = order.indexOf(colOf(c)), n;
+    if (e.key === 'ArrowRight') n = i + 1; else if (e.key === 'ArrowLeft') n = i - 1; else return;
+    if (n < 0 || n > 3) return;
+    e.preventDefault(); moveTo(c, order[n]); c.el.focus();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (drag && drag.on) endDrag(e, true);
+    unpick();
+    if (pinned) { pinned = null; apply(); }
+  });
   document.addEventListener('click', function (e) { if (pinned && !root.contains(e.target)) { pinned = null; apply(); } });
 
   /* spotlight */
@@ -242,7 +325,7 @@
   if (reduce) { paused = true; pb.hidden = true; root.classList.add('paused'); } else { pauseLabel(); }
 
   setInterval(function () {
-    if (reduce || paused || hot || pinned || busy || !vis || document.hidden) return;
+    if (reduce || paused || hot || pinned || busy || drag || !vis || document.hidden || Date.now() - lastUser < 7000) return;
     tick();
   }, 2300);
 
