@@ -15,7 +15,9 @@ assert.equal(rep.throughput.weeks.length, 27);
 assert.equal(rep.throughput.weeks.at(-1).partial, true);
 assert.equal(rep.leadTime.weekly.length, 26);
 assert.ok(rep.leadTime.p50 < rep.leadTime.p85 && rep.leadTime.p85 < rep.leadTime.p95);
-assert.equal(rep.flow.days.length, 182);
+// The shared window starts on the Monday 26 weeks before this week (4 May) and runs to today (Wed 4 Nov): 185 days.
+assert.equal(rep.flow.days.length, 185);
+assert.equal(rep.flow.days[0].day, new Date(startOfWeekUTC(now) - 26 * 7 * DAY).toISOString().slice(0, 10), "flow starts where throughput starts");
 assert.ok(rep.age.items[0].age >= rep.age.items.at(-1).age);
 const f = rep.forecast;
 assert.ok(f.outcomes.atLeast95 <= f.outcomes.atLeast85 && f.outcomes.atLeast85 <= f.outcomes.atLeast50);

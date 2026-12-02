@@ -2,7 +2,7 @@
 // Pure functions, no DOM and no network: the file is read in the visitor's browser and never uploaded.
 // Only keys, status names and dates are read. Titles, descriptions and people columns are never looked at.
 
-import { buildReport, categoryOf } from './metrics.js';
+import { buildReport, categoryOf, windowStartUTC } from './metrics.js';
 
 const DAY = 86400000;
 export const MAX_BYTES = 20 * 1024 * 1024;
@@ -227,7 +227,7 @@ export function buildYourReport(rows, overrides = {}, { now = Date.now() } = {})
   const asOf = Math.min(now, latest(items));
   const live = items.filter((i) => !i.drop);
   const resolved = live.filter((i) => i.resolved != null && i.resolved <= asOf);
-  const windowStart = asOf - 26 * 7 * DAY;
+  const windowStart = windowStartUTC(asOf);
   const inWindow = resolved.filter((i) => i.resolved >= windowStart);
   const base = { mapping, rows, columns: names, statuses, notes, asOf, counts: { rows: rows.length - 1, items: items.length, finished: resolved.length, finishedInWindow: inWindow.length } };
   if (inWindow.length < MIN_RESOLVED) return { ...base, error: `Only ${inWindow.length} finished ${inWindow.length === 1 ? 'item' : 'items'} in the 26 weeks up to ${new Date(asOf).toISOString().slice(0, 10)}. At least ${MIN_RESOLVED} are needed to draw anything useful. Export more history, and include finished items.` };
@@ -236,7 +236,7 @@ export function buildYourReport(rows, overrides = {}, { now = Date.now() } = {})
   const doing = open.filter((i) => i.kind === 'doing');
   const input = {
     resolved: resolved.map((i) => ({ id: i.id, created: i.created, resolved: i.resolved })),
-    arrivals: items.map((i) => i.created),
+    arrivals: live.map((i) => i.created), // items closed without delivery are neither raised work nor finished work
     open: doing.map((i) => ({ id: i.id, status: i.status, created: i.created, updated: i.updated })),
     totals: { open: open.length, resolvedLast365: resolved.filter((i) => i.resolved >= asOf - 365 * DAY).length },
     backlog: open.length,
