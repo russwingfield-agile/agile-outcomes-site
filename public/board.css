@@ -206,3 +206,5 @@
 .ob-svg path.dash.go{opacity:.95}
 .ob.has-focus .kc[data-o="u"].lit{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn),0 14px 28px -16px var(--warn)}
 .o-u.lit{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn),0 22px 40px -22px var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent)}
+
+.eyebrow-svc{margin:0 0 8px;font:600 .72rem/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted,currentColor);opacity:.85}
