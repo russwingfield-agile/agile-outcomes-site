@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230C2233'/%3E%3Cpath d='M5 25H11V19H17V13H23V7H27' fill='none' stroke='%233DD0A5' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/board.css">
 </head>
 <body data-page="home">
 <a class="skip" href="#main">Skip to content</a>
@@ -73,6 +74,39 @@
         <li><span class="n" aria-hidden="true">02</span><a class="st" href="/backlog/">Backlog</a><p>Is the work ready to build?</p></li>
         <li><span class="n" aria-hidden="true">03</span><a class="st" href="/delivery/">Delivery</a><p>Is your team delivering at the pace you need?</p></li>
       </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec ob-sec" id="board" aria-labelledby="board-h">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow">How it connects</p>
+      <h2 id="board-h">Every card on the board traces back to an outcome.</h2>
+      <p class="sub">Point at an outcome to light up the work behind it, wherever it sits. Point at the dashed tile to find work that serves nothing.</p>
+    </header>
+    <div class="ob" id="ob" role="group" aria-label="Example kanban board linking work to business outcomes">
+      <div class="ob-bar">
+        <span class="ob-live"><i aria-hidden="true"></i>Example board, illustrative data</span>
+        <span class="ob-right">
+          <span class="ob-hint-m">Hover an outcome</span><span class="ob-hint-t">Tap an outcome</span>
+          <button type="button" class="ob-pause" aria-pressed="false">❚❚ Pause</button>
+        </span>
+      </div>
+      <div class="ob-outs">
+        <button type="button" class="o" data-o="o1" aria-pressed="false" style="--c:var(--o1)"><span class="o-k"><i></i>Outcome 1</span><span class="o-t">Cut onboarding from 14 days to 5</span><span class="o-m"></span><span class="o-bar"><b></b></span></button>
+        <button type="button" class="o" data-o="o2" aria-pressed="false" style="--c:var(--o2)"><span class="o-k"><i></i>Outcome 2</span><span class="o-t">Grow renewals by 8%</span><span class="o-m"></span><span class="o-bar"><b></b></span></button>
+        <button type="button" class="o" data-o="o3" aria-pressed="false" style="--c:var(--o3)"><span class="o-k"><i></i>Outcome 3</span><span class="o-t">Launch in Germany by Q3</span><span class="o-m"></span><span class="o-bar"><b></b></span></button>
+        <button type="button" class="o o-u" data-o="u" aria-pressed="false" style="--c:var(--muted)"><span class="o-k"><i></i>No outcome</span><span class="o-t">Work that serves nothing</span><span class="o-m"></span></button>
+      </div>
+      <svg class="ob-svg" aria-hidden="true"></svg>
+      <div class="ob-board">
+        <div class="col" data-col="b"><div class="col-h"><span>Backlog</span><span class="col-n">0</span></div><div class="col-cards"></div></div>
+        <div class="col" data-col="d"><div class="col-h"><span>Doing</span><span class="col-n">0</span></div><div class="col-cards"></div></div>
+        <div class="col" data-col="r"><div class="col-h"><span>Review</span><span class="col-n">0</span></div><div class="col-cards"></div></div>
+        <div class="col" data-col="x"><div class="col-h"><span>Done</span><span class="col-n">0</span></div><div class="col-cards"></div></div>
+      </div>
+      <noscript><p class="sub">An interactive board showing how each piece of work links to a business outcome needs JavaScript.</p></noscript>
     </div>
   </div>
 </section>
@@ -267,5 +301,6 @@
   </div>
 </footer>
 <script src="/app.js" defer></script>
+<script src="/board.js" defer></script>
 </body>
 </html>
