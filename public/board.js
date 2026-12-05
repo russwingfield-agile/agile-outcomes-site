@@ -9,44 +9,44 @@
   /* three slots (colours), each cycling through outcomes with their own work */
   var THEMES = {
     o1: [
-      { name: 'Onboarding', title: 'Cut onboarding to 5 days', target: 6, pool: ['Self-serve account setup', 'Guided data import', 'Welcome checklist', 'Automated ID check', 'In-app progress tracker', 'Remove manual approval step', 'Pre-filled sign-up forms'] },
-      { name: 'Support', title: 'Halve support tickets', target: 7, pool: ['Help centre search', 'Inline error guidance', 'Status page for incidents', 'Auto-reply for common issues', 'Ticket tagging rules', 'Release notes in app', 'Chatbot hand-off'] },
-      { name: 'Cadence', title: 'Ship weekly, not monthly', target: 7, pool: ['Automated regression suite', 'Feature flags for rollout', 'One-click deploys', 'Release train calendar', 'Trunk-based branching', 'Canary releases', 'Rollback runbook'] }
+      { name: 'Outcomes', title: 'Agree three outcomes', target: 6, pool: ['Leadership outcomes session', 'Outcome measures baseline', 'Stakeholder interviews', 'Outcome one-pager', 'Success metrics sign-off', 'Outcome review cadence', 'Priorities trade-off workshop'] },
+      { name: 'Alignment', title: 'Align leaders on priorities', target: 7, pool: ['Exec alignment session', 'One shared priority list', 'Stop-doing list', 'Quarterly outcome review', 'Decision log', 'Roadmap reset', 'Outcome language guide'] },
+      { name: 'Measures', title: 'Put a number on every outcome', target: 7, pool: ['Baseline the metrics', 'Outcome measures dashboard', 'Data source mapping', 'Targets and thresholds', 'Weekly measure check-in', 'Leading indicators', 'Name a measure owner'] }
     ],
     o2: [
-      { name: 'Renewals', title: 'Grow renewals by 8%', target: 6, pool: ['Renewal reminder emails', 'Usage health score', 'One-click renewal flow', 'Account manager alerts', 'Annual plan discount', 'Churn-risk dashboard', 'Cancellation survey'] },
-      { name: 'NPS', title: 'Lift NPS from 31 to 50', target: 7, pool: ['In-app NPS survey', 'Close the loop on detractors', 'Top-10 complaints sprint', 'Customer advisory board', 'Feedback tagging in CRM', 'Public roadmap page', 'Thank-you after wins'] },
-      { name: 'Enterprise', title: 'Win three enterprise accounts', target: 7, pool: ['SAML single sign-on', 'Security questionnaire pack', 'Admin role permissions', 'Usage-based billing', 'Data export API', 'Dedicated onboarding plan', 'Procurement-ready pricing'] }
+      { name: 'Ready', title: 'Make the backlog ready', target: 6, pool: ['Backlog in your own tools', 'Refine the top 20 items', 'Definition of ready', 'Slice big epics', 'Acceptance criteria templates', 'Estimate and sequence', 'Dependency map'] },
+      { name: 'Linked', title: 'Link every item to an outcome', target: 7, pool: ['Link work to outcomes', 'Outcome tags in your tool', 'Retire work with no outcome', 'Weekly backlog triage', 'Outcome-based prioritising', 'Linked-work report', 'Backlog health check'] },
+      { name: 'Adoption', title: 'Teams using it every week', target: 7, pool: ['Team training session', 'A champion in each squad', 'Ways of working guide', 'Weekly office hours', 'Usage dashboard', 'Adoption check-ins', 'Hand-over playbook'] }
     ],
     o3: [
-      { name: 'Germany', title: 'Launch in Germany by Q3', target: 5, pool: ['German language pack', 'GDPR consent flow', 'EUR pricing and VAT', 'Local payment methods', 'Legal pages in German', 'Frankfurt data hosting', 'German support hours'] },
-      { name: 'Partner API', title: 'Open the partner API', target: 7, pool: ['API key management', 'Rate limiting', 'Webhook events', 'Sandbox environment', 'OpenAPI documentation', 'Partner onboarding guide', 'Partner usage dashboard'] },
-      { name: 'SOC 2', title: 'Pass the SOC 2 audit', target: 7, pool: ['Access review process', 'Encryption at rest', 'Incident response plan', 'Vendor risk register', 'Logging and alerting', 'Policy sign-off workflow', 'Evidence collection'] }
+      { name: 'Pace', title: 'Deliver at the pace you need', target: 5, pool: ['Throughput baseline', 'Lead time report', 'Delivery forecast', 'Flow metrics dashboard', 'Blocker review', 'Cycle time breakdown', 'Weekly delivery review'] },
+      { name: 'Forecast', title: 'Forecast with confidence', target: 7, pool: ['Monte Carlo forecast', 'Release date confidence', 'Capacity model', 'Scope vs date trade-off', 'Forecast in your tool', 'Risk burn-up', 'Stakeholder update pack'] },
+      { name: 'Capability', title: 'Leave capability you keep', target: 7, pool: ['Coach the team leads', 'Reporting you own', 'Runbook for the metrics', 'Train the next owner', 'Tooling handed over', 'Quarterly health check', 'Momentum follow-up'] }
     ]
   };
   /* the measure each outcome moves as work ships; b < a means it comes down */
   var METRIC = {
-    'Onboarding': { l: 'days to onboard', a: 14, b: 5, f: 'days' }, 'Support': { l: 'tickets / week', a: 420, b: 210, f: 'num' }, 'Cadence': { l: 'releases / mo', a: 1, b: 4, f: 'num' },
-    'Renewals': { l: 'renewal rate', a: 82, b: 90, f: 'pct' }, 'NPS': { l: 'net promoter', a: 31, b: 50, f: 'num' }, 'Enterprise': { l: 'accounts won', a: 0, b: 3, f: 'num' },
-    'Germany': { l: 'DE revenue / mo', a: 0, b: 90, f: 'gbp' }, 'Partner API': { l: 'API calls / day', a: 0, b: 50, f: 'k' }, 'SOC 2': { l: 'open audit gaps', a: 24, b: 0, f: 'num' }
+    'Outcomes': { l: 'outcomes agreed', a: 0, b: 3, f: 'num' }, 'Alignment': { l: 'leaders aligned', a: 40, b: 100, f: 'pct' }, 'Measures': { l: 'outcomes measured', a: 0, b: 100, f: 'pct' },
+    'Ready': { l: 'items ready', a: 12, b: 80, f: 'pct' }, 'Linked': { l: 'work linked', a: 35, b: 100, f: 'pct' }, 'Adoption': { l: 'weekly active', a: 5, b: 90, f: 'pct' },
+    'Pace': { l: 'lead time', a: 21, b: 7, f: 'days' }, 'Forecast': { l: 'forecast accuracy', a: 50, b: 90, f: 'pct' }, 'Capability': { l: 'self-run reviews', a: 0, b: 6, f: 'num' }
   };
   var FMT = {
     pct: function (v) { return Math.round(v) + '%'; }, num: function (v) { return String(Math.round(v)); },
     gbp: function (v) { return '£' + Math.round(v) + 'k'; }, k: function (v) { return Math.round(v) + 'k'; },
     days: function (v) { return (Math.round(v * 10) / 10).toFixed(1) + ' days'; }
   };
-  var SHARED = ['Usage analytics events', 'Notification service', 'Audit log', 'Public status page', 'Shared design system', 'Feature flag service', 'Search service'];
-  var UNLINKED = ['Refactor legacy reports', 'Upgrade build tooling', 'Tweak footer layout', 'Rewrite admin help text', 'Rename internal tables', 'Swap the icon set'];
+  var SHARED = ['Adoption coaching', 'Shared metrics glossary', 'Reporting pack', 'Exec read-out', 'Playbook for your team', 'Working in your own tools', 'Fortnightly check-in'];
+  var UNLINKED = ['Slide deck nobody reads', 'Another status meeting', 'Tool migration, no goal', 'Rename the sprints', 'Re-skin the dashboard', 'Custom-built tracker'];
   var SLOTS = ['o1', 'o2', 'o3'];
   var ti = { o1: 0, o2: 0, o3: 0 };
   var done = { o1: 4, o2: 3, o3: 2 };
   var won = {};
 
   var SEED = [
-    ['b', ['o3'], 'GDPR consent flow'], ['b', [], 'Refactor legacy reports'], ['b', ['o1', 'o2'], 'Usage analytics events'], ['b', ['o2'], 'Churn-risk dashboard'],
-    ['d', ['o1'], 'Guided data import'], ['d', ['o2'], 'One-click renewal flow'], ['d', ['o3'], 'EUR pricing and VAT'], ['d', [], 'Tweak footer layout'],
-    ['r', ['o1'], 'Self-serve account setup'], ['r', ['o2', 'o3'], 'Notification service'], ['r', [], 'Rewrite admin help text'],
-    ['x', ['o2'], 'Renewal reminder emails'], ['x', ['o1'], 'Welcome checklist'], ['x', [], 'Upgrade build tooling'], ['x', ['o3'], 'German language pack']
+    ['b', ['o3'], 'Delivery forecast'], ['b', [], 'Slide deck nobody reads'], ['b', ['o1', 'o2'], 'Adoption coaching'], ['b', ['o2'], 'Definition of ready'],
+    ['d', ['o1'], 'Outcome measures baseline'], ['d', ['o2'], 'Refine the top 20 items'], ['d', ['o3'], 'Lead time report'], ['d', [], 'Another status meeting'],
+    ['r', ['o1'], 'Leadership outcomes session'], ['r', ['o2', 'o3'], 'Reporting pack'], ['r', [], 'Rename the sprints'],
+    ['x', ['o2'], 'Backlog in your own tools'], ['x', ['o1'], 'Stakeholder interviews'], ['x', [], 'Tool migration, no goal'], ['x', ['o3'], 'Throughput baseline']
   ];
 
   var order = ['b', 'd', 'r', 'x'];
