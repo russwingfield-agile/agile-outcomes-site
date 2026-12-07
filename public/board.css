@@ -50,7 +50,7 @@
 .col{border-radius:16px;padding:8px;background:color-mix(in srgb,var(--surface-2) 62%,transparent)}
 .col-h{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px;font:500 .7rem/1 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .col-n{min-width:22px;text-align:center;padding:3px 7px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font-variant-numeric:tabular-nums}
-.col-cards{display:grid;gap:var(--gap);align-content:start;min-height:calc(var(--ch)*4 + var(--gap)*3)}
+.col-cards{display:grid;gap:var(--gap);align-content:start;min-height:calc(var(--ch)*3 + var(--gap)*2)}
 
 .kc{position:relative;z-index:2;height:var(--ch);overflow:hidden;display:grid;align-content:space-between;
   padding:6px 10px 7px;border-radius:11px;background:var(--surface);

@@ -9,19 +9,19 @@
   /* three slots (colours), each cycling through outcomes with their own work */
   var THEMES = {
     o1: [
-      { name: 'Outcomes', title: 'Agree three outcomes', target: 6, pool: ['Leadership outcomes session', 'Outcome measures baseline', 'Stakeholder interviews', 'Outcome one-pager', 'Success metrics sign-off', 'Outcome review cadence', 'Priorities trade-off workshop'] },
-      { name: 'Alignment', title: 'Align leaders on priorities', target: 7, pool: ['Exec alignment session', 'One shared priority list', 'Stop-doing list', 'Quarterly outcome review', 'Decision log', 'Roadmap reset', 'Outcome language guide'] },
-      { name: 'Measures', title: 'Put a number on every outcome', target: 7, pool: ['Baseline the metrics', 'Outcome measures dashboard', 'Data source mapping', 'Targets and thresholds', 'Weekly measure check-in', 'Leading indicators', 'Name a measure owner'] }
+      { name: 'Outcomes', title: 'Agree 3 outcomes', target: 6, pool: ['Leadership outcomes session', 'Outcome measures baseline', 'Stakeholder interviews', 'Outcome one-pager', 'Success metrics sign-off', 'Outcome review cadence', 'Priorities trade-off workshop'] },
+      { name: 'Alignment', title: 'Align on priorities', target: 7, pool: ['Exec alignment session', 'One shared priority list', 'Stop-doing list', 'Quarterly outcome review', 'Decision log', 'Roadmap reset', 'Outcome language guide'] },
+      { name: 'Measures', title: 'Measure every outcome', target: 7, pool: ['Baseline the metrics', 'Outcome measures dashboard', 'Data source mapping', 'Targets and thresholds', 'Weekly measure check-in', 'Leading indicators', 'Name a measure owner'] }
     ],
     o2: [
-      { name: 'Ready', title: 'Make the backlog ready', target: 6, pool: ['Backlog in your own tools', 'Refine the top 20 items', 'Definition of ready', 'Slice big epics', 'Acceptance criteria templates', 'Estimate and sequence', 'Dependency map'] },
-      { name: 'Linked', title: 'Link every item to an outcome', target: 7, pool: ['Link work to outcomes', 'Outcome tags in your tool', 'Retire work with no outcome', 'Weekly backlog triage', 'Outcome-based prioritising', 'Linked-work report', 'Backlog health check'] },
-      { name: 'Adoption', title: 'Teams using it every week', target: 7, pool: ['Team training session', 'A champion in each squad', 'Ways of working guide', 'Weekly office hours', 'Usage dashboard', 'Adoption check-ins', 'Hand-over playbook'] }
+      { name: 'Ready', title: 'Backlog ready to build', target: 6, pool: ['Backlog in your own tools', 'Refine the top 20 items', 'Definition of ready', 'Slice big epics', 'Acceptance criteria templates', 'Estimate and sequence', 'Dependency map'] },
+      { name: 'Linked', title: 'Link work to outcomes', target: 7, pool: ['Link work to outcomes', 'Outcome tags in your tool', 'Retire work with no outcome', 'Weekly backlog triage', 'Outcome-based prioritising', 'Linked-work report', 'Backlog health check'] },
+      { name: 'Adoption', title: 'Teams using it weekly', target: 7, pool: ['Team training session', 'A champion in each squad', 'Ways of working guide', 'Weekly office hours', 'Usage dashboard', 'Adoption check-ins', 'Hand-over playbook'] }
     ],
     o3: [
-      { name: 'Pace', title: 'Deliver at the pace you need', target: 5, pool: ['Throughput baseline', 'Lead time report', 'Delivery forecast', 'Flow metrics dashboard', 'Blocker review', 'Cycle time breakdown', 'Weekly delivery review'] },
+      { name: 'Pace', title: 'Deliver at pace', target: 5, pool: ['Throughput baseline', 'Lead time report', 'Delivery forecast', 'Flow metrics dashboard', 'Blocker review', 'Cycle time breakdown', 'Weekly delivery review'] },
       { name: 'Forecast', title: 'Forecast with confidence', target: 7, pool: ['Monte Carlo forecast', 'Release date confidence', 'Capacity model', 'Scope vs date trade-off', 'Forecast in your tool', 'Risk burn-up', 'Stakeholder update pack'] },
-      { name: 'Capability', title: 'Leave capability you keep', target: 7, pool: ['Coach the team leads', 'Reporting you own', 'Runbook for the metrics', 'Train the next owner', 'Tooling handed over', 'Quarterly health check', 'Momentum follow-up'] }
+      { name: 'Capability', title: 'Leave capability behind', target: 7, pool: ['Coach the team leads', 'Reporting you own', 'Runbook for the metrics', 'Train the next owner', 'Tooling handed over', 'Quarterly health check', 'Momentum follow-up'] }
     ]
   };
   /* the measure each outcome moves as work ships; b < a means it comes down */
@@ -43,10 +43,10 @@
   var won = {};
 
   var SEED = [
-    ['b', ['o3'], 'Delivery forecast'], ['b', [], 'Slide deck nobody reads'], ['b', ['o1', 'o2'], 'Adoption coaching'], ['b', ['o2'], 'Definition of ready'],
-    ['d', ['o1'], 'Outcome measures baseline'], ['d', ['o2'], 'Refine the top 20 items'], ['d', ['o3'], 'Lead time report'], ['d', [], 'Another status meeting'],
-    ['r', ['o1'], 'Leadership outcomes session'], ['r', ['o2', 'o3'], 'Reporting pack'], ['r', [], 'Rename the sprints'],
-    ['x', ['o2'], 'Backlog in your own tools'], ['x', ['o1'], 'Stakeholder interviews'], ['x', [], 'Tool migration, no goal'], ['x', ['o3'], 'Throughput baseline']
+    ['b', ['o3'], 'Delivery forecast'], ['b', [], 'Slide deck nobody reads'], ['b', ['o2'], 'Definition of ready'],
+    ['d', ['o1'], 'Outcome measures baseline'], ['d', ['o2'], 'Refine the top 20 items'], ['d', [], 'Another status meeting'],
+    ['r', ['o1'], 'Leadership outcomes session'], ['r', ['o2', 'o3'], 'Reporting pack'], ['r', ['o3'], 'Lead time report'],
+    ['x', ['o2'], 'Backlog in your own tools'], ['x', ['o1'], 'Stakeholder interviews'], ['x', ['o3'], 'Throughput baseline']
   ];
 
   var order = ['b', 'd', 'r', 'x'];
@@ -304,11 +304,11 @@
 
   function tick() {
     var acts = [];
-    if (cols.x.length >= 4) acts.push('retire');
-    if (cols.r.length && cols.x.length < 4) acts.push('rd');
+    if (cols.x.length >= 3) acts.push('retire');
+    if (cols.r.length && cols.x.length < 3) acts.push('rd');
     if (cols.d.length && cols.r.length < 3) acts.push('dr');
-    if (cols.b.length && cols.d.length < 4) acts.push('bd');
-    if (cols.b.length < 4) acts.push('spawn');
+    if (cols.b.length && cols.d.length < 3) acts.push('bd');
+    if (cols.b.length < 3) acts.push('spawn');
     if (!acts.length) return;
     var a = rnd(acts);
     if (a === 'retire') {
