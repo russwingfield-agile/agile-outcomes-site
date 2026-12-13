@@ -1,0 +1,5 @@
+/elsevier-board
+  X-Robots-Tag: noindex, nofollow, noarchive
+/elsevier-board/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer

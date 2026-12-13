@@ -36,3 +36,7 @@ Visitors drop in a CSV export from Jira, Linear or Azure DevOps and get the same
 - Findings come from `signals.js`, the same text the live demos fall back to. No model is involved.
 - `public/lib/sample.js` simulates a fictional team and writes it as a Jira-style or Linear-style export, with dates relative to today. The page uses it for the example buttons and the download links. Jira-style files have repeated column names, multi-line descriptions and Jira's date format on purpose.
 - Test: `node test/csv.test.mjs`.
+
+## Elsevier board (`/elsevier-board/`, unlisted)
+
+An illustrative, unlisted interview board. Source is in `elsevier-board/` (Vite, React); the built output is committed to `public/elsevier-board/`. It is noindexed and not linked from the site. See `elsevier-board/README.md`.
