@@ -250,8 +250,8 @@ function ClusterBlob({ box, squads, lens, data, dark, canvasBg }: { box: Box; sq
   const { st, shade, tint, chipInk } = clusterLook(box, squads, lens, data, dark, canvasBg)
   return (
     <g pointerEvents="none">
-      <path d={box.blob} fill={tint} stroke={dark ? '#ecebe5' : '#47443c'} strokeWidth={12} strokeLinejoin="round" />
-      <path d={box.blob} fill="none" stroke={shade} strokeWidth={7} strokeLinejoin="round" style={{ transition: 'stroke 0.45s' }} />
+      <path d={box.blob} fill={tint} stroke={dark ? '#ecebe5' : '#47443c'} strokeWidth={8.5} strokeLinejoin="round" />
+      <path d={box.blob} fill="none" stroke={shade} strokeWidth={6.5} strokeLinejoin="round" style={{ transition: 'stroke 0.45s' }} />
       {st.score !== null && (
         <g transform={`translate(${box.x + box.w - 76},${box.y + 12})`}>
           <rect width={58} height={36} rx={9} fill={shade} stroke={dark ? '#ecebe5' : '#47443c'} strokeWidth={2} />
@@ -293,12 +293,10 @@ function mix(a: string, b: string, t: number) {
 function ZoneShape({ box, ink }: { box: Box; ink: string }) {
   if (box.id === 'corner') return (
     <g>
-      <g transform={`rotate(-0.6 ${box.x + box.w / 2} ${box.y + box.h / 2})`}>
-        <rect x={box.x + 4} y={box.y + 6} width={box.w} height={box.h} rx={6} fill="#000" opacity={0.12} />
-        <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={6} fill="#fff0a6" stroke="#6b5a00" strokeWidth={1.8} />
-        <text x={box.x + 18} y={box.y + 30} fontSize={21} fontWeight={800} fill="#2b2400">{box.name}</text>
-        <text x={box.x + 18} y={box.y + 47} fontSize={13.5} fill="#2b2400">A finding, not a fault</text>
-      </g>
+      <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={22} fill="#fff6d6" stroke="#8a6d00" strokeWidth={1.6} />
+      <rect x={box.x} y={box.y + 14} width={5} height={36} rx={2.5} fill="#8a6d00" />
+      <text x={box.x + 22} y={box.y + 31} fontSize={21} fontWeight={800} fill="#2b2400">{box.name}</text>
+      <text x={box.x + 22} y={box.y + 49} fontSize={14} fill="#2b2400">A finding, not a fault</text>
     </g>
   )
   return (
@@ -310,48 +308,45 @@ function ZoneShape({ box, ink }: { box: Box; ink: string }) {
   )
 }
 
-function OutcomeKey({ data, lens, dark, active, onPick }: { data: Data; lens: Lens; dark: boolean; active: string | null; onPick: (id: string | null) => void }) {
+function OutcomeKey({ data, dark, active, onPick }: { data: Data; lens: Lens; dark: boolean; active: string | null; onPick: (id: string | null) => void }) {
   const r = data.meta.outcomeKey
-  const ink = dark ? '#ecebe5' : '#25231f'
-  const NH = 54, G = 3, top = 34
+  const ink = dark ? '#ecebe5' : '#1f2328'
+  const gap = 12, n = data.outcomes.length, cw = (r.w - gap * (n - 1)) / n
   return (
     <g role="group" aria-label="The five outcomes (illustrative proxies). Choose one to highlight its squads.">
-      <text x={r.x + 4} y={r.y + 22} fontSize={20} fontWeight={800} fill={ink}>The five outcomes</text>
       {data.outcomes.map((o, i) => {
         const sq = data.squads.filter((s) => s.outcomeId === o.id)
         const st = clusterStat(sq, 'outcomes', data.config)
         const series = [0, 1, 2, 3, 4, 5].map((k) => { const v = sq.filter((s) => s.trends.outcomes.length).map((s) => s.trends.outcomes[k]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0 })
         const tr = trendOf(series)
-        const y = r.y + top + i * (NH + G)
+        const x = r.x + i * (cw + gap), y = r.y
         const col = st.score === null ? '#dedcd5' : scale(st.score)
         const on = active === o.id
+        const card = dark ? '#262a30' : '#ffffff'
         return (
           <g key={o.id} id={'oc-' + o.id} tabIndex={0} role="button" aria-pressed={on} data-zoomtarget="outcome" className={'okey' + (on ? ' on' : '')}
             aria-label={`Outcome ${o.number}: ${o.name}. Proxy: ${o.proxy}. ${sq.length} squads, outcomes ${st.score === null ? 'not measured' : band(st.score).name}, ${trendWord(tr)}. ${on ? 'Selected; press to clear.' : 'Press to highlight its squads.'}`}
-            onClick={() => onPick(on ? null : o.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(on ? null : o.id) } }}
-            transform={`rotate(${i % 2 ? 0.5 : -0.5} ${r.x + r.w / 2} ${y + NH / 2})`}>
-            <rect x={r.x + 2} y={y + 3} width={r.w - 4} height={NH} rx={4} fill="#000" opacity={0.1} />
-            <rect className="okey-bg" x={r.x} y={y} width={r.w - 4} height={NH} rx={4} fill="#fff0a6" stroke="#6b5a00" strokeWidth={on ? 3.2 : 1.6} />
-            <circle cx={r.x + 17} cy={y + 17} r={11} fill="#2b2400" /><text x={r.x + 17} y={y + 17} textAnchor="middle" dominantBaseline="central" fontSize={13.5} fontWeight={800} fill="#fff0a6">{o.number}</text>
-            {wrap(o.short, 17, 2).map((l, li) => <text key={li} x={r.x + 34} y={y + 18 + li * 14} fontSize={13.5} fontWeight={800} fill="#2b2400">{l}</text>)}
-            <text x={r.x + 12} y={y + 48} fontSize={10.5} fill="#2b2400">{proxyShort(o.id)}</text>
-            <g transform={`translate(${r.x + r.w - 76},${y + 8})`}>
-              <rect width={52} height={34} rx={8} fill={col} stroke="#2b2400" strokeWidth={1.8} />
-              {st.score !== null && st.score < data.config.stripesBelow + 8 && <rect width={52} height={34} rx={8} fill="url(#p-stripes)" />}
-              <text x={22} y={23} textAnchor="middle" fontSize={19} fontWeight={800} fill={st.score === null ? '#2b2400' : textOn(col)}>{st.score ?? '–'}</text>
-              <g transform="translate(42,17) scale(0.8)"><Glyph kind={tr ?? 'none'} color={st.score === null ? '#2b2400' : textOn(col)} /></g>
+            onClick={() => onPick(on ? null : o.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(on ? null : o.id) } }}>
+            <rect x={x} y={y + 2} width={cw} height={r.h} rx={12} fill="#000" opacity={0.08} />
+            <rect className="okey-bg" x={x} y={y} width={cw} height={r.h} rx={12} fill={card} stroke={on ? ink : dark ? '#4a4e56' : '#c9c4b6'} strokeWidth={on ? 3 : 1.4} />
+            <text x={x + 18} y={y + 31} fontSize={13} fontWeight={800} fill={ink} opacity={0.65} letterSpacing={0.8}>OUTCOME {o.number}</text>
+            {wrap(o.name, Math.floor((cw - 120) / 9.4), 2).map((l, li) => <text key={li} x={x + 18} y={y + 55 + li * 20} fontSize={17} fontWeight={750} fill={ink}>{l}</text>)}
+            <text x={x + 18} y={r.h + y - 13} fontSize={13} fill={ink} opacity={0.75}>Proxy: {proxyShort(o.id)}</text>
+            <g transform={`translate(${x + cw - 82},${y + 14})`}>
+              <rect width={66} height={46} rx={10} fill={col} stroke={dark ? '#ecebe5' : '#1f2328'} strokeWidth={1.4} />
+              {st.score !== null && st.score < data.config.stripesBelow + 8 && <rect width={66} height={46} rx={10} fill="url(#p-stripes)" />}
+              <text x={26} y={31} textAnchor="middle" fontSize={24} fontWeight={800} fill={st.score === null ? ink : textOn(col)}>{st.score ?? '–'}</text>
+              <g transform="translate(51,23) scale(0.85)"><Glyph kind={tr ?? 'none'} color={st.score === null ? ink : textOn(col)} /></g>
             </g>
-            <rect className="focus-ring-outer" x={r.x - 4} y={y - 4} width={r.w + 4} height={NH + 8} rx={7} fill="none" />
-            <rect className="focus-ring-inner" x={r.x - 1} y={y - 1} width={r.w - 2} height={NH + 2} rx={5} fill="none" />
+            <rect className="focus-ring-outer" x={x - 4} y={y - 4} width={cw + 8} height={r.h + 8} rx={15} fill="none" />
+            <rect className="focus-ring-inner" x={x - 1} y={y - 1} width={cw + 2} height={r.h + 2} rx={13} fill="none" />
           </g>
         )
       })}
-      <text x={r.x + 4} y={r.y + r.h - 22} fontSize={11.5} fontWeight={700} fill={ink}>Illustrative proxies: the real measures</text>
-      <text x={r.x + 4} y={r.y + r.h - 8} fontSize={11.5} fontWeight={700} fill={ink}>are agreed with you in week one.</text>
     </g>
   )
 }
-const proxyShort = (id: string) => ({ o1: 'time to relevant result', o2: 'SciVal benchmarking users', o3: 'Pure reporting institutions', o4: 'views per submission', o5: 'data quality issues/release' } as Record<string, string>)[id] ?? ''
+const proxyShort = (id: string) => ({ o1: 'time to relevant result', o2: 'institutions using SciVal benchmarking monthly', o3: 'institutions reporting from Pure monthly', o4: 'views per submission', o5: 'data quality issues per release' } as Record<string, string>)[id] ?? ''
 
 function Deps({ s, byId, data, ink }: { s: Squad; byId: Record<string, Squad>; data: Data; ink: string }) {
   const c = (q: Squad): [number, number] => [q.x + q.w / 2, q.y + q.h / 2]

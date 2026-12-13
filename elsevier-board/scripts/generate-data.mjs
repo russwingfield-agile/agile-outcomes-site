@@ -38,6 +38,7 @@ const outcomes = [
   { id: 'o4', number: 4, name: 'Research is shared openly and gets seen', short: 'Shared openly, seen', proxy: 'preprint and article views per submission', unit: '', sub: 'views / submission', lowerIsBetter: false, range: [40, 140] },
   { id: 'o5', number: 5, name: 'Data and content customers can trust', short: 'Data you can trust', proxy: 'data quality issues per release', unit: '', sub: 'issues / release', lowerIsBetter: true, range: [10, 28] },
 ]
+const UNIT = { o1: 's', o2: 'inst.', o3: 'inst.', o4: 'views', o5: 'issues' }
 const OUT = Object.fromEntries(outcomes.map((o) => [o.id, o]))
 
 // ---------------------------------------------------------------- layout
@@ -45,7 +46,8 @@ const TW = 150, TH = 86, PX = 158, PY = 94, PAD = 18, HEAD = 54, FOOT = 18
 const boxW = (cols) => cols * PX - 8 + PAD * 2
 const boxH = (rows) => rows * PY - 8 + HEAD + FOOT
 const GAP = 28, M = 24
-const rowA = M, rowB = rowA + boxH(3) + GAP, rowC = rowB + boxH(3) + GAP
+const BAND = 108
+const rowA = M + BAND + GAP, rowB = rowA + boxH(3) + GAP, rowC = rowB + boxH(3) + GAP
 const colB2 = M + boxW(4) + GAP
 const clusterDefs = [
   { id: 'search', name: 'Search and Discovery', blurb: 'Scopus search, author and affiliation profiles, and Scopus AI. The big one.', products: ['Scopus', 'Scopus AI'], cols: 6, rows: 3, x: M, y: rowA, outcome: 'o1' },
@@ -64,7 +66,7 @@ const zoneDefs = [
 ]
 const WORLD_W = colB2 + 3 * (boxW(2) + GAP) + boxW(2) + M
 const WORLD_H = rowC + boxH(2) + M
-const OUTCOME_KEY = { x: colB2 + boxW(4) + GAP + boxW(3) + GAP, y: rowB, w: WORLD_W - M - (colB2 + boxW(4) + GAP + boxW(3) + GAP), h: boxH(3) }
+const OUTCOME_KEY = { x: M, y: M, w: WORLD_W - 2 * M, h: BAND }
 
 // ---------------------------------------------------------------- blobs (hand-made rounded shapes, deterministic)
 function blobPath(x, y, w, h, seedOffset) {
@@ -107,6 +109,8 @@ function blobPath(x, y, w, h, seedOffset) {
   }
   return d + 'Z'
 }
+
+function roundRect(x, y, w, h, r) { return `M${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x + r}Q${x},${y + h} ${x},${y + h - r}V${y + r}Q${x},${y} ${x + r},${y}Z` }
 
 // ---------------------------------------------------------------- squads
 // Profiles give each cluster a deliberate shape. `st` entries are the seeded stories.
@@ -211,7 +215,7 @@ const rows = [
 const clusters = clusterDefs.map((c) => ({
   id: c.id, name: c.name, blurb: c.blurb, products: c.products, kind: 'cluster',
   x: c.x, y: c.y, w: boxW(c.cols), h: boxH(c.rows), cols: c.cols, rows: c.rows,
-  blob: blobPath(c.x - 11, c.y - 11, boxW(c.cols) + 22, boxH(c.rows) + 22, R(rnd() * 90)),
+  blob: roundRect(c.x - 8, c.y - 8, boxW(c.cols) + 16, boxH(c.rows) + 16, 26),
 }))
 const zones = zoneDefs.map((z) => ({ id: z.id, name: z.name, blurb: z.blurb, kind: z.id, x: z.x, y: z.y, w: boxW(z.cols), h: boxH(z.rows), cols: z.cols, rows: z.rows }))
 const boxes = Object.fromEntries([...clusters, ...zones].map((b) => [b.id, b]))
@@ -327,7 +331,7 @@ for (const r of rows) {
   // headline measures
   const sign = delta >= 0 ? '+' : '−'
   const headline = {
-    overall: oDef ? { short: oDef.id === 'o1' ? `${actual} s` : `${actual}`, sub: oDef.sub, long: `${oDef.proxy}: ${actual}${oDef.unit ? ' ' + oDef.unit : ''} against a target of ${target}` } : { short: '', sub: '', long: '' },
+    overall: oDef ? { short: `${actual} ${UNIT[oDef.id]}`, sub: oDef.sub, long: `${oDef.proxy}: ${actual}${oDef.unit ? ' ' + oDef.unit : ''} against a target of ${target}` } : { short: '', sub: '', long: '' },
     outcomes: oDef ? { short: `${sign}${Math.abs(delta)}%`, sub: 'vs own target', long: `${oDef.proxy}, ${Math.abs(delta)}% ${delta >= 0 ? 'better than' : 'behind'} its own target` } : { short: '', sub: '', long: '' },
     delivery: { short: `${freq}d · ${lead}d`, sub: 'ships · idea to users', long: `ships every ${freq} day${freq === 1 ? '' : 's'}, ${lead} days from idea to users` },
     adoption: { short: stepLabel, sub: 'SDD · EMU · AI', long: `${stepLabel}: SDD ${['not started', 'trying', 'practising', 'embedded'][sdd]}, GitHub EMU ${['not started', 'trying', 'practising', 'embedded'][emu]}, AI fluency ${['not started', 'trying', 'practising', 'embedded'][ai]}` },

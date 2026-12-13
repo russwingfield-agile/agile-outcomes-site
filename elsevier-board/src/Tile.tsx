@@ -64,13 +64,13 @@ export const Tile = memo(function Tile({ s, lens, cfg, lod, dark, dim, selected,
       onPointerEnter={(e) => e.pointerType === 'mouse' && onTip(s.id, e.currentTarget, 'pointer')} onPointerLeave={() => onTip(null, null, 'pointer')}
       onFocus={(e) => e.currentTarget.matches(':focus-visible') && onTip(s.id, e.currentTarget, 'focus')} onBlur={() => onTip(null, null, 'focus')}
     >
-      <motion.rect width={s.w} height={s.h} rx={9} initial={false} animate={{ fill }} transition={{ duration: dur }} />
+      <motion.rect width={s.w} height={s.h} rx={8} initial={false} animate={{ fill }} transition={{ duration: dur }} />
       <AnimatePresence initial={false}>
         {pattern && (
-          <motion.rect key={pattern} width={s.w} height={s.h} rx={9} fill={`url(#p-${pattern})`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: dur }} pointerEvents="none" />
+          <motion.rect key={pattern} width={s.w} height={s.h} rx={8} fill={`url(#p-${pattern})`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: dur }} pointerEvents="none" />
         )}
       </AnimatePresence>
-      <rect className="tile-edge" width={s.w} height={s.h} rx={9} fill="none" stroke={stroke} strokeWidth={st === 'nooutcome' ? 1.8 : 2} strokeOpacity={st === 'nooutcome' ? 0.85 : 1} />
+      <rect className="tile-edge" width={s.w} height={s.h} rx={8} fill="none" stroke={stroke} strokeWidth={st === 'nooutcome' ? 1.5 : 1.6} strokeOpacity={st === 'nooutcome' ? 0.85 : 1} />
       <AnimatePresence initial={false}>
         <motion.g key={lens + st} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: dur }} fill={ink} {...(pattern === "hatch" || pattern === "dots" ? { stroke: fill, strokeWidth: 3.4, paintOrder: "stroke", strokeLinejoin: "round" as const } : {})} pointerEvents="none">
           {lod === 0 ? (
@@ -82,7 +82,7 @@ export const Tile = memo(function Tile({ s, lens, cfg, lod, dark, dim, selected,
             <>
               {lines.map((l, i) => <text key={i} x={10} y={19 + i * 15} fontSize={14} fontWeight={650}>{l}</text>)}
               <g transform="translate(136,17)"><Glyph kind={glyph} color={ink} /></g>
-              <text x={10} y={lod === 2 && st === 'measured' ? 71 : 77} fontSize={hs} fontWeight={800} letterSpacing={-0.2}>{text}</text>
+              <text x={10} y={lod === 2 && st === 'measured' ? 71 : 77} fontSize={hs} fontWeight={800} letterSpacing={-0.2}>{lens === 'overall' && st === 'measured' ? <>{text.split(' ')[0]}<tspan fontSize={14} fontWeight={700} dx={3}>{text.split(' ').slice(1).join(' ')}</tspan></> : text}</text>
               {lod === 2 && st === 'measured' && <text x={10} y={s.h - 3} fontSize={10.5} opacity={0.92}>{h.sub}</text>}
               {lens === 'delivery' && st === 'measured' && (
                 <>
