@@ -97,16 +97,16 @@ export const Tile = memo(function Tile({ s, lens, cfg, lod, dark, dim, selected,
           )}
         </motion.g>
       </AnimatePresence>
-      {flag && (
-        <g className="sticker" transform="translate(8,-13)" pointerEvents="none">
-          <rect width={FLAG_SHORT[flag.kind].length * 6.4 + 14} height={18} rx={3} fill="#ffe27a" stroke="#6b5a00" strokeWidth={1.2} transform="rotate(-1.5)" />
-          <text x={7} y={13} fontSize={11.5} fontWeight={800} fill="#2b2400">{FLAG_SHORT[flag.kind]}</text>
-        </g>
-      )}
       {flagged && <rect width={s.w + 8} height={s.h + 8} x={-4} y={-4} rx={12} fill="none" stroke="#111" strokeWidth={2.6} strokeDasharray="7 4" className="flag-ring" pointerEvents="none" />}
       <rect className="focus-ring-outer" x={-5} y={-5} width={s.w + 10} height={s.h + 10} rx={13} fill="none" pointerEvents="none" />
       <rect className="focus-ring-inner" x={-2} y={-2} width={s.w + 4} height={s.h + 4} rx={11} fill="none" pointerEvents="none" />
       {selected && <rect x={-6} y={-6} width={s.w + 12} height={s.h + 12} rx={14} fill="none" className="sel-ring" pointerEvents="none" />}
+      {flag && (
+        <g className="sticker" transform="translate(6,-20)" pointerEvents="none">
+          <rect width={FLAG_SHORT[flag.kind].length * 6.4 + 14} height={17} rx={3} fill="#ffe27a" stroke="#6b5a00" strokeWidth={1.2} transform="rotate(-1.5)" />
+          <text x={7} y={12.5} fontSize={11.5} fontWeight={800} fill="#2b2400">{FLAG_SHORT[flag.kind]}</text>
+        </g>
+      )}
     </g>
   )
 })

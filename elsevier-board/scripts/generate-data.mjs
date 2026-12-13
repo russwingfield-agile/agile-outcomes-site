@@ -158,7 +158,7 @@ const rows = [
   sq('Pure Profiles squad', 'pure', 'o3', { o: -14, d: 33, a: [1, 1, 0], h: 33, drift: { o: -3, d: -5, a: 1 } }),
   sq('Pure Projects and Awards squad', 'pure', 'o3', { o: -19, d: 26, a: [0, 1, 0], h: 29, drift: { o: -5, d: -6, a: 0 } }),
   sq('Pure Reporting squad', 'pure', 'o3', { o: -16, d: 31, a: [1, 1, 0], h: 36, drift: { o: -4, d: -4, a: 2 } }),
-  sq('Pure Integrations squad', 'pure', 'o3', { o: -6, d: 83, a: [1, 1, 1], h: 12, drift: { o: -1, d: 3, a: 0 }, tag: 'hygiene',
+  sq('Pure Integrations squad', 'pure', 'o3', { thru: 15, o: -6, d: 83, a: [1, 1, 1], h: 12, drift: { o: -1, d: 3, a: 0 }, tag: 'hygiene',
     reason: (m) => `Very high throughput (${m.thru} items a week, ships every ${m.freq} days) but work tracking is untidy: ${m.stale}% of tickets stale and only ${m.epicMap}% of epics mapped to an outcome, so the busy work cannot be tied to what customers see.`,
     action: 'Agree three Jira or Azure DevOps conventions (issue types, statuses, epic to outcome link) and tidy the stale backlog together in one working session.' }),
   sq('Pure Data Import squad', 'pure', 'o3', { o: -25, d: 19, a: [0, 1, 0], h: 22, drift: { o: -8, d: -9, a: 0 }, dep: [['data-platform', 'Import jobs wait on shared pipeline capacity', 'blocked']] }),
@@ -282,7 +282,7 @@ for (const r of rows) {
   const pred = R(95 - 55 * inv(pp))
   const escaped = +(0.3 + 5.7 * inv(pq)).toFixed(1), rework = R(5 + 30 * inv(pq)), ttf = +(1 + 11 * inv(pq)).toFixed(1)
   const sD = R(mean(parts))
-  const throughput = R(4 + rnd() * 11), wip = R(throughput * (1.1 + 1.6 * inv(sD) + rnd() * 0.5))
+  const throughput = st.thru ?? R(4 + rnd() * 11), wip = R(throughput * (1.1 + 1.6 * inv(sD) + rnd() * 0.5))
   const drift = st.drift ?? { o: R(normal() * 5), d: R(normal() * 6), a: R(normal() * 4) }
   const leadUp = clamp(R(-drift.d * 2.6), -40, 60)
   const slipped = Math.max(0, R((100 - pred) / 14))

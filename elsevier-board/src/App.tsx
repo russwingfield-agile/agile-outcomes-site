@@ -133,12 +133,12 @@ export function App() {
           <button className="tog" onClick={() => setRules(true)}>How the colours work</button>
           <button className={'tog' + (hc ? ' on' : '')} aria-pressed={hc} onClick={() => setHc((v) => !v)}>High contrast</button>
         </div>
-      </header>
-      <div className="sub" role="note">
+      <div className="sub">
         {lens === 'outcomes'
           ? 'Illustrative proxies: the real measures are agreed with you in week one. Each squad is read against its own target.'
           : 'I do not know your business well yet. Names, groupings, products and every number here are my guesses, to be corrected with you.'}
       </div>
+      </header>
 
       <main id="main" className="stage" style={{ ['--panel-w' as string]: panelW ? panelW + 'px' : '0px', ['--zoom-shift' as string]: inset.right + 'px' }} aria-label={view === 'table' ? 'Table of squads' : 'Squad board'}>
         {view === 'canvas' ? (
