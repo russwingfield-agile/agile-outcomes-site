@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, useReducedMotion } from 'framer-motion'
 import type { Data, Lens, Selection } from './types'
 import { LENSES } from './types'
-import { hydrate, LENS_NAME, LENS_QUESTION, LENS_SOURCE, LENS_LEGEND, SCALE_STOPS } from './model'
+import { hydrate, LENS_NAME, LENS_QUESTION, LENS_LEGEND, SCALE_STOPS } from './model'
 import { Canvas, type CanvasApi } from './Canvas'
 import { SquadPanel, ClusterPanel, AboutCard } from './Panels'
 import { TableView } from './TableView'
@@ -106,9 +106,6 @@ export function App() {
           ))}
         </div>
 
-      <div className="sub">
-        {LENS_SOURCE[lens]} Everything here is illustrative: names, groupings and numbers are guesses, to be corrected with you.
-      </div>
       </header>
 
       <main id="main" className="stage" style={{ ['--panel-w' as string]: panelW ? panelW + 'px' : '0px', ['--zoom-shift' as string]: inset.right + 'px' }} aria-label={view === 'table' ? 'Table of squads' : 'Squad board'}>
