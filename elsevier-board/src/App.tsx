@@ -128,16 +128,6 @@ export function App() {
         </AnimatePresence>
       </main>
 
-      <footer className="foot">
-        <span className="brand">Agile Outcomes</span>
-        <p className="permanent"><span className="sticky">Compare a squad to its own trend, not to other squads. No league tables.</span></p>
-        <span className="hints">1–3 lenses · T table · Esc zoom out
-          <span className="lg-about">
-            <button className="tog" aria-expanded={about} onClick={() => setAbout((v) => !v)}>Where this comes from</button>
-            {about && <AboutCard onClose={() => setAbout(false)} />}
-          </span>
-        </span>
-      </footer>
       <div className="sr-only" aria-live="polite" role="status">{announce}</div>
     </div>
   )
