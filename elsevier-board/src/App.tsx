@@ -126,13 +126,7 @@ export function App() {
             </button>
           ))}
         </div>
-        <div className="toggles">
-          <button className={'tog' + (disagree ? ' on' : '')} aria-pressed={disagree} onClick={toggleDisagree}><kbd>D</kbd> Where lenses disagree</button>
-          <button className={'tog' + (initiatives ? ' on' : '')} aria-pressed={initiatives} onClick={() => setInitiatives((v) => !v)}><kbd>I</kbd> Initiatives</button>
-          <button className={'tog' + (view === 'table' ? ' on' : '')} aria-pressed={view === 'table'} onClick={() => setView((v) => (v === 'canvas' ? 'table' : 'canvas'))}><kbd>T</kbd> Table view</button>
-          <button className="tog" onClick={() => setRules(true)}>How the colours work</button>
-          <button className={'tog' + (hc ? ' on' : '')} aria-pressed={hc} onClick={() => setHc((v) => !v)}>High contrast</button>
-        </div>
+
       <div className="sub">
         {lens === 'outcomes'
           ? 'Illustrative proxies: the real measures are agreed with you in week one. Each squad is read against its own target.'

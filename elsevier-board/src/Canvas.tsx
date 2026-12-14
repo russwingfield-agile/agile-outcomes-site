@@ -231,7 +231,6 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas(p, ref) {
             </g>
           }))}
           {/* dependency arrows for the selected squad */}
-          {selSquad && <Deps s={selSquad} byId={byId} data={data} ink={ink} />}
         </g>
       </svg>
       {tip && tip_s && <Tooltip below={!!tip.below} s={tip_s} x={tip.x} y={tip.y} lens={lens} data={data} disagree={disagree} />}
@@ -335,8 +334,7 @@ function OutcomeKey({ data, dark, active, onPick }: { data: Data; lens: Lens; da
             <g transform={`translate(${x + cw - 82},${y + 14})`}>
               <rect width={66} height={46} rx={10} fill={col} stroke={dark ? '#ecebe5' : '#1f2328'} strokeWidth={1.4} />
               {st.score !== null && st.score < data.config.stripesBelow + 8 && <rect width={66} height={46} rx={10} fill="url(#p-stripes)" />}
-              <text x={26} y={31} textAnchor="middle" fontSize={24} fontWeight={800} fill={st.score === null ? ink : textOn(col)}>{st.score ?? '–'}</text>
-              <g transform="translate(51,23) scale(0.85)"><Glyph kind={tr ?? 'none'} color={st.score === null ? ink : textOn(col)} /></g>
+              <text x={33} y={32} textAnchor="middle" fontSize={24} fontWeight={800} fill={st.score === null ? ink : textOn(col)}>{st.score ?? '–'}</text>
             </g>
             <rect className="focus-ring-outer" x={x - 4} y={y - 4} width={cw + 8} height={r.h + 8} rx={15} fill="none" />
             <rect className="focus-ring-inner" x={x - 1} y={y - 1} width={cw + 2} height={r.h + 2} rx={13} fill="none" />
