@@ -128,33 +128,15 @@ export function App() {
         </AnimatePresence>
       </main>
 
-      <section className="legend-bar" aria-label="Legend">
-        <div className="legend">
-          <div className="lg-title">{LENS_LEGEND[lens]}</div>
-          <div className="lg-bar" role="img" aria-label="Colour scale from strong (deep blue) on the left, through pale neutral, to needs attention (deep red) on the right. Scores 100, 75, 50, 25 and 0." style={{ background: `linear-gradient(90deg, ${[...SCALE_STOPS].reverse().map(([s, c]) => `${c} ${100 - s}%`).join(',')})` }}>
-          </div>
-          <div className="lg-ticks" aria-hidden="true"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
-          <div className="lg-ends"><b>Strong</b><b>Needs attention</b></div>
-        </div>
-        <div className="lg-mid"><div className="lg-keys">
-          <Key kind="hatch">Too little data</Key>
-          {lens === 'adoption' && <Key kind="dots">Not started</Key>}
-          <Key kind="outline">No outcome linked yet</Key>
-          <span className="lg-glyphs"><span aria-hidden="true">▲</span> improving <span aria-hidden="true">▼</span> getting worse <em>(six-week trend)</em></span>
-        </div>
-        <div className="lg-note">
-          {lens === 'outcomes' ? <>Headline: share of the squad’s finished work linked to its outcome. Colour: the same number, 0 to 100.</> : lens === 'delivery' ? <>Headline: days from started to live. Colour: average of lead time, deploy frequency and planned work finished.</> : <>Headline: practice step (spec-driven development, GitHub EMU, AI tooling, Jira tidiness). How I would track it, not something I have run.</>}
-        </div>
-        </div>
-        <div className="lg-about">
-          <button className="tog" aria-expanded={about} onClick={() => setAbout((v) => !v)}>Where this comes from</button>
-          {about && <AboutCard onClose={() => setAbout(false)} />}
-        </div>
-      </section>
       <footer className="foot">
         <span className="brand">Agile Outcomes</span>
         <p className="permanent"><span className="sticky">Compare a squad to its own trend, not to other squads. No league tables.</span></p>
-        <span className="hints">1–3 lenses · T table · Esc zoom out</span>
+        <span className="hints">1–3 lenses · T table · Esc zoom out
+          <span className="lg-about">
+            <button className="tog" aria-expanded={about} onClick={() => setAbout((v) => !v)}>Where this comes from</button>
+            {about && <AboutCard onClose={() => setAbout(false)} />}
+          </span>
+        </span>
       </footer>
       <div className="sr-only" aria-live="polite" role="status">{announce}</div>
     </div>
