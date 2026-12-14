@@ -27,7 +27,6 @@ export function Glyph({ kind, color, size = 1 }: { kind: Trend | State | 'none';
   if (kind === 'down') return <polygon transform={t} points="0,7 7.5,-6 -7.5,-6" fill={color} />
   if (kind === 'flat') return <rect transform={t} x={-7.5} y={-2.8} width={15} height={5.6} rx={2.5} fill={color} />
   if (kind === 'nodata') return <text transform={t} textAnchor="middle" dominantBaseline="central" fontSize="17" fontWeight="800" fill={color}>?</text>
-  if (kind === 'notstarted') return <circle transform={t} r={5.5} fill="none" stroke={color} strokeWidth={2.4} strokeDasharray="2.2 2.2" />
   if (kind === 'nooutcome') return <rect transform={t} x={-7} y={-1.6} width={14} height={3.2} fill={color} />
   return null
 }

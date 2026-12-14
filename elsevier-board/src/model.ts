@@ -1,4 +1,4 @@
-import type { Config, Data, Lens, Squad, State, Trend, Box } from './types'
+import type { Data, Lens, Squad, State, Trend, Box } from './types'
 
 // ------------------------------------------------------------------ colour scale
 // Diverging, colour-blind-safe: deep blue (strong) -> pale neutral -> deep red (poor). Score 0..100.
@@ -36,35 +36,7 @@ export const BANDS: { min: number; name: string; plain: string }[] = [
 ]
 export const band = (s: number) => BANDS.find((b) => s >= b.min)!
 
-// ------------------------------------------------------------------ scoring
-export function computeOverall(o: number | null, d: number | null, a: number | null, cfg: Config): { v: number; rule: 'allred' | 'onered' | null } | null {
-  if (o === null) return null
-  const parts: [keyof Config['weights'], number][] = [['outcomes', o]]
-  if (d !== null) parts.push(['delivery', d])
-  if (a !== null) parts.push(['adoption', a])
-  const tw = parts.reduce((s, [k]) => s + cfg.weights[k], 0)
-  let v = parts.reduce((s, [k, x]) => s + cfg.weights[k] * x, 0) / tw
-  let rule: 'allred' | 'onered' | null = null
-  if (parts.length === 3) {
-    const reds = parts.filter(([, x]) => x < cfg.redBelow).length
-    const goods = parts.filter(([, x]) => x >= cfg.goodAtLeast).length
-    if (reds === 3) { v = Math.min(v * cfg.allRedFactor, cfg.allRedCap); rule = 'allred' }
-    else if (reds === 1 && goods === 2) { v = Math.max(cfg.oneRedRange[0], Math.min(cfg.oneRedRange[1], v)); rule = 'onered' }
-  }
-  return { v: Math.round(v), rule }
-}
-
-export function hydrate(d: Data): Data {
-  for (const s of d.squads) {
-    const { outcomes: o, delivery: dl, adoption: a } = s.scores
-    s.state.overall = s.outcomeId === null ? 'nooutcome' : s.state.outcomes === 'measured' ? 'measured' : s.state.outcomes
-    const ov = computeOverall(o, dl, a, d.config)
-    s.scores.overall = s.state.overall === 'measured' && ov ? ov.v : null
-    s.rule = ov?.rule ?? null
-    s.trends.overall = o === null ? [] : s.trends.outcomes.map((x, i) => computeOverall(x, dl === null ? null : s.trends.delivery[i], a === null ? null : s.trends.adoption[i], d.config)!.v)
-  }
-  return d
-}
+export const hydrate = (d: Data): Data => d
 
 export const stateOf = (s: Squad, lens: Lens): State => s.state[lens]
 export const scoreOf = (s: Squad, lens: Lens): number | null => (s.state[lens] === 'measured' ? s.scores[lens] : null)
@@ -74,113 +46,51 @@ export function trendOf(series: number[]): Trend | null {
   const d = mean(series.slice(3)) - mean(series.slice(0, 3))
   return d >= 3 ? 'up' : d <= -3 ? 'down' : 'flat'
 }
-export const trendWord = (t: Trend | null) => (t === 'up' ? 'rising' : t === 'down' ? 'falling' : t === 'flat' ? 'steady' : 'no trend yet')
+export const trendWord = (t: Trend | null) => (t === 'up' ? 'improving' : t === 'down' ? 'getting worse' : t === 'flat' ? 'steady' : 'no trend yet')
 
-// ------------------------------------------------------------------ clusters
-export interface ClusterStat { score: number | null; measured: number; total: number; deepest: number; greys: number }
-export function clusterStat(squads: Squad[], lens: Lens, cfg: Config): ClusterStat {
-  let sw = 0, sx = 0, measured = 0, deepest = 0
-  for (const s of squads) {
-    const v = scoreOf(s, lens)
-    if (v === null) continue
-    measured++
-    const w = 1 + cfg.worstFactor * Math.pow((100 - v) / 100, 2)
-    sw += w; sx += w * v
-    if (v < cfg.stripesBelow) deepest++
-  }
-  return { score: sw ? Math.round(sx / sw) : null, measured, total: squads.length, deepest, greys: squads.length - measured }
+// ------------------------------------------------------------------ clusters: a plain average of the measured squads
+export interface ClusterStat { score: number | null; measured: number; total: number }
+export function clusterStat(squads: Squad[], lens: Lens): ClusterStat {
+  const v = squads.map((s) => scoreOf(s, lens)).filter((x): x is number => x !== null)
+  return { score: v.length ? Math.round(mean(v)) : null, measured: v.length, total: squads.length }
 }
-
-// ------------------------------------------------------------------ disagreement
-export interface Flag { kind: 'fragile' | 'busy' | 'practice'; title: string; lenses: string; meaning: string }
-export function flagsOf(s: Squad, cfg: Config): Flag[] {
-  const o = scoreOf(s, 'outcomes'), d = scoreOf(s, 'delivery'), a = scoreOf(s, 'adoption')
-  const f: Flag[] = []
-  const c = cfg.disagree
-  if (o !== null && d !== null && d < c.fragile.deliveryBelow && o >= c.fragile.outcomesAtLeast)
-    f.push({ kind: 'fragile', title: 'Fragile', lenses: 'Delivery weak, outcomes strong', meaning: 'Customers are getting value, but the way it ships is brittle. Usually a risk to protect, not a failure: look at releases, dependencies and key-person risk before it shows up in the outcome.' })
-  if (o !== null && d !== null && d >= c.busy.deliveryAtLeast && o <= c.busy.outcomesAtMost)
-    f.push({ kind: 'busy', title: 'Busy, not valuable', lenses: 'Delivery strong, outcomes flat', meaning: 'The squad ships often and well but the outcome is not moving. Usually the work is not aimed at the outcome, or the measure is wrong. Ask what customers can feel.' })
-  if (o !== null && a !== null && a >= c.practice.adoptionAtLeast && o < c.practice.outcomesBelow)
-    f.push({ kind: 'practice', title: 'Practice, thin payoff', lenses: 'Adoption good, outcomes poor', meaning: 'The practices are in place but have not yet shown up in what customers see. Usually the practice is being applied to the wrong work. Keep it, and point it at the outcome.' })
-  return f
-}
-export const FLAG_SHORT: Record<Flag['kind'], string> = { fragile: 'fragile', busy: 'busy, not valuable', practice: 'practice, thin payoff' }
 
 // ------------------------------------------------------------------ words
-export const LENS_NAME: Record<Lens, string> = { overall: 'Overall', outcomes: 'Outcomes', delivery: 'Delivery', adoption: 'Adoption' }
+export const LENS_NAME: Record<Lens, string> = { outcomes: 'Outcomes', delivery: 'Delivery' }
 export const LENS_QUESTION: Record<Lens, string> = {
-  overall: 'Everything blended, outcomes first',
-  outcomes: 'Are we moving the needle?',
-  delivery: 'Are we shipping reliably?',
-  adoption: 'Are squads using the practices being rolled out?',
+  outcomes: 'Is the work aimed at an outcome?',
+  delivery: 'Is work flowing to production?',
 }
-export const STATE_NAME: Record<State, string> = { measured: 'measured', nodata: 'too little data', notstarted: 'not started', nooutcome: 'no clear outcome yet' }
+export const LENS_SOURCE: Record<Lens, string> = {
+  outcomes: 'Jira: share of finished work linked to an outcome, last six weeks.',
+  delivery: 'Jira and GitHub: lead time from started to live, how often it ships, how much planned work finishes. Average of the three, last six weeks.',
+}
+export const LENS_LEGEND: Record<Lens, string> = {
+  outcomes: 'Share of finished work linked to the squad’s outcome',
+  delivery: 'Delivery score, 0 to 100',
+}
+export const STATE_NAME: Record<State, string> = { measured: 'measured', nodata: 'too little data', nooutcome: 'no outcome linked yet' }
 
-export function ariaSquad(s: Squad, cfg: Config): string {
-  const ov = scoreOf(s, 'overall')
-  const overall = s.state.overall === 'measured' && ov !== null ? `overall ${band(ov).name}` : `overall ${STATE_NAME[s.state.overall]}`
+export function ariaSquad(s: Squad): string {
   const w = (lens: Lens, label: string) => {
     const st = s.state[lens]
     if (st !== 'measured') return `${label} ${STATE_NAME[st]}`
-    if (lens === 'adoption') return `${label} ${s.adoption.stepLabel.toLowerCase()}`
-    return `${label} ${trendWord(trendOf(s.trends[lens]))}`
+    return `${label} ${s.headline[lens].short} ${s.headline[lens].sub}, ${band(s.scores[lens]!).plain}, ${trendWord(trendOf(s.trends[lens]))}`
   }
-  const flags = flagsOf(s, cfg).map((f) => f.title.toLowerCase())
-  return `${s.name}, ${overall}, ${w('outcomes', 'outcome')}, ${w('delivery', 'delivery')}, ${w('adoption', 'adoption')}${flags.length ? ', lenses disagree: ' + flags.join(', ') : ''}`
+  return `${s.name}, ${w('outcomes', 'outcomes')}, ${w('delivery', 'delivery')}`
 }
 
-const stepWord = ['not started', 'trying', 'practising', 'embedded']
-export function explain(s: Squad, lens: Lens, d: Data): string {
-  const cfg = d.config, st = s.state[lens], sc = s.scores
-  if (st === 'nodata') return s.note ? `Hatched grey: ${s.note}` : 'Hatched grey: too little data for a six-week trend, so no colour rather than a wrong one. Left out of the cluster average.'
-  if (st === 'notstarted') return 'Pale dots: this practice rollout has not started here. Rollout is early, so not started is shown as grey, not red, and left out of the cluster average.'
-  if (st === 'nooutcome') return 'Plain outline: no clear outcome is mapped to this squad yet, so it cannot be scored on outcomes. It sits in the "No clear outcome yet" corner, which is a finding in itself.'
-  const f = (n: number | null) => (n === null ? 'n/a' : String(n))
-  if (lens === 'outcomes') {
-    const m = s.outcomeMeasure!
-    return `Outcomes ${f(sc.outcomes)}: ${m.label} is ${Math.abs(m.deltaPct)}% ${m.deltaPct >= 0 ? 'better than' : 'behind'} its own target, scored 50 + ${cfg.outcomeScore.perPercent} for each percent better, averaged over six weeks.`
-  }
-  if (lens === 'delivery') {
-    const p = s.deliveryParts
-    return `Delivery ${f(sc.delivery)}: the average of five parts over six weeks: release frequency ${p.frequency}, lead time ${p.leadTime}, stability ${p.stability}, predictability ${p.predictability}, quality ${p.quality}.`
-  }
-  if (lens === 'adoption') {
-    const a = s.adoption
-    return `Adoption ${f(sc.adoption)}: 70% from three practices (SDD ${stepWord[a.sdd]}, GitHub EMU ${stepWord[a.emu]}, AI fluency ${stepWord[a.aiFluency]}) and 30% from work-tracking hygiene (${s.workTrackingHygiene.score}).`
-  }
-  const w = cfg.weights
-  const parts: string[] = [`${Math.round(w.outcomes * 100)}% outcomes (${f(sc.outcomes)})`]
-  if (sc.delivery !== null) parts.push(`${Math.round(w.delivery * 100)}% delivery (${sc.delivery})`)
-  if (sc.adoption !== null) parts.push(`${Math.round(w.adoption * 100)}% adoption (${sc.adoption})`)
-  const left = [sc.delivery === null ? 'delivery' : '', sc.adoption === null ? 'adoption' : ''].filter(Boolean)
-  let t = `Overall ${f(sc.overall)} = ${parts.join(' + ')}${left.length ? `, with ${left.join(' and ')} left out and the weights rebalanced` : ''}`
-  if (s.rule === 'allred') t += `. Red on all three lenses, so the floor rule lands it at the deepest red (capped at ${cfg.allRedCap}).`
-  else if (s.rule === 'onered') t += `. Only one lens is red and the other two are good, so the floor rule holds it mid-scale (${cfg.oneRedRange[0]} to ${cfg.oneRedRange[1]}).`
-  else t += '.'
-  return t
+export function explain(s: Squad, lens: Lens): string {
+  const st = s.state[lens]
+  if (st === 'nodata') return s.note ? `Hatched grey: ${s.note}` : 'Hatched grey: too little data for a six-week trend, so no colour rather than a wrong one.'
+  if (st === 'nooutcome') return 'Plain outline: no outcome is linked to this squad yet. It sits in the "No clear outcome yet" corner, which is a finding in itself.'
+  if (lens === 'outcomes') return `${s.scores.outcomes}% of the squad's finished Jira work is linked to its outcome, averaged over six weeks.`
+  const f = s.flow
+  return `Average of three, over six weeks: ${f.leadTimeDays} days from started to live, a deploy every ${f.releaseEveryDays} days, ${f.plannedFinishedPct}% of planned work finished. Score ${s.scores.delivery}.`
 }
-export function explainCluster(b: Box, squads: Squad[], lens: Lens, d: Data): string {
-  const c = clusterStat(squads, lens, d.config)
+export function explainCluster(b: Box, squads: Squad[], lens: Lens): string {
+  const c = clusterStat(squads, lens)
   if (c.score === null) return `${b.name}: no squad here is measured on this lens yet, so there is no shade.`
-  return `${b.name} shade ${c.score}: a weighted average of ${c.measured} measured squads where weaker squads count more (a score under 20 counts about ${(1 + d.config.worstFactor * 0.8 * 1.0).toFixed(0)} times a strong one). ${c.greys ? `${c.greys} grey squad${c.greys > 1 ? 's' : ''} left out. ` : ''}${c.deepest ? `${c.deepest} at the deepest red.` : 'None at the deepest red.'}`
+  return `${b.name} shade ${c.score}: the plain average of ${c.measured} measured squads.${c.total > c.measured ? ` ${c.total - c.measured} grey squad${c.total - c.measured > 1 ? 's' : ''} left out.` : ''}`
 }
 export const outcomeById = (d: Data, id: string | null) => d.outcomes.find((o) => o.id === id) ?? null
-export const lensHeadlineTitle: Record<Lens, string> = {
-  overall: 'Overall score', outcomes: 'Outcomes: movement against own target', delivery: 'Delivery: reliability of shipping', adoption: 'Adoption: practice maturity',
-}
-
-export function plainReason(s: Squad, lens: Lens, d: Data): string {
-  if (lens === 'overall') return s.reason
-  if (s.state[lens] !== 'measured') return explain(s, lens, d)
-  if (lens === 'outcomes') {
-    const m = s.outcomeMeasure!
-    return `${m.label[0].toUpperCase() + m.label.slice(1)} is ${Math.abs(m.deltaPct)}% ${m.deltaPct >= 0 ? 'better than' : 'behind'} its own target and ${trendWord(m.movement)} over six weeks.`
-  }
-  if (lens === 'delivery') {
-    const f = s.flow
-    return `Ships every ${f.releaseEveryDays} days and takes ${f.leadTimeDays} days from idea to users (${f.leadTimeChangePct >= 0 ? 'up' : 'down'} ${Math.abs(f.leadTimeChangePct)}% over six weeks); ${f.changeFailureRate}% of changes fail and ${s.predictability.slippedReleases} release${s.predictability.slippedReleases === 1 ? '' : 's'} slipped.`
-  }
-  const a = s.adoption, w = ['not started', 'trying', 'practising', 'embedded']
-  return `Spec-driven development is ${w[a.sdd]}, GitHub EMU ${w[a.emu]}, AI fluency ${w[a.aiFluency]}; work-tracking hygiene is ${s.workTrackingHygiene.score} out of 100 with ${s.workTrackingHygiene.stalePct}% of tickets stale.`
-}
