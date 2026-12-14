@@ -35,7 +35,7 @@ export function SquadPanel({ s, data, lens, onClose, reduced, narrow }: { s: Squ
       </section>
 
       <section aria-labelledby="two">
-        <h3 id="two"><span className="num">2</span> The two numbers</h3>
+        <h3 id="two"><span className="num">2</span> The three numbers</h3>
         <div className="lens-grid">
           {LENSES.map((l) => {
             const st = stateOf(s, l), sc = scoreOf(s, l), tr = trendOf(s.trends[l])
@@ -51,7 +51,7 @@ export function SquadPanel({ s, data, lens, onClose, reduced, narrow }: { s: Squ
             )
           })}
         </div>
-        <details>
+        <details open={lens === 'adoption'}>
           <summary>Where each number comes from</summary>
           {LENSES.map((l) => <p key={l}><b>{LENS_NAME[l]}</b> ({LENS_QUESTION[l]}) {LENS_SOURCE[l]}</p>)}
           <p className="muted">{explain(s, lens)}</p>
@@ -65,6 +65,16 @@ export function SquadPanel({ s, data, lens, onClose, reduced, narrow }: { s: Squ
           <dt>Ships every</dt><dd>{f.releaseEveryDays} days</dd>
           <dt>Planned work finished</dt><dd>{f.plannedFinishedPct}%</dd>
           <dt>Throughput</dt><dd>{f.throughputPerWeek} items a week</dd>
+        </dl>
+      </section>
+
+      <section aria-labelledby="ad">
+        <h3 id="ad">Adoption detail</h3>
+        <dl>
+          <dt>Spec-driven development</dt><dd>{['Not started', 'Trying', 'Practising', 'Embedded'][s.adoption.sdd]}</dd>
+          <dt>GitHub EMU</dt><dd>{['Not started', 'Trying', 'Practising', 'Embedded'][s.adoption.emu]}</dd>
+          <dt>AI tooling</dt><dd>{['Not started', 'Trying', 'Practising', 'Embedded'][s.adoption.aiFluency]}</dd>
+          <dt>Jira tidiness</dt><dd>{s.adoption.jiraTidiness} out of 100</dd>
         </dl>
       </section>
 

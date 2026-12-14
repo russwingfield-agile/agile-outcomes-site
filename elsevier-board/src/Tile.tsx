@@ -5,15 +5,15 @@ import { scale, textOn, scoreOf, stateOf, trendOf } from './model'
 import { Glyph, wrap } from './art'
 
 const GREY = {
-  light: { nodata: '#dedcd5', nooutcome: '#faf8f3', ink: '#25231f' },
-  dark: { nodata: '#3a3d43', nooutcome: '#1b1d21', ink: '#ecebe5' },
+  light: { nodata: '#dedcd5', notstarted: '#f6f4ee', nooutcome: '#faf8f3', ink: '#25231f' },
+  dark: { nodata: '#3a3d43', notstarted: '#2a2d32', nooutcome: '#1b1d21', ink: '#ecebe5' },
 }
 
 export function tileLook(s: Squad, lens: Lens, dark: boolean) {
   const st = stateOf(s, lens), sc = scoreOf(s, lens), g = dark ? GREY.dark : GREY.light
-  const fill = st === 'measured' ? scale(sc!) : g[st === 'nodata' ? 'nodata' : 'nooutcome']
+  const fill = st === 'measured' ? scale(sc!) : g[st]
   const ink = st === 'measured' ? textOn(fill) : g.ink
-  return { st, sc, fill, ink, pattern: st === 'nodata' ? 'hatch' : null }
+  return { st, sc, fill, ink, pattern: st === 'nodata' ? 'hatch' : st === 'notstarted' ? 'dots' : null }
 }
 
 interface Props {
@@ -29,8 +29,8 @@ export const Tile = memo(function Tile({ s, lens, lod, dark, dim, selected, redu
   const h = s.headline[lens]
   const tr = trendOf(s.trends[lens])
   const lines = wrap(s.short, 14, 3)
-  const text = st === 'measured' ? h.short : st === 'nodata' ? 'No data' : 'No outcome'
-  const big = st === 'measured' ? 26 : 17
+  const text = st === 'measured' ? h.short : st === 'nodata' ? 'No data' : st === 'notstarted' ? 'Not started' : 'No outcome'
+  const big = st === 'measured' && lens !== 'adoption' ? 26 : 17
   const stroke = dark ? '#d9d6cc' : '#47443c'
   const arrow = st === 'measured' && (tr === 'up' || tr === 'down') ? tr : null
   return (
@@ -48,9 +48,9 @@ export const Tile = memo(function Tile({ s, lens, lod, dark, dim, selected, redu
       </AnimatePresence>
       <rect className="tile-edge" width={s.w} height={s.h} rx={8} fill="none" stroke={stroke} strokeWidth={1.6} strokeOpacity={st === 'nooutcome' ? 0.85 : 1} />
       <AnimatePresence initial={false}>
-        <motion.g key={lens + st} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: dur }} fill={ink} {...(pattern === 'hatch' ? { stroke: fill, strokeWidth: 3.4, paintOrder: 'stroke', strokeLinejoin: 'round' as const } : {})} pointerEvents="none">
+        <motion.g key={lens + st} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: dur }} fill={ink} {...(pattern ? { stroke: fill, strokeWidth: 3.4, paintOrder: 'stroke', strokeLinejoin: 'round' as const } : {})} pointerEvents="none">
           {lod === 0 ? (
-            <text x={s.w / 2} y={s.h / 2 + 9} textAnchor="middle" fontSize={st === 'measured' ? 32 : 20} fontWeight={800}>{text}</text>
+            <text x={s.w / 2} y={s.h / 2 + 9} textAnchor="middle" fontSize={st === 'measured' && lens !== 'adoption' ? 32 : 20} fontWeight={800}>{text}</text>
           ) : (
             <>
               {lines.map((l, i) => <text key={i} x={10} y={19 + i * 15} fontSize={14} fontWeight={650}>{l}</text>)}

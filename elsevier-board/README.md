@@ -4,7 +4,7 @@ A zoomable board for a 30-minute interview. Everything on it is illustrative: sq
 
 - Source: this folder (React, TypeScript, Vite, d3-zoom, Framer Motion, SVG). Built output is committed to `../public/elsevier-board/`, so the site's existing "no build command" Cloudflare setup serves it unchanged.
 - Page: `/elsevier-board/`. It is not linked from anywhere. It carries `<meta name="robots" content="noindex">` and an `X-Robots-Tag: noindex` header (`../public/_headers`). Do not add it to a sitemap or robots.txt.
-- Data: one generated file, `public/data.json`, from `scripts/generate-data.mjs` (seeded: same seed, same file). The board fetches it at load. Two lenses only, both from data Jira and GitHub already hold: Outcomes (share of finished Jira work linked to an outcome) and Delivery (average of lead time from started to live, deploy frequency, and planned work finished). A cluster's colour is the plain average of its measured squads.
+- Data: one generated file, `public/data.json`, from `scripts/generate-data.mjs` (seeded: same seed, same file). The board fetches it at load. Three lenses, all from data Jira and GitHub already hold: Outcomes (share of finished Jira work linked to an outcome) and Delivery (average of lead time from started to live, deploy frequency, and planned work finished) and Adoption (spec-driven development, GitHub EMU and AI tooling steps plus Jira tidiness; how I would track it). A cluster's colour is the plain average of its measured squads.
 
 ```
 npm install
@@ -21,4 +21,4 @@ npm run check:colours
 
 ## Keys
 
-1 and 2 lenses, T table view, Esc zooms out one level, Tab and arrow keys move between clusters and squads, Enter opens.
+1 to 3 lenses, T table view, Esc zooms out one level, Tab and arrow keys move between clusters and squads, Enter opens.

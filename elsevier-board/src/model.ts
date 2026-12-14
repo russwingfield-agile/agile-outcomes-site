@@ -56,20 +56,23 @@ export function clusterStat(squads: Squad[], lens: Lens): ClusterStat {
 }
 
 // ------------------------------------------------------------------ words
-export const LENS_NAME: Record<Lens, string> = { outcomes: 'Outcomes', delivery: 'Delivery' }
+export const LENS_NAME: Record<Lens, string> = { outcomes: 'Outcomes', delivery: 'Delivery', adoption: 'Adoption' }
 export const LENS_QUESTION: Record<Lens, string> = {
   outcomes: 'Is the work aimed at an outcome?',
   delivery: 'Is work flowing to production?',
+  adoption: 'Are squads using the practices being rolled out?',
 }
 export const LENS_SOURCE: Record<Lens, string> = {
   outcomes: 'Jira: share of finished work linked to an outcome, last six weeks.',
   delivery: 'Jira and GitHub: lead time from started to live, how often it ships, how much planned work finishes. Average of the three, last six weeks.',
+  adoption: 'GitHub and Jira: how far each squad has got with spec-driven development, GitHub EMU and AI tooling (counted from repos and Copilot use), plus how tidy its Jira is. How I would track it, not something I have run.',
 }
 export const LENS_LEGEND: Record<Lens, string> = {
   outcomes: 'Share of finished work linked to the squad’s outcome',
   delivery: 'Delivery score, 0 to 100',
+  adoption: 'Adoption score, 0 to 100',
 }
-export const STATE_NAME: Record<State, string> = { measured: 'measured', nodata: 'too little data', nooutcome: 'no outcome linked yet' }
+export const STATE_NAME: Record<State, string> = { measured: 'measured', nodata: 'too little data', notstarted: 'not started', nooutcome: 'no outcome linked yet' }
 
 export function ariaSquad(s: Squad): string {
   const w = (lens: Lens, label: string) => {
@@ -83,7 +86,9 @@ export function ariaSquad(s: Squad): string {
 export function explain(s: Squad, lens: Lens): string {
   const st = s.state[lens]
   if (st === 'nodata') return s.note ? `Hatched grey: ${s.note}` : 'Hatched grey: too little data for a six-week trend, so no colour rather than a wrong one.'
+  if (st === 'notstarted') return 'Pale dots: this practice rollout has not started here. Rollout is early, so not started is grey, not red, and left out of the cluster average.'
   if (st === 'nooutcome') return 'Plain outline: no outcome is linked to this squad yet. It sits in the "No clear outcome yet" corner, which is a finding in itself.'
+  if (lens === 'adoption') { const a = s.adoption, w = ['not started', 'trying', 'practising', 'embedded']; return `70% from three practices (spec-driven development ${w[a.sdd]}, GitHub EMU ${w[a.emu]}, AI tooling ${w[a.aiFluency]}) and 30% from Jira tidiness (${a.jiraTidiness} out of 100). Score ${s.scores.adoption}.` }
   if (lens === 'outcomes') return `${s.scores.outcomes}% of the squad's finished Jira work is linked to its outcome, averaged over six weeks.`
   const f = s.flow
   return `Average of three, over six weeks: ${f.leadTimeDays} days from started to live, a deploy every ${f.releaseEveryDays} days, ${f.plannedFinishedPct}% of planned work finished. Score ${s.scores.delivery}.`

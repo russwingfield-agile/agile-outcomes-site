@@ -40,13 +40,13 @@ export function TableView({ data, onOpen }: { data: Data; onOpen: (id: string) =
         <label>Find a squad <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Scopus" /></label>
         <label>Cluster <select value={cl} onChange={(e) => setCl(e.target.value)}><option value="">All</option>{[...data.clusters, ...data.zones].map((c) => <option key={c.id}>{c.name}</option>)}</select></label>
         <label>Outcome <select value={oc} onChange={(e) => setOc(e.target.value)}><option value="">All</option>{data.outcomes.map((o) => <option key={o.id} value={o.id}>{o.number}. {o.short}</option>)}<option value="none">No clear outcome yet</option></select></label>
-        <label>Grey states <select value={st} onChange={(e) => setSt(e.target.value)}><option value="">Any</option><option value="nodata">Too little data</option><option value="nooutcome">No clear outcome</option></select></label>
+        <label>Grey states <select value={st} onChange={(e) => setSt(e.target.value)}><option value="">Any</option><option value="nodata">Too little data</option><option value="notstarted">Not started</option><option value="nooutcome">No clear outcome</option></select></label>
         <label className="check"><input type="checkbox" checked={attn} onChange={(e) => setAttn(e.target.checked)} /> Anything needs attention</label>
                 <p className="muted" role="status">{rows.length} of {data.squads.length} squads. Sorting is for finding a squad, not ranking: compare a squad to its own trend.</p>
       </div>
       <div className="table-scroll" tabIndex={0} role="region" aria-label="Squad table, scrollable">
         <table>
-          <caption className="sr-only">All squads, with the two lenses. Illustrative data.</caption>
+          <caption className="sr-only">All squads, with the three lenses. Illustrative data.</caption>
           <thead><tr>{th('name', 'Squad')}{th('cluster', 'Cluster')}{th('outcome', 'Outcome')}{LENSES.map((l) => th(l, LENS_NAME[l]))}</tr></thead>
           <tbody>
             {rows.map((s) => (

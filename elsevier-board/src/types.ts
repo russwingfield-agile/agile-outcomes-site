@@ -1,7 +1,7 @@
-export type Lens = 'outcomes' | 'delivery'
-export type State = 'measured' | 'nodata' | 'nooutcome'
+export type Lens = 'outcomes' | 'delivery' | 'adoption'
+export type State = 'measured' | 'nodata' | 'notstarted' | 'nooutcome'
 export type Trend = 'up' | 'down' | 'flat'
-export const LENSES: Lens[] = ['outcomes', 'delivery']
+export const LENSES: Lens[] = ['outcomes', 'delivery', 'adoption']
 
 export interface Config { windowWeeks: number }
 export interface Outcome { id: string; number: number; name: string; short: string; proxy: string; unit: string; sub: string; lowerIsBetter: boolean }
@@ -15,6 +15,7 @@ export interface Squad {
   trends: Record<Lens, number[]>
   headline: Record<Lens, Headline>
   flow: { releaseEveryDays: number; leadTimeDays: number; leadTimeChangePct: number; throughputPerWeek: number; plannedFinishedPct: number }
+  adoption: { sdd: number; emu: number; aiFluency: number; step: number; stepLabel: string; jiraTidiness: number }
   reason: string; suggestedAction: string
   tags: string[]; note: string | null
 }

@@ -239,10 +239,9 @@ for (const r of rows) {
   const id = slug(short)
 
   // outcomes lens: share of the squad's finished Jira work that links to its outcome (0-100)
-  const states = { outcomes: 'measured', delivery: 'measured' }
+  const states = { outcomes: 'measured', delivery: 'measured', adoption: 'measured' }
   if (outcomeId === null) states.outcomes = 'nooutcome'
   Object.assign(states, st.state ?? {})
-  delete states.adoption
   const delta = st.o ?? R(p.o[0] + normal() * p.o[1])
   const sO = clamp(R(50 + config.outcomeScore.perPercent * delta), 4, 96)
 
@@ -255,19 +254,33 @@ for (const r of rows) {
   const pred = R(95 - 55 * inv(pp))                                        // Jira: planned work finished
   const sD = R((pf + pl + pp) / 3)
   const throughput = st.thru ?? R(4 + rnd() * 11)
-  const drift = st.drift ?? { o: R(normal() * 5), d: R(normal() * 6) }
+  const drift = st.drift ?? { o: R(normal() * 5), d: R(normal() * 6), a: R(normal() * 4) }
   const leadUp = clamp(R(-drift.d * 2.6), -40, 60)
 
-  const sc = { outcomes: states.outcomes === 'measured' ? sO : null, delivery: states.delivery === 'measured' ? sD : null }
+  // adoption lens: three practices (0 not started .. 3 embedded) plus Jira tidiness
+  const steps = st.a ?? [0, 1, 2].map(() => clamp(R(p.a + normal() * 0.8), 0, 3))
+  const [sdd, emu, ai] = steps
+  const hyg = clamp(R(st.h ?? p.h[0] + normal() * p.h[1]))
+  const stepSum = sdd + emu + ai
+  if (stepSum === 0 && states.adoption === 'measured') states.adoption = 'notstarted'
+  const sA = R(0.7 * (stepSum / 9) * 100 + 0.3 * hyg)
+  const avgStep = (sdd + emu + ai + (hyg / 100) * 3) / 4
+  const stepIdx = stepSum === 0 ? 0 : Math.max(1, Math.min(3, R(avgStep)))
+  const stepLabel = ['Not started', 'Trying', 'Practising', 'Embedded'][stepIdx]
+  const W4 = ['not started', 'trying', 'practising', 'embedded']
+
+  const sc = { adoption: states.adoption === 'measured' ? sA : null, outcomes: states.outcomes === 'measured' ? sO : null, delivery: states.delivery === 'measured' ? sD : null }
   const tr = {
     outcomes: sc.outcomes === null ? [] : series(sc.outcomes, drift.o),
     delivery: sc.delivery === null ? [] : series(sc.delivery, drift.d),
+    adoption: sc.adoption === null ? [] : series(sc.adoption, drift.a),
   }
-  const m = { linked: sO, freq, lead, pred, leadUp: Math.abs(leadUp), thru: throughput, delivery: sD < 45 ? 'amber' : 'steady' }
+  const m = { hyg, linked: sO, freq, lead, pred, leadUp: Math.abs(leadUp), thru: throughput, delivery: sD < 45 ? 'amber' : 'steady' }
 
   const headline = {
     outcomes: outcomeId ? { short: `${sO}%`, sub: 'work on outcome', long: `${sO}% of finished work is linked to its outcome` } : { short: '', sub: '', long: '' },
     delivery: { short: `${lead} d`, sub: 'started to live', long: `${lead} days from started to live, ships every ${freq} day${freq === 1 ? '' : 's'}, ${pred}% of planned work finished` },
+    adoption: { short: stepLabel, sub: 'SDD · EMU · AI', long: `${stepLabel}: spec-driven development ${W4[sdd]}, GitHub EMU ${W4[emu]}, AI tooling ${W4[ai]}, Jira tidiness ${hyg} out of 100` },
   }
 
   // reason + action
@@ -291,6 +304,7 @@ for (const r of rows) {
     state: states, scores: sc, trends: tr,
     headline,
     flow: { releaseEveryDays: freq, leadTimeDays: lead, leadTimeChangePct: leadUp, throughputPerWeek: throughput, plannedFinishedPct: pred },
+    adoption: { sdd, emu, aiFluency: ai, step: stepIdx, stepLabel, jiraTidiness: hyg },
     reason, suggestedAction: action,
     tags: st.tag ? [st.tag] : [], note: st.note ?? null,
   })

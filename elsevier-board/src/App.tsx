@@ -73,7 +73,7 @@ export function App() {
       if (t.closest('input,select,textarea,[contenteditable]')) { if (e.key === 'Escape') (t as HTMLElement).blur(); return }
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === 'Escape') { e.preventDefault(); closeAll(); return }
-      if (e.key >= '1' && e.key <= '2') changeLens(LENSES[+e.key - 1])
+      if (e.key >= '1' && e.key <= '3') changeLens(LENSES[+e.key - 1])
       else if (e.key === 't' || e.key === 'T') setView((v) => (v === 'canvas' ? 'table' : 'canvas'))
     }
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
@@ -89,6 +89,7 @@ export function App() {
     <div className={'app' + (view === 'table' ? ' is-table' : '')} data-sim={sim || undefined} style={sim && SIMS[sim] ? { filter: 'url(#sim)' } : undefined}>
       {sim && SIMS[sim] && <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true"><filter id="sim" colorInterpolationFilters="linearRGB"><feColorMatrix type="matrix" values={SIMS[sim]} /></filter></svg>}
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false"><defs>
+        <pattern id="p-dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="1.7" fill="var(--dots)" /></pattern>
         <pattern id="p-hatch" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0,0 L9,9 M9,0 L0,9" stroke="var(--hatch)" strokeWidth="1.5" /></pattern>
       </defs></svg>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); setView('table'); setTimeout(() => document.querySelector<HTMLElement>('.table-view input')?.focus(), 30) }}>Skip to the table view of all squads</a>
@@ -97,7 +98,7 @@ export function App() {
           <p className="eyebrow">Elsevier · Academic &amp; Government · STMJ Technology</p>
           <h1>Squad board <span className="badge" role="note">Illustrative data</span></h1>
         </div>
-        <div className="lens-switch" role="group" aria-label="Lens (keys 1 and 2)">
+        <div className="lens-switch" role="group" aria-label="Lens (keys 1 to 3)">
           {LENSES.map((l, i) => (
             <button key={l} className={'lens-btn' + (lens === l ? ' on' : '')} aria-pressed={lens === l} onClick={() => changeLens(l)}>
               <kbd>{i + 1}</kbd> {LENS_NAME[l]}
@@ -140,11 +141,12 @@ export function App() {
         </div>
         <div className="lg-mid"><div className="lg-keys">
           <Key kind="hatch">Too little data</Key>
+          {lens === 'adoption' && <Key kind="dots">Not started</Key>}
           <Key kind="outline">No outcome linked yet</Key>
           <span className="lg-glyphs"><span aria-hidden="true">▲</span> improving <span aria-hidden="true">▼</span> getting worse <em>(six-week trend)</em></span>
         </div>
         <div className="lg-note">
-          {lens === 'outcomes' ? <>Headline: share of the squad’s finished work linked to its outcome. Colour: the same number, 0 to 100.</> : <>Headline: days from started to live. Colour: average of lead time, deploy frequency and planned work finished.</>}
+          {lens === 'outcomes' ? <>Headline: share of the squad’s finished work linked to its outcome. Colour: the same number, 0 to 100.</> : lens === 'delivery' ? <>Headline: days from started to live. Colour: average of lead time, deploy frequency and planned work finished.</> : <>Headline: practice step (spec-driven development, GitHub EMU, AI tooling, Jira tidiness). How I would track it, not something I have run.</>}
         </div>
         </div>
         <div className="lg-about">
@@ -155,17 +157,18 @@ export function App() {
       <footer className="foot">
         <span className="brand">Agile Outcomes</span>
         <p className="permanent"><span className="sticky">Compare a squad to its own trend, not to other squads. No league tables.</span></p>
-        <span className="hints">1–2 lenses · T table · Esc zoom out</span>
+        <span className="hints">1–3 lenses · T table · Esc zoom out</span>
       </footer>
       <div className="sr-only" aria-live="polite" role="status">{announce}</div>
     </div>
   )
 }
 
-function Key({ kind, children }: { kind: 'hatch' | 'outline'; children: React.ReactNode }) {
+function Key({ kind, children }: { kind: 'hatch' | 'dots' | 'outline'; children: React.ReactNode }) {
   return (
     <span className="key">
       <svg width="30" height="20" aria-hidden="true">
+        {kind === 'dots' && <><rect width="30" height="20" rx="4" fill="var(--grey-notstarted)" /><rect width="30" height="20" rx="4" fill="url(#p-dots)" /></>}
         {kind === 'hatch' && <><rect width="30" height="20" rx="4" fill="var(--grey-nodata)" /><rect width="30" height="20" rx="4" fill="url(#p-hatch)" /></>}
         {kind === 'outline' && <rect width="30" height="20" rx="4" fill="var(--bg)" />}
         <rect x="1" y="1" width="28" height="18" rx="4" fill="none" stroke="var(--edge)" strokeWidth="2" />
