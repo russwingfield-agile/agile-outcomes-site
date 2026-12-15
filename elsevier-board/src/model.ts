@@ -55,10 +55,11 @@ export function clusterStat(squads: Squad[], lens: Lens): ClusterStat {
   return { score: v.length ? Math.round(mean(v)) : null, measured: v.length, total: squads.length }
 }
 
-// what a cluster shows as its number: the plain average score, or on Delivery the average cycle time in days
+// what a cluster shows as its number: the plain average score, on Outcomes the average % of work on outcome, on Delivery the average cycle time in days
 export function clusterLabel(squads: Squad[], lens: Lens): string | null {
   const st = clusterStat(squads, lens)
   if (st.score === null) return null
+  if (lens === 'outcomes') return st.score + '%'
   if (lens !== 'delivery') return String(st.score)
   const d = squads.filter((s) => scoreOf(s, 'delivery') !== null).map((s) => s.flow.leadTimeDays)
   return Math.round(mean(d)) + ' d'
@@ -105,6 +106,6 @@ export function explain(s: Squad, lens: Lens): string {
 export function explainCluster(b: Box, squads: Squad[], lens: Lens): string {
   const c = clusterStat(squads, lens)
   if (c.score === null) return `${b.name}: no squad here is measured on this lens yet, so there is no shade.`
-  return `${b.name}${lens === 'delivery' ? `: average cycle time ${clusterLabel(squads, lens)} from started to live, coloured by the average delivery score ${c.score}` : ` shade ${c.score}`}. Plain averages of ${c.measured} measured squads.${c.total > c.measured ? ` ${c.total - c.measured} grey squad${c.total - c.measured > 1 ? 's' : ''} left out.` : ''}`
+  return `${b.name}${lens === 'delivery' ? `: average cycle time ${clusterLabel(squads, lens)} from started to live, coloured by the average delivery score ${c.score}` : ` average ${c.score}%`}. Plain averages of ${c.measured} measured squads.${c.total > c.measured ? ` ${c.total - c.measured} grey squad${c.total - c.measured > 1 ? 's' : ''} left out.` : ''}`
 }
 export const outcomeById = (d: Data, id: string | null) => d.outcomes.find((o) => o.id === id) ?? null

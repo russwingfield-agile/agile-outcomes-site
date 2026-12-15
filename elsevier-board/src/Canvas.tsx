@@ -219,9 +219,9 @@ function ClusterBlob({ box, squads, lens, data, dark, canvasBg }: { box: Box; sq
       <path d={box.blob} fill={tint} stroke={dark ? '#ecebe5' : '#47443c'} strokeWidth={8.5} strokeLinejoin="round" />
       <path d={box.blob} fill="none" stroke={shade} strokeWidth={6.5} strokeLinejoin="round" style={{ transition: 'stroke 0.45s' }} />
       {st.score !== null && (
-        <g transform={`translate(${box.x + box.w - 76},${box.y + 12})`}>
-          <rect width={58} height={36} rx={9} fill={shade} stroke={dark ? '#ecebe5' : '#47443c'} strokeWidth={2} />
-          <text x={29} y={25} textAnchor="middle" fontSize={22} fontWeight={800} fill={chipInk}>{clusterLabel(squads, lens)}</text>
+        <g transform={`translate(${box.x + box.w - 88},${box.y + 12})`}>
+          <rect width={70} height={36} rx={9} fill={shade} stroke={dark ? '#ecebe5' : '#47443c'} strokeWidth={2} />
+          <text x={35} y={25} textAnchor="middle" fontSize={22} fontWeight={800} fill={chipInk}>{clusterLabel(squads, lens)}</text>
         </g>
       )}
     </g>
