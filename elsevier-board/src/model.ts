@@ -55,6 +55,15 @@ export function clusterStat(squads: Squad[], lens: Lens): ClusterStat {
   return { score: v.length ? Math.round(mean(v)) : null, measured: v.length, total: squads.length }
 }
 
+// what a cluster shows as its number: the plain average score, or on Delivery the average cycle time in days
+export function clusterLabel(squads: Squad[], lens: Lens): string | null {
+  const st = clusterStat(squads, lens)
+  if (st.score === null) return null
+  if (lens !== 'delivery') return String(st.score)
+  const d = squads.filter((s) => scoreOf(s, 'delivery') !== null).map((s) => s.flow.leadTimeDays)
+  return Math.round(mean(d)) + ' d'
+}
+
 // ------------------------------------------------------------------ words
 export const LENS_NAME: Record<Lens, string> = { outcomes: 'Outcomes', delivery: 'Delivery', adoption: 'Adoption' }
 export const LENS_QUESTION: Record<Lens, string> = {
@@ -64,7 +73,7 @@ export const LENS_QUESTION: Record<Lens, string> = {
 }
 export const LENS_SOURCE: Record<Lens, string> = {
   outcomes: 'Jira: share of finished work linked to an outcome, last six weeks.',
-  delivery: 'Jira and GitHub: lead time from started to live, how often it ships, how much planned work finishes. Average of the three, last six weeks.',
+  delivery: 'Jira and GitHub: cycle time from started to live, how often it ships, how much planned work finishes. Average of the three, last six weeks.',
   adoption: 'GitHub and Jira: how far each squad has got with spec-driven development, GitHub EMU and AI tooling (counted from repos and Copilot use), plus how tidy its Jira is. How I would track it, not something I have run.',
 }
 export const LENS_LEGEND: Record<Lens, string> = {
@@ -96,6 +105,6 @@ export function explain(s: Squad, lens: Lens): string {
 export function explainCluster(b: Box, squads: Squad[], lens: Lens): string {
   const c = clusterStat(squads, lens)
   if (c.score === null) return `${b.name}: no squad here is measured on this lens yet, so there is no shade.`
-  return `${b.name} shade ${c.score}: the plain average of ${c.measured} measured squads.${c.total > c.measured ? ` ${c.total - c.measured} grey squad${c.total - c.measured > 1 ? 's' : ''} left out.` : ''}`
+  return `${b.name}${lens === 'delivery' ? `: average cycle time ${clusterLabel(squads, lens)} from started to live, coloured by the average delivery score ${c.score}` : ` shade ${c.score}`}. Plain averages of ${c.measured} measured squads.${c.total > c.measured ? ` ${c.total - c.measured} grey squad${c.total - c.measured > 1 ? 's' : ''} left out.` : ''}`
 }
 export const outcomeById = (d: Data, id: string | null) => d.outcomes.find((o) => o.id === id) ?? null

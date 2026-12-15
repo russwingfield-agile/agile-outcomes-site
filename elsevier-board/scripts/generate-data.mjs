@@ -124,7 +124,7 @@ const rows = [
   // Search and Discovery (16): big, mostly strong, one deep red
   sq('Scopus Search squad', 'search'), sq('Scopus Query Builder squad', 'search'), sq('Scopus Results and Filters squad', 'search'),
   sq('Scopus Author Profiles squad', 'search', 'o1', { o: -18, d: 17, a: [1, 0, 1], h: 24, drift: { o: -10, d: -16, a: -4 }, tag: 'deepred',
-    reason: (m) => `Only ${m.linked}% of finished work is linked to the outcome, it is still falling, and lead time is up ${m.leadUp}% over six weeks.`,
+    reason: (m) => `Only ${m.linked}% of finished work is linked to the outcome, it is still falling, and cycle time is up ${m.leadUp}% over six weeks.`,
     action: 'Pair with the squad on slicing work smaller so something ships every week, and link the work to the outcome.' }),
   sq('Scopus Affiliation Profiles squad', 'search'), sq('Scopus Document Details squad', 'search'),
   sq('Scopus Alerts and Export squad', 'search', 'o1', { o: -3, d: 86, a: [2, 2, 2], h: 78, drift: { o: -1, d: 4, a: 3 }, tag: 'busy',
@@ -288,14 +288,14 @@ for (const r of rows) {
   if (st.reason) { reason = st.reason(m); action = st.action }
   else if (states.outcomes === 'nooutcome') { reason = 'No outcome is linked to this squad yet, so it cannot be scored on outcomes.'; action = 'Ask the squad which outcome its work serves. If none, that is useful to know. If one, link its epics and it joins the board.' }
   else if (sc.outcomes !== null && sc.outcomes < 40) {
-    reason = `Only ${sO}% of finished work is linked to the outcome${sc.delivery !== null && sc.delivery < 45 ? `, and lead time is ${lead} days` : ''}.`
+    reason = `Only ${sO}% of finished work is linked to the outcome${sc.delivery !== null && sc.delivery < 45 ? `, and cycle time is ${lead} days` : ''}.`
     action = sc.delivery !== null && sc.delivery < 45 ? 'Pair with the squad on slicing work smaller, then look at what is queued behind other teams.' : 'Look at what the squad is working on against the outcome, and link or retire the rest.'
   } else if (sc.outcomes !== null && sc.outcomes >= 62) {
     reason = `${sO}% of finished work is linked to the outcome${sc.delivery !== null && sc.delivery >= 62 ? `, and the squad ships every ${freq} days` : ''}.`
     action = 'Nothing to fix. Ask what the squad would pass on to its neighbours.'
   } else {
     reason = `Mixed: ${sO}% of finished work is linked to the outcome, and delivery is ${sc.delivery === null ? 'not measured' : sc.delivery >= 60 ? 'steady' : 'uneven'}.`
-    action = 'Look at where work waits. The smallest change that shortens lead time is usually slicing work smaller.'
+    action = 'Look at where work waits. The smallest change that shortens cycle time is usually slicing work smaller.'
   }
   if (states.outcomes === 'nodata' && !st.reason) { reason = st.note ?? 'Not enough data for a six-week trend, so no colour.'; action = 'Connect the missing data source, then it colours in.' }
 

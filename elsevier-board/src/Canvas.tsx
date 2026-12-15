@@ -4,7 +4,7 @@ import 'd3-transition'
 import { zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom'
 import { easeCubicInOut } from 'd3-ease'
 import type { Data, Lens, Selection, Squad, Box } from './types'
-import { clusterStat, scale, textOn, ariaSquad, explain, band } from './model'
+import { clusterStat, clusterLabel, scale, textOn, ariaSquad, explain, band } from './model'
 import { Tile } from './Tile'
 import { wrap } from './art'
 
@@ -221,7 +221,7 @@ function ClusterBlob({ box, squads, lens, data, dark, canvasBg }: { box: Box; sq
       {st.score !== null && (
         <g transform={`translate(${box.x + box.w - 76},${box.y + 12})`}>
           <rect width={58} height={36} rx={9} fill={shade} stroke={dark ? '#ecebe5' : '#47443c'} strokeWidth={2} />
-          <text x={29} y={25} textAnchor="middle" fontSize={22} fontWeight={800} fill={chipInk}>{st.score}</text>
+          <text x={29} y={25} textAnchor="middle" fontSize={22} fontWeight={800} fill={chipInk}>{clusterLabel(squads, lens)}</text>
         </g>
       )}
     </g>

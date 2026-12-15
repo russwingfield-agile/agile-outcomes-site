@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import type { Data, Squad, Box, Lens } from './types'
 import { LENSES } from './types'
 import { Sparkline } from './art'
-import { scale, textOn, band, scoreOf, stateOf, trendOf, trendWord, explain, explainCluster, clusterStat, LENS_NAME, LENS_QUESTION, LENS_SOURCE, STATE_NAME, outcomeById } from './model'
+import { scale, textOn, band, scoreOf, stateOf, trendOf, trendWord, explain, explainCluster, clusterStat, clusterLabel, LENS_NAME, LENS_QUESTION, LENS_SOURCE, STATE_NAME, outcomeById } from './model'
 
 function Chip({ score, state, label }: { score: number | null; state: string; label?: string }) {
   if (state !== 'measured' || score === null) return <span className={'chip grey ' + state}>{STATE_NAME[state as keyof typeof STATE_NAME]}</span>
@@ -96,7 +96,7 @@ export function ClusterPanel({ b, data, lens, onClose, onPick, reduced, narrow }
     <motion.aside className="panel" role="complementary" aria-label={`${b.name} cluster detail`} initial={reduced ? false : narrow ? { y: 60, opacity: 0 } : { x: 40, opacity: 0 }} animate={{ x: 0, y: 0, opacity: 1 }} transition={{ duration: reduced ? 0 : 0.3 }}>
       <div className="panel-top">
         <div><p className="eyebrow">Cluster · {LENS_NAME[lens]}</p><h2 ref={head} tabIndex={-1}>{b.name}</h2>
-          <div className="chips"><Chip score={st.score} state={st.score === null ? 'nodata' : 'measured'} label={`average ${st.score}`} /><span className="chip grey">{st.measured} of {squads.length} measured</span></div></div>
+          <div className="chips"><Chip score={st.score} state={st.score === null ? 'nodata' : 'measured'} label={`average ${clusterLabel(squads, lens)}`} /><span className="chip grey">{st.measured} of {squads.length} measured</span></div></div>
         <button className="icon-btn" onClick={onClose} aria-label="Close cluster view (Esc)">✕</button>
       </div>
       <section><h3>What the colour means</h3><p className="big">{explainCluster(b, squads, lens)}</p></section>
