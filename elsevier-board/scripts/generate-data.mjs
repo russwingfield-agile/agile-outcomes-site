@@ -279,7 +279,7 @@ for (const r of rows) {
 
   const headline = {
     outcomes: outcomeId ? { short: `${sO}%`, sub: 'work on outcome', long: `${sO}% of finished work is linked to its outcome` } : { short: '', sub: '', long: '' },
-    delivery: { short: `${lead} d`, sub: 'started to live', long: `${lead} days from started to live, ships every ${freq} day${freq === 1 ? '' : 's'}, ${pred}% of planned work finished` },
+    delivery: { short: `${sD}`, sub: 'delivery score', long: `${lead} days from started to live, ships every ${freq} day${freq === 1 ? '' : 's'}, ${pred}% of planned work finished` },
     adoption: { short: stepLabel, sub: 'SDD · EMU · AI', long: `${stepLabel}: spec-driven development ${W4[sdd]}, GitHub EMU ${W4[emu]}, AI tooling ${W4[ai]}, Jira tidiness ${hyg} out of 100` },
   }
 
