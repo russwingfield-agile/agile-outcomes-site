@@ -214,14 +214,15 @@ function clusterLook(box: Box, squads: Squad[], lens: Lens, data: Data, dark: bo
 // lower layer: the blob, the shade edge, the score chip and the deepest-red count
 function ClusterBlob({ box, squads, lens, data, dark, canvasBg }: { box: Box; squads: Squad[]; lens: Lens; data: Data; dark: boolean; canvasBg: string }) {
   const { st, shade, tint, chipInk } = clusterLook(box, squads, lens, data, dark, canvasBg)
+  const label = clusterLabel(squads, lens) ?? '', long = lens === 'adoption', small = box.w < 400, cw = long ? Math.round(label.length * (small ? 7 : 8.2) + (small ? 18 : 22)) : 70
   return (
     <g pointerEvents="none">
       <path d={box.blob} fill={tint} stroke={dark ? '#ecebe5' : '#47443c'} strokeWidth={8.5} strokeLinejoin="round" />
       <path d={box.blob} fill="none" stroke={shade} strokeWidth={6.5} strokeLinejoin="round" style={{ transition: 'stroke 0.45s' }} />
       {st.score !== null && (
-        <g transform={`translate(${box.x + box.w - 88},${box.y + 12})`}>
-          <rect width={70} height={36} rx={9} fill={shade} stroke={dark ? '#ecebe5' : '#47443c'} strokeWidth={2} />
-          <text x={35} y={25} textAnchor="middle" fontSize={22} fontWeight={800} fill={chipInk}>{clusterLabel(squads, lens)}</text>
+        <g transform={`translate(${box.x + box.w - (small ? 10 : 18) - cw},${box.y + 12})`}>
+          <rect width={cw} height={36} rx={9} fill={shade} stroke={dark ? '#ecebe5' : '#47443c'} strokeWidth={2} />
+          <text x={cw / 2} y={25} textAnchor="middle" fontSize={long ? (small ? 13 : 15) : 22} fontWeight={800} fill={chipInk}>{label}</text>
         </g>
       )}
     </g>
