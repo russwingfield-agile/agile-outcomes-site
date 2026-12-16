@@ -4,7 +4,7 @@
   {
    "id": "broker",
    "monthlyCost": 62000,
-   "name": "Broker onboarding and transition",
+   "name": "Broker onboarding",
    "throughput": 24,
    "trailing": [
     21,
@@ -18,7 +18,7 @@
   {
    "id": "quote",
    "monthlyCost": 72000,
-   "name": "Quote to finance (real-time decision)",
+   "name": "Quote decisions (real-time finance decision)",
    "throughput": 30,
    "trailing": [
     28,
@@ -32,7 +32,7 @@
   {
    "id": "midterm",
    "monthlyCost": 60000,
-   "name": "Mid-term changes and renewals",
+   "name": "Mid-term changes",
    "throughput": 22,
    "trailing": [
     24,
@@ -46,7 +46,7 @@
   {
    "id": "collections",
    "monthlyCost": 60000,
-   "name": "Collections and customer support",
+   "name": "Collections support",
    "throughput": 21,
    "trailing": [
     24,
