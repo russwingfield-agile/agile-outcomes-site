@@ -338,3 +338,27 @@ button.slabel:hover { background: var(--panel2); }
 body.dragging { user-select: none; cursor: grabbing; }
 @media (max-width: 1100px) { .plan { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media print { .plan { grid-template-columns: repeat(8, 1fr); padding: 6px; gap: 4px; } .card { break-inside: avoid; } .views, .linkbtn { display: none; } }
+
+/* ---- colour: category on cards, squad headers, outcome links ---- */
+:root { --link: #d9480f; }
+@media (prefers-color-scheme: dark) { :root { --link: #ffa45c; } }
+#links { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 30; overflow: visible; }
+@media print { #links { display: none; } }
+.card { border-left-width: 6px; }
+.card.cat-okr { background: var(--okr); border-color: var(--okr-edge); }
+.card.cat-strategic { background: var(--strategic); border-color: var(--strategic-edge); }
+.card.cat-mandatory { background: var(--mandatory); border-color: var(--mandatory-edge); }
+.card.cat-tech { background: var(--tech); border-color: var(--tech-edge); }
+.card .sz { background: var(--panel); }
+.card .eff { background: var(--panel); }
+.card .cmeta, .card .cfoot { color: var(--ink); }
+.card.selected { outline-color: var(--link); }
+.colhead { border-top: 4px solid var(--accent); margin: -8px -8px 8px; padding: 8px 10px; border-radius: 10px 10px 0 0; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.cg { font-weight: 700; }
+.catkey { display: inline-flex; gap: 8px; flex-wrap: wrap; margin-left: 12px; }
+.catkey span { padding: 1px 8px; border-radius: 999px; border: 1.5px solid; font-size: .8rem; }
+.catkey .cat-okr { background: var(--okr); border-color: var(--okr-edge); }
+.catkey .cat-strategic { background: var(--strategic); border-color: var(--strategic-edge); }
+.catkey .cat-mandatory { background: var(--mandatory); border-color: var(--mandatory-edge); }
+.catkey .cat-tech { background: var(--tech); border-color: var(--tech-edge); }
+.krrow.on, .krrow.linked { background: color-mix(in srgb, var(--link) 14%, transparent); }

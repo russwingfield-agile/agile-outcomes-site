@@ -292,7 +292,7 @@ function drawInspector() {
   if (!it) {
     box.innerHTML = ui.kr
       ? `<span class="hint">Showing the work that moves key result ${ui.kr}. Select a card or bar to see its detail and change it.</span>`
-      : '<span class="hint"><b>Try it:</b> drag a card up or down to change its priority, or select it and resize it. The outcomes above update straight away. Switch to Roadmap to see it in time.</span>';
+      : `<span class="hint"><b>Try it:</b> drag a card up or down to change its priority, or select it and resize it. The outcomes above update straight away. Switch to Roadmap to see it in time.</span><span class="catkey">${Object.entries(CATEGORY_NAMES).map(([c, n]) => `<span class="cat-${c}">${CATEGORY_GLYPH[c]} ${n}</span>`).join('')}</span>`;
     return;
   }
   const r = model.sched.items[it.id];
@@ -456,9 +456,9 @@ function renderPlan() {
       const dep = it.dependsOn && itemById(it.dependsOn);
       const fin = r.scheduled ? MONTHS_SHORT[r.finishMonth] : z === 'out' ? 'Out' : 'Later';
       const was = g.scheduled && r.scheduled && g.finishMonth !== r.finishMonth ? `<span class="was">was ${MONTHS_SHORT[g.finishMonth]}</span>` : '';
-      const cls = ['card', 'z-' + z, it.status === 'in-play' ? 'inplay' : '', ui.selected === it.id ? 'selected' : '', rel && rel.has(it.id) ? 'rel' : '', focusIds ? (focusIds.has(it.id) ? 'rel' : 'dim') : ''].filter(Boolean).join(' ');
+      const cls = ['card', 'cat-' + it.category, 'z-' + z, it.status === 'in-play' ? 'inplay' : '', ui.selected === it.id ? 'selected' : '', rel && rel.has(it.id) ? 'rel' : '', focusIds ? (focusIds.has(it.id) ? 'rel' : 'dim') : ''].filter(Boolean).join(' ');
       html += `<button type="button" class="${cls}" data-id="${it.id}" tabindex="${ui.rove === it.id ? 0 : -1}" aria-pressed="${ui.selected === it.id}" aria-label="${esc(ariaLabel(it))}">
-        <span class="ctop"><b class="sz">${it.size}</b><span class="ctitle">${esc(it.title)}</span></span>
+        <span class="ctop"><b class="sz">${it.size}</b><span class="ctitle"><span class="cg" aria-hidden="true">${CATEGORY_GLYPH[it.category]}</span> ${esc(it.title)}</span></span>
         ${it.status === 'in-play' ? `<span class="prog" aria-hidden="true"><span style="width:${Math.min(100, Math.round((it.done / SIZE_THREADS[it.size]) * 100))}%"></span></span>` : ''}
         <span class="cmeta">${links.length ? links.map(([id, v]) => `<span class="eff">${id} ${esc(signedShort(krById(id), v))}</span>`).join('') : '<span class="eff none">no outcome change</span>'}</span>
         <span class="cfoot"><span class="fin">${fin}</span>${was}${dep ? `<span class="dep" title="Needs ${esc(dep.title)}">${r.waiting.length ? '⏸ waits for' : 'needs'} ${esc(dep.title)}</span>` : ''}</span></button>`;
@@ -472,6 +472,31 @@ function renderPlan() {
   if (ftp) { const n = box.querySelector(`.tpin[data-tp="${ftp}"]`); if (n) n.focus(); }
 }
 const signedShort = (k, v) => (k.unit === 'gbp' ? fmtMoney(v, true) : (v < 0 ? '−' : '+') + Math.abs(v) + (k.unit === 'percent' ? ' pts' : ' days'));
+
+// ---- lines from the selected outcome(s) to the work that delivers them -------------------------------------------------
+function drawLinks() {
+  let svg = $('#links');
+  if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'links'; svg.setAttribute('aria-hidden', 'true'); document.body.appendChild(svg); }
+  const pairs = [];
+  if (ui.selected) { for (const [k, v] of Object.entries(itemById(ui.selected).changes || {})) if (v) pairs.push([k, ui.selected]); }
+  else if (ui.kr) { for (const i of state.items) if ((i.changes || {})[ui.kr] && i.included !== false) pairs.push([ui.kr, i.id]); }
+  const W = document.documentElement.scrollWidth, H = document.documentElement.scrollHeight, ox = window.scrollX, oy = window.scrollY;
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  let h = '';
+  for (const [k, id] of pairs) {
+    const a = $(`button.krrow[data-kr="${k}"]`), b = ui.view === 'board' ? $(`.card[data-id="${id}"]`) : $(`.lane [data-id="${id}"]:not(.ghost)`) || $(`.later-card[data-id="${id}"]`);
+    if (!a || !b) continue;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    if (!rb.width) continue;
+    const x1 = ra.right - 4 + ox, y1 = ra.top + ra.height / 2 + oy, x2 = rb.left + rb.width / 2 + ox, y2 = rb.top + oy - 1;
+    const dy = Math.max(40, (y2 - y1) / 2);
+    h += `<path d="M${x1},${y1} C${x1},${y1 + dy} ${x2},${y2 - dy} ${x2},${y2}" fill="none" stroke="var(--link)" stroke-width="2.5" stroke-linecap="round" opacity=".85"/><circle cx="${x1}" cy="${y1}" r="4.5" fill="var(--link)"/><circle cx="${x2}" cy="${y2}" r="4" fill="var(--link)"/>`;
+  }
+  svg.innerHTML = h;
+}
+window.addEventListener('resize', () => requestAnimationFrame(drawLinks));
+window.addEventListener('scroll', drawLinks, { passive: true });
+document.addEventListener('scroll', drawLinks, { passive: true, capture: true });
 
 // ---- render everything ------------------------------------------------------------------------------------------------
 function render() {
@@ -491,6 +516,7 @@ function render() {
   renderStrip();
   renderRealism();
   renderToggles();
+  requestAnimationFrame(drawLinks);
   for (const inp of document.querySelectorAll('.tpin')) if (document.activeElement !== inp) inp.value = state.throughput[inp.dataset.tp];
 }
 
