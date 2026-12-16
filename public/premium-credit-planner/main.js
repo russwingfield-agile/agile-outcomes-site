@@ -10,7 +10,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 
 let data, baselineState, baselineModel, state, model, starts;
 let past = [], seq = 0;
-const ui = { selected: null, kr: null, ghosts: true, log: false, invest: false, plotW: 1100, rove: null };
+const ui = { selected: null, kr: null, ghosts: true, log: false, invest: false, table: false, printing: false, plotW: 1100, rove: null };
 const L = { rowH: 70, laneTop: 34, laneH: 31, label: 272, later: 272, sharpPx: 28, fadedPx: 14, stripRow: 30, hdr: 62 };
 const refs = { rows: {} };
 
@@ -18,7 +18,7 @@ const refs = { rows: {} };
 const xOf = (pos) => (pos <= SHARP ? pos * L.sharpPx : SHARP * L.sharpPx + (pos - SHARP) * L.fadedPx);
 
 function layout() {
-  const avail = $('#scroller').clientWidth - 40;
+  const avail = ui.printing ? 1560 : $('#scroller').clientWidth - 40;
   ui.plotW = Math.max(1000, Math.floor(avail - L.label - L.later - 6));
   L.sharpPx = ui.plotW / (SHARP + (52 - SHARP) / 2);
   L.fadedPx = L.sharpPx / 2;
@@ -340,6 +340,7 @@ function renderToggles() {
     <button type="button" class="tbtn" data-tog="undo" ${past.length ? '' : 'disabled'}>Undo<kbd>Ctrl Z</kbd></button>
     <button type="button" class="tbtn" data-tog="ghosts" aria-pressed="${ui.ghosts}">Ghosts<kbd>G</kbd></button>
     <button type="button" class="tbtn" data-tog="invest" aria-pressed="${ui.invest}">Investment<kbd>I</kbd></button>
+    <button type="button" class="tbtn" data-tog="table" aria-pressed="${ui.table}">Table<kbd>V</kbd></button>
     <button type="button" class="tbtn" data-tog="log" aria-pressed="${ui.log}" aria-controls="logDrawer">Decisions log <span class="count">${state.log.length}</span><kbd>L</kbd></button>
     <button type="button" class="tbtn" data-tog="reset" ${changed ? '' : 'disabled'}>Reset<kbd>R</kbd></button>
     <button type="button" class="tbtn" data-tog="keys" aria-haspopup="dialog">Keys<kbd>?</kbd></button>`;
@@ -489,6 +490,32 @@ function renderInvest() {
   zoneDecor(box, 0, 31 + data.squads.length * 40 + 64);
 }
 
+// ---- table view: the timeline and the value strip as plain tables ----------------------------------------------------
+function renderTable() {
+  const tv = $('#tableView');
+  $('#scroller').hidden = ui.table; $('#outcomes').hidden = ui.table; $('#inspector').hidden = ui.table;
+  tv.hidden = !ui.table;
+  if (!ui.table) return;
+  const cal = data.calendar;
+  const itemRows = data.squads.map((sq) => squadSequence(state.items, model.sched, sq.id).map((it) => {
+    const r = model.sched.items[it.id], dep = it.dependsOn && itemById(it.dependsOn);
+    return `<tr><th scope="row">${esc(it.title)}</th><td>${esc(shortSquad(sq))}</td><td>${it.size} (${SIZE_THREADS[it.size]})</td><td>${CATEGORY_GLYPH[it.category]} ${CATEGORY_NAMES[it.category]}</td><td>${it.priority}</td>
+      <td>${it.status === 'in-play' ? `In play, ${Math.min(it.done, SIZE_THREADS[it.size])} threads done` : 'Not started'}</td>
+      <td>${r.scheduled ? weekOf(cal, r.startWeek).replace('week of ', '') : '–'}</td><td>${r.scheduled ? weekOf(cal, r.finishWeek).replace('week of ', '') : r.reason === 'excluded' ? 'Excluded (Later)' : 'Later'}</td>
+      <td>${dep ? esc(dep.title) : ''}</td><td>${esc(effectsText(it).replace('no predicted change to a key result', 'none'))}</td></tr>`;
+  }).join('')).join('');
+  const krRows = data.keyResults.map((k) => {
+    const s = model.status[k.id], ser = model.series[k.id];
+    return `<tr><th scope="row">${k.id} ${esc(k.title)}</th><td>${fmtValue(k, k.baseline)}</td><td>${fmtValue(k, k.target)}</td><td>${k.neededBy != null ? MONTHS[k.neededBy] : '–'}</td><td>${STATUS_ICON[s.state]} ${esc(statusText(k, s))}</td>${ser.map((v) => `<td>${fmtValue(k, v)}</td>`).join('')}</tr>`;
+  }).join('');
+  const money = data.keyResults.filter((k) => k.unit === 'gbp');
+  const totRow = `<tr><th scope="row">Annualised value in place (money key results)</th><td></td><td></td><td></td><td></td>${Array.from({ length: 12 }, (_, m) => `<td>${fmtMoney(money.reduce((t, k) => t + model.series[k.id][m] - k.baseline, 0))}</td>`).join('')}</tr>`;
+  tv.innerHTML = `<h2>Plan as tables</h2>
+    <table><caption>Squads</caption><thead><tr><th scope="col">Squad</th><th scope="col">Throughput, threads a month</th><th scope="col">Last six months averaged</th><th scope="col">Plan realism</th></tr></thead><tbody>${data.squads.map((sq) => { const avg = sq.trailing.reduce((t, v) => t + v, 0) / 6; return `<tr><th scope="row">${esc(sq.name)}</th><td>${state.throughput[sq.id]}</td><td>${Math.round(avg * 10) / 10}</td><td>${state.throughput[sq.id] > avg * 1.1 ? '! Plan above recent delivery' : 'In line'}</td></tr>`; }).join('')}</tbody></table>
+    <table><caption>Work items, by squad in the order they are worked. Weeks are week-commencing dates.</caption><thead><tr><th scope="col">Item</th><th scope="col">Squad</th><th scope="col">Size (threads)</th><th scope="col">Category</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Starts</th><th scope="col">Finishes</th><th scope="col">Needs</th><th scope="col">Predicted change</th></tr></thead><tbody>${itemRows}</tbody></table>
+    <table><caption>Key results: run rate at the end of each month (January to June in full, July to December sketched)</caption><thead><tr><th scope="col">Key result</th><th scope="col">Baseline</th><th scope="col">Target</th><th scope="col">Needed by</th><th scope="col">Status</th>${MONTHS_SHORT.map((m) => `<th scope="col">${m}</th>`).join('')}</tr></thead><tbody>${krRows}${totRow}</tbody></table>`;
+}
+
 // ---- render everything ------------------------------------------------------------------------------------------------
 function render() {
   model = computeModel(data, state);
@@ -502,6 +529,7 @@ function render() {
   renderOutcomes();
   renderRealism();
   renderInvest();
+  renderTable();
   renderStrip();
   renderToggles();
   for (const inp of document.querySelectorAll('.tpin')) if (document.activeElement !== inp) inp.value = state.throughput[inp.dataset.tp];
@@ -620,7 +648,7 @@ function navigate(key) {
 
 function openKeys() {
   const d = $('#keys');
-  const rows = [['← → ↑ ↓', 'Move the selection (left and right within a squad, up and down between squads)'], ['Alt + ↑ / ↓', 'Raise or lower the selected item in its squad\'s priority'], ['[  ]', 'Make the selected item smaller or bigger'], ['X', 'Include or exclude the selected item'], ['G', 'Show or hide ghost outlines of the baseline plan'], ['I', 'Investment view: colour by category'], ['V', 'Table view'], ['L', 'Decisions log'], ['Ctrl + Z', 'Undo'], ['R', 'Reset to baseline'], ['Esc', 'Close a panel, or clear the selection'], ['?', 'This list']];
+  const rows = [['← → ↑ ↓', 'Move the selection (left and right within a squad, up and down between squads)'], ['Alt + ↑ / ↓', 'Raise or lower the selected item in its squad\'s priority'], ['[  ]', 'Make the selected item smaller or bigger'], ['X', 'Include or exclude the selected item'], ['G', 'Show or hide ghost outlines of the baseline plan'], ['I', 'Investment view: colour by category'], ['V', 'Table view: the same information as the timeline and the value strip'], ['L', 'Decisions log'], ['Ctrl + Z', 'Undo'], ['R', 'Reset to baseline'], ['Esc', 'Close a panel, or clear the selection'], ['?', 'This list']];
   d.innerHTML = `<h2>Keyboard</h2><table>${rows.map(([k, t]) => `<tr><th scope="row"><kbd>${esc(k)}</kbd></th><td>${esc(t)}</td></tr>`).join('')}</table><form method="dialog"><button class="tbtn" autofocus>Close</button></form>`;
   if (!d.open) d.showModal();
 }
@@ -641,6 +669,7 @@ document.addEventListener('keydown', (e) => {
   const lower = k.toLowerCase();
   if (lower === 'g') { ui.ghosts = !ui.ghosts; render(); }
   else if (lower === 'i') { ui.invest = !ui.invest; render(); }
+  else if (lower === 'v') { ui.table = !ui.table; render(); }
   else if (lower === 'r') reset();
   else if (lower === 'l') toggleLog();
   else if (k === '?') openKeys();
@@ -751,6 +780,7 @@ document.addEventListener('click', (e) => {
     const t = tog.dataset.tog;
     if (t === 'ghosts') { ui.ghosts = !ui.ghosts; render(); }
     if (t === 'invest') { ui.invest = !ui.invest; render(); }
+    if (t === 'table') { ui.table = !ui.table; render(); }
     if (t === 'reset') reset();
     if (t === 'undo') undo();
     if (t === 'log') toggleLog();
@@ -812,6 +842,8 @@ document.addEventListener('pointerout', (e) => { if (!e.relatedTarget || !e.rela
 document.addEventListener('focusin', showTip);
 document.addEventListener('focusout', hideTip);
 
+addEventListener('beforeprint', () => { ui.printing = true; layout(); buildBoard(); render(); });
+addEventListener('afterprint', () => { ui.printing = false; layout(); buildBoard(); render(); });
 let resizeTimer;
 addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { layout(); buildBoard(); render(); }, 120); });
 

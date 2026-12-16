@@ -194,7 +194,7 @@ svg.shade { position: absolute; left: 0; top: 0; pointer-events: none; }
 .tag { display: inline-block; margin-left: 8px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 999px; font-size: .74rem; font-weight: 600; color: var(--muted); vertical-align: middle; }
 .pcs { gap: 6px 14px; }
 .pc { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 7px; border: 1.5px solid var(--edge); border-radius: 7px; background: var(--panel); }
-.pc input, .tpin { width: 4.6em; padding: 2px 4px; border: 1.5px solid var(--edge); border-radius: 5px; background: var(--bg); font-weight: 700; text-align: right; }
+.pc input, .tpin { width: 4.6em; padding: 2px 4px; border: 1.5px solid var(--edge); border-radius: 5px; background: var(--panel); color: var(--ink); font-weight: 700; text-align: right; }
 .pc small { color: var(--muted); font-size: .78rem; }
 .pcadd { padding: 4px 6px; border: 1.5px solid var(--edge); border-radius: 7px; background: var(--panel); max-width: 260px; }
 .tpin { width: 3.3em; text-align: center; color: var(--ink); }
@@ -261,3 +261,28 @@ dialog kbd { font: 700 .85rem var(--font); padding: 1px 7px; border: 1.5px solid
 .iseg.sw span { background: none; }
 .invest-on .bar .t { background: var(--panel); padding: 0 4px; border-radius: 3px; }
 .total .was { margin-left: 6px; }
+
+/* ---- step 5: table view, print, small screens ---- */
+.tableview { padding: 12px 20px 24px; overflow-x: auto; }
+.tableview[hidden], .scroller[hidden], .outcomes[hidden], .inspector[hidden] { display: none; }
+.tableview table { border-collapse: collapse; margin: 0 0 26px; width: 100%; font-size: .88rem; }
+.tableview caption { text-align: left; font-weight: 700; font-size: 1rem; padding: 6px 0; }
+.tableview th, .tableview td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.tableview thead th { border-bottom: 2px solid var(--edge); background: var(--panel2); }
+.tableview tbody th { font-weight: 600; }
+@media (max-width: 900px) { .toggles { margin-left: 0; } .outcomes { grid-template-columns: 1fr 1fr; } }
+@media (forced-colors: active) { .bar, .kr, .tbtn { border: 2px solid CanvasText; } }
+
+@page { size: A3 landscape; margin: 8mm; }
+@media print {
+  :root { color-scheme: light; --bg: #fff; --panel: #fff; --panel2: #f4f1ea; --ink: #111; --muted: #444; --line: #ccc; --edge: #555; --bar: #d3e1f3; --okr: #c4dbf5; --strategic: #dccbf0; --mandatory: #f5d9b4; --tech: #c6e6cf; --good: #17613a; --warn: #8a4b00; --bad: #a3231f; --good-bg: #dff1e5; --warn-bg: #fbe7c6; --bad-bg: #f9dcd9; --accent: #1f4e8c; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { background: #fff; }
+  .skip, .toggles, .legend .iconbtn, .popover, .drawer, .tip, dialog, .inspector, .foot .kbd { display: none !important; }
+  .topbar { border: 0; padding: 0 0 6px; }
+  .scroller { overflow: visible; padding: 0; }
+  .outcomes { padding: 4px 0 8px; }
+  .bar, .obj, .entry, tr { break-inside: avoid; }
+  .tpin { border: 0; background: none; appearance: none; -moz-appearance: textfield; }
+  .tpin::-webkit-inner-spin-button { display: none; }
+}

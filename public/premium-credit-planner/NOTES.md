@@ -19,3 +19,10 @@ All data is invented. No Premium Credit logo, colours, branding or external cont
 - Throughput for the forming squad (18) deliberately sits above its recent delivery (about 14), so the "plan above recent delivery" marker is visible at baseline.
 - Key results are money (annualised pounds) or measures (percentages, days). Only four key results carry a money figure.
 - The optional fifth objective (Grow specialist finance) is left out for space; specialist finance items count towards objective 1 and 2 key results.
+
+## Later steps
+- Investment view counts only threads in work that finishes in 2027 (unfinished work sits in the Later lane). The total row has its own scale.
+- "Plan realism" compares the squad's throughput setting with its trailing six-month average; more than 10 percent above shows the amber marker.
+- Undo restores the plan and the log together; reset can itself be undone. Log notes are edited in place and are not undo steps.
+- Printing re-lays the page at a fixed width for A3 landscape; it is the fallback if a screen share fails.
+- Drag reprioritises by drop position in time; Alt+Up/Down and the Earlier/Later buttons do the same without a pointer.
