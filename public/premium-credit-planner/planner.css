@@ -298,3 +298,43 @@ dialog kbd { font: 700 .85rem var(--font); padding: 1px 7px; border: 1.5px solid
 button.slabel { all: unset; box-sizing: border-box; display: block; cursor: pointer; height: calc(var(--srow) + 6px); padding: 2px 10px 0 6px; font-size: .84rem; line-height: 1.2; overflow: hidden; border-bottom: 1px solid var(--line); }
 button.slabel:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 button.slabel:hover { background: var(--panel2); }
+
+/* ---- two views: planning board and roadmap ---- */
+.views { display: inline-flex; border: 1.5px solid var(--edge); border-radius: 8px; overflow: hidden; margin-right: 8px; }
+.vbtn { padding: 5px 14px; border: 0; background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; font-weight: 600; }
+.vbtn + .vbtn { border-left: 1.5px solid var(--edge); }
+.vbtn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .vbtn[aria-pressed="true"] { color: #10151f; } }
+.linkbtn { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; margin-left: 12px; }
+.plan { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; padding: 14px 20px 20px; align-items: start; }
+.plan[hidden], .board[hidden] { display: none; }
+.col { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px; min-width: 0; }
+.colhead { padding: 2px 2px 8px; border-bottom: 1px solid var(--line); margin-bottom: 8px; display: grid; gap: 3px; }
+.colhead h3 { margin: 0; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.colhead .tp { font-size: .78rem; color: var(--muted); }
+.colhead .tpin { width: 3.2em; font: inherit; padding: 1px 3px; margin-right: 4px; }
+.colsub { font-size: .78rem; color: var(--muted); }
+.cards { display: grid; gap: 6px; }
+.zone { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin: 6px 0 0; padding-top: 4px; border-top: 1px dashed var(--edge); }
+.zone.z-h1 { border-top: 0; margin-top: 0; }
+.card { text-align: left; font: inherit; color: var(--ink); background: var(--panel); border: 1.5px solid var(--edge); border-radius: 8px; padding: 6px 8px; display: grid; gap: 4px; cursor: grab; touch-action: none; }
+.card.z-h2 { border-style: dashed; }
+.card.z-later, .card.z-out { border-style: dashed; opacity: .75; }
+.card.selected { outline: 3px solid var(--accent); outline-offset: 1px; }
+.card.rel { border-color: var(--accent); }
+.card.dim { opacity: .35; }
+.card.drag { position: relative; z-index: 20; opacity: .9; box-shadow: 0 8px 22px rgba(0,0,0,.28); cursor: grabbing; }
+.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ctop { display: flex; gap: 6px; align-items: baseline; }
+.card .sz { font-size: .72rem; border: 1px solid var(--edge); border-radius: 4px; padding: 0 4px; background: var(--panel2); }
+.ctitle { font-size: .86rem; font-weight: 600; line-height: 1.2; }
+.prog { display: block; height: 4px; background: var(--line); border-radius: 2px; }
+.prog span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.cmeta, .cfoot { display: flex; flex-wrap: wrap; gap: 4px; font-size: .75rem; color: var(--muted); }
+.eff { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--ink); }
+.eff.none { color: var(--muted); }
+.fin { font-weight: 700; color: var(--ink); }
+.was { text-decoration: line-through; }
+body.dragging { user-select: none; cursor: grabbing; }
+@media (max-width: 1100px) { .plan { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media print { .plan { grid-template-columns: repeat(8, 1fr); padding: 6px; gap: 4px; } .card { break-inside: avoid; } .views, .linkbtn { display: none; } }

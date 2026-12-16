@@ -21,7 +21,7 @@ All data is invented. No Premium Credit logo, colours, branding or external cont
 - Three objectives with two key results each (four are money figures only where one exists: 1.2 and 2.2). Platform, tech health and mandatory items carry no predicted change on purpose.
 
 ## Later steps
-- Investment view counts only threads in work that finishes in 2027 (unfinished work sits in the Later lane). The total row has its own scale.
+- Two views of one plan: a Planning board (a column per squad, work in priority order, drag to reorder) and a Roadmap (the same plan in time). Outcomes sit above both. The investment, table, decisions-log and ghost toggles were removed to keep the demo simple; the engine still supports them.
 - "Plan realism" compares the squad's throughput setting with its trailing six-month average; more than 10 percent above shows the amber marker.
 - Undo restores the plan and the log together; reset can itself be undone. Log notes are edited in place and are not undo steps.
 - Printing re-lays the page at a fixed width for A3 landscape; it is the fallback if a screen share fails.

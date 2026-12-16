@@ -9,8 +9,8 @@ const SHARP = 26; // the first 26 weeks (January to June) are drawn in full
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 let data, baselineState, baselineModel, state, model, starts;
-let past = [], seq = 0;
-const ui = { selected: null, kr: null, ghosts: true, log: false, invest: false, table: false, printing: false, plotW: 1100, rove: null };
+let past = [];
+const ui = { view: 'board', selected: null, kr: null, ghosts: true, printing: false, plotW: 1100, rove: null };
 const L = { rowH: 70, laneTop: 34, laneH: 31, label: 272, later: 272, sharpPx: 28, fadedPx: 14, stripRow: 30, hdr: 62 };
 const refs = { rows: {} };
 
@@ -291,8 +291,8 @@ function drawInspector() {
   const f = active && box.contains(active) ? active.dataset.f : null;
   if (!it) {
     box.innerHTML = ui.kr
-      ? `<span class="hint">Showing the work that moves key result ${ui.kr}. Select a bar to see its detail and change it.</span>`
-      : '<span class="hint"><b>Try changing the plan:</b> select a bar, then drag it, press Alt+↑/↓ to reprioritise, [ or ] to resize, X to leave it out. Or edit a squad\'s threads a month, or an item\'s predicted change. Everything above re-draws.</span>';
+      ? `<span class="hint">Showing the work that moves key result ${ui.kr}. Select a card or bar to see its detail and change it.</span>`
+      : '<span class="hint"><b>Try it:</b> drag a card up or down to change its priority, or select it and resize it. The outcomes above update straight away. Switch to Roadmap to see it in time.</span>';
     return;
   }
   const r = model.sched.items[it.id];
@@ -335,16 +335,16 @@ function renderLegend() {
 function renderToggles() {
   const changed = JSON.stringify([state.items, state.throughput]) !== JSON.stringify([baselineState.items, baselineState.throughput]);
   const box = $('#toggles');
-  const f = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.tog : null;
+  const a = document.activeElement;
+  const f = a && box.contains(a) ? (a.dataset.view ? 'v:' + a.dataset.view : a.dataset.tog) : null;
   box.innerHTML = `
-    <button type="button" class="tbtn" data-tog="undo" ${past.length ? '' : 'disabled'}>Undo<kbd>Ctrl Z</kbd></button>
-    <button type="button" class="tbtn" data-tog="ghosts" aria-pressed="${ui.ghosts}">Ghosts<kbd>G</kbd></button>
-    <button type="button" class="tbtn" data-tog="invest" aria-pressed="${ui.invest}">Investment<kbd>I</kbd></button>
-    <button type="button" class="tbtn" data-tog="table" aria-pressed="${ui.table}">Table<kbd>V</kbd></button>
-    <button type="button" class="tbtn" data-tog="log" aria-pressed="${ui.log}" aria-controls="logDrawer">Decisions log <span class="count">${state.log.length}</span><kbd>L</kbd></button>
-    <button type="button" class="tbtn" data-tog="reset" ${changed ? '' : 'disabled'}>Reset<kbd>R</kbd></button>
-    <button type="button" class="tbtn" data-tog="keys" aria-haspopup="dialog">Keys<kbd>?</kbd></button>`;
-  if (f) { const n = box.querySelector(`[data-tog="${f}"]`); if (n && !n.disabled) n.focus(); }
+    <div class="views" role="group" aria-label="View">
+      <button type="button" class="vbtn" data-view="board" aria-pressed="${ui.view === 'board'}">Planning board</button>
+      <button type="button" class="vbtn" data-view="roadmap" aria-pressed="${ui.view === 'roadmap'}">Roadmap</button>
+    </div>
+    <button type="button" class="tbtn" data-tog="undo" ${past.length ? '' : 'disabled'}>Undo</button>
+    <button type="button" class="tbtn" data-tog="reset" ${changed ? '' : 'disabled'}>Reset</button>`;
+  if (f) { const n = f.startsWith('v:') ? box.querySelector(`[data-view="${f.slice(2)}"]`) : box.querySelector(`[data-tog="${f}"]`); if (n && !n.disabled) n.focus(); }
 }
 
 // ---- value strip: run rate by month ----------------------------------------------------------------------------------
@@ -416,7 +416,7 @@ function renderStrip() {
 // ---- plan realism: is the plan above what the squad has really delivered? -------------------------------------------
 function renderRealism() {
   for (const sq of data.squads) {
-    const m = $(`[data-rm="${sq.id}"]`);
+    for (const m of document.querySelectorAll(`[data-rm="${sq.id}"]`)) {
     const avg = sq.trailing.reduce((t, v) => t + v, 0) / sq.trailing.length;
     const plan = state.throughput[sq.id];
     const over = plan > avg * 1.1;
@@ -427,125 +427,95 @@ function renderRealism() {
       m.setAttribute('role', 'note');
       m.setAttribute('aria-label', `Plan above recent delivery: the plan assumes ${plan} threads a month, the last six months averaged ${Math.round(avg * 10) / 10}`);
     }
+    }
   }
 }
 
-// ---- investment: planned threads by category, per squad, for the half-year and the full year ----------------------------
-const CATS = ['okr', 'strategic', 'mandatory', 'tech'];
-function spendBySquad() {
-  const out = {};
-  for (const sq of data.squads) out[sq.id] = { h1: { okr: 0, strategic: 0, mandatory: 0, tech: 0 }, fy: { okr: 0, strategic: 0, mandatory: 0, tech: 0 } };
-  for (const it of state.items) {
-    const r = model.sched.items[it.id];
-    if (!r.scheduled) continue;
-    r.spend.forEach((v, w) => { out[it.squad].fy[it.category] += v; if (w < SHARP) out[it.squad].h1[it.category] += v; });
-  }
-  return out;
+// ---- the planning board: one column per squad, work in priority order ---------------------------------------------------
+const ZONE_LABEL = { h1: 'Lands by end of June', h2: 'After June: a sketch', later: 'Not finished in 2027', out: 'Left out of the plan' };
+function orderOf(sqId) { return state.items.filter((i) => i.squad === sqId).sort((a, b) => a.priority - b.priority); }
+function zoneOf(it) {
+  const r = model.sched.items[it.id];
+  return it.included === false ? 'out' : !r.scheduled ? 'later' : r.finishWeek < SHARP ? 'h1' : 'h2';
 }
-const sum = (o) => CATS.reduce((t, c) => t + o[c], 0);
-function stack(o, scale, label) {
-  return CATS.filter((c) => o[c] > 0.05).map((c) => {
-    const w = o[c] * scale;
-    return `<span class="iseg cat-${c}" style="width:${w}px" title="${CATEGORY_NAMES[c]}: ${Math.round(o[c])} threads"><span aria-hidden="true">${w > 34 ? CATEGORY_GLYPH[c] + ' ' + Math.round(o[c]) : w > 16 ? CATEGORY_GLYPH[c] : ''}</span></span>`;
-  }).join('') + `<span class="sr-only">${label}: ${CATS.map((c) => CATEGORY_NAMES[c] + ' ' + Math.round(o[c])).join(', ')} threads</span>`;
-}
-function renderInvest() {
-  const box = $('#invest'), board = $('#board');
-  board.classList.toggle('invest-on', ui.invest);
-  box.hidden = !ui.invest;
-  if (!ui.invest) { box.innerHTML = ''; return; }
-  const sp = spendBySquad();
-  const maxFy = Math.max(...data.squads.map((sq) => sum(sp[sq.id].fy)));
-  const W = ui.plotW - 64, scale = (W - 4) / maxFy;
-  const tot = { h1: { okr: 0, strategic: 0, mandatory: 0, tech: 0 }, fy: { okr: 0, strategic: 0, mandatory: 0, tech: 0 } };
-  let h = `<div class="slabel head">Investment by category</div><div class="splot head ikey">${CATS.map((c) => `<span class="ikeyi"><span class="iseg cat-${c} sw"><span aria-hidden="true">${CATEGORY_GLYPH[c]}</span></span>${CATEGORY_NAMES[c]}</span>`).join('')}<span class="ikeyi muted">threads in work that finishes in 2027</span></div><div class="sright head">Jan–Jun · Jan–Dec</div>`;
-  for (const sq of data.squads) {
-    const o = sp[sq.id];
-    for (const c of CATS) { tot.h1[c] += o.h1[c]; tot.fy[c] += o.fy[c]; }
-    h += `<div class="slabel ivrow"><b>${esc(shortSquad(sq))}</b></div>
-      <div class="splot ivrow"><div class="ibars"><span class="ilab">Jan–Jun</span><span class="istack">${stack(o.h1, scale, shortSquad(sq) + ', January to June')}</span><span class="ilab">Jan–Dec</span><span class="istack">${stack(o.fy, scale, shortSquad(sq) + ', full year')}</span></div></div>
-      <div class="sright ivrow"><span class="vv"><b>${Math.round(sum(o.h1))}</b> · <b>${Math.round(sum(o.fy))}</b> threads</span></div>`;
-  }
-  const tScale = (W - 4) / sum(tot.fy), pct = (o) => CATS.map((c) => `${CATEGORY_GLYPH[c]}${Math.round((o[c] / sum(o)) * 100)}%`).join(' ');
-  h += `<div class="slabel ivrow total"><b>All squads</b><span class="ssub">Own scale: the full width is all planned threads</span></div>
-    <div class="splot ivrow total"><div class="ibars"><span class="ilab">Jan–Jun</span><span class="istack">${stack(tot.h1, tScale * 2, 'All squads, January to June')}</span><span class="ilab">Jan–Dec</span><span class="istack">${stack(tot.fy, tScale, 'All squads, full year')}</span></div></div>
-    <div class="sright ivrow total"><span class="tot">Jan–Jun <b>${Math.round(sum(tot.h1))}</b><span class="was">${pct(tot.h1)}</span></span><span class="tot">Jan–Dec <b>${Math.round(sum(tot.fy))}</b><span class="was">${pct(tot.fy)}</span></span></div>`;
-  box.className = 'invest grid sgrid';
-  box.innerHTML = h;
-  zoneDecor(box, 0, 31 + data.squads.length * 40 + 64);
-}
-
-// ---- table view: the timeline and the value strip as plain tables ----------------------------------------------------
-function renderTable() {
-  const tv = $('#tableView');
-  $('#scroller').hidden = ui.table; $('#inspector').hidden = ui.table;
-  tv.hidden = !ui.table;
-  if (!ui.table) return;
-  const cal = data.calendar;
-  const itemRows = data.squads.map((sq) => squadSequence(state.items, model.sched, sq.id).map((it) => {
-    const r = model.sched.items[it.id], dep = it.dependsOn && itemById(it.dependsOn);
-    return `<tr><th scope="row">${esc(it.title)}</th><td>${esc(shortSquad(sq))}</td><td>${it.size} (${SIZE_THREADS[it.size]})</td><td>${CATEGORY_GLYPH[it.category]} ${CATEGORY_NAMES[it.category]}</td><td>${it.priority}</td>
-      <td>${it.status === 'in-play' ? `In play, ${Math.min(it.done, SIZE_THREADS[it.size])} threads done` : 'Not started'}</td>
-      <td>${r.scheduled ? weekOf(cal, r.startWeek).replace('week of ', '') : '–'}</td><td>${r.scheduled ? weekOf(cal, r.finishWeek).replace('week of ', '') : r.reason === 'excluded' ? 'Excluded (Later)' : 'Later'}</td>
-      <td>${dep ? esc(dep.title) : ''}</td><td>${esc(effectsText(it).replace('no predicted change to a key result', 'none'))}</td></tr>`;
-  }).join('')).join('');
-  const krRows = data.keyResults.map((k) => {
-    const s = model.status[k.id], ser = model.series[k.id];
-    return `<tr><th scope="row">${k.id} ${esc(k.title)}</th><td>${fmtValue(k, k.baseline)}</td><td>${fmtValue(k, k.target)}</td><td>${k.neededBy != null ? MONTHS[k.neededBy] : '–'}</td><td>${STATUS_ICON[s.state]} ${esc(statusText(k, s))}</td>${ser.map((v) => `<td>${fmtValue(k, v)}</td>`).join('')}</tr>`;
+function renderPlan() {
+  const box = $('#plan');
+  const a = document.activeElement;
+  const fid = a && a.classList && a.classList.contains('card') ? a.dataset.id : null;
+  const ftp = a && a.classList && a.classList.contains('tpin') && box.contains(a) ? a.dataset.tp : null;
+  const focusIds = ui.kr ? new Set(state.items.filter((i) => (i.changes || {})[ui.kr]).map((i) => i.id)) : null;
+  const rel = ui.selected ? relatedIds(ui.selected) : null;
+  box.innerHTML = data.squads.map((sq) => {
+    const order = orderOf(sq.id);
+    const h1 = order.reduce((t, it) => t + model.sched.items[it.id].spend.slice(0, SHARP).reduce((x, v) => x + v, 0), 0);
+    let zone = null, html = '';
+    for (const it of order) {
+      const z = zoneOf(it), r = model.sched.items[it.id], g = baselineModel.sched.items[it.id];
+      if (z !== zone) { html += `<div class="zone z-${z}">${ZONE_LABEL[z]}</div>`; zone = z; }
+      const links = Object.entries(it.changes || {}).filter(([, v]) => v);
+      const dep = it.dependsOn && itemById(it.dependsOn);
+      const fin = r.scheduled ? MONTHS_SHORT[r.finishMonth] : z === 'out' ? 'Out' : 'Later';
+      const was = g.scheduled && r.scheduled && g.finishMonth !== r.finishMonth ? `<span class="was">was ${MONTHS_SHORT[g.finishMonth]}</span>` : '';
+      const cls = ['card', 'z-' + z, it.status === 'in-play' ? 'inplay' : '', ui.selected === it.id ? 'selected' : '', rel && rel.has(it.id) ? 'rel' : '', focusIds ? (focusIds.has(it.id) ? 'rel' : 'dim') : ''].filter(Boolean).join(' ');
+      html += `<button type="button" class="${cls}" data-id="${it.id}" tabindex="${ui.rove === it.id ? 0 : -1}" aria-pressed="${ui.selected === it.id}" aria-label="${esc(ariaLabel(it))}">
+        <span class="ctop"><b class="sz">${it.size}</b><span class="ctitle">${esc(it.title)}</span></span>
+        ${it.status === 'in-play' ? `<span class="prog" aria-hidden="true"><span style="width:${Math.min(100, Math.round((it.done / SIZE_THREADS[it.size]) * 100))}%"></span></span>` : ''}
+        <span class="cmeta">${links.length ? links.map(([id, v]) => `<span class="eff">${id} ${esc(signedShort(krById(id), v))}</span>`).join('') : '<span class="eff none">no outcome change</span>'}</span>
+        <span class="cfoot"><span class="fin">${fin}</span>${was}${dep ? `<span class="dep" title="Needs ${esc(dep.title)}">${r.waiting.length ? '⏸ waits for' : 'needs'} ${esc(dep.title)}</span>` : ''}</span></button>`;
+    }
+    return `<section class="col" aria-label="${esc(sq.name)}"><header class="colhead"><h3 title="${esc(sq.name)}">${esc(shortSquad(sq))}</h3>
+      <span class="tp"><label><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Throughput for ${esc(sq.name)}, threads a month"> threads a month</label></span>
+      <span class="colsub">${order.filter((i) => zoneOf(i) === 'h1').length} of ${order.length} pieces of work land by June</span><span class="rmark" data-rm="${sq.id}" hidden></span></header>
+      <div class="cards" data-col="${sq.id}">${html}</div></section>`;
   }).join('');
-  const money = data.keyResults.filter((k) => k.unit === 'gbp');
-  const totRow = `<tr><th scope="row">Annualised value in place (money key results)</th><td></td><td></td><td></td><td></td>${Array.from({ length: 12 }, (_, m) => `<td>${fmtMoney(money.reduce((t, k) => t + model.series[k.id][m] - k.baseline, 0))}</td>`).join('')}</tr>`;
-  tv.innerHTML = `<h2>Plan as tables</h2>
-    <table><caption>Squads</caption><thead><tr><th scope="col">Squad</th><th scope="col">Throughput, threads a month</th><th scope="col">Last six months averaged</th><th scope="col">Plan realism</th></tr></thead><tbody>${data.squads.map((sq) => { const avg = sq.trailing.reduce((t, v) => t + v, 0) / 6; return `<tr><th scope="row">${esc(sq.name)}</th><td>${state.throughput[sq.id]}</td><td>${Math.round(avg * 10) / 10}</td><td>${state.throughput[sq.id] > avg * 1.1 ? '! Plan above recent delivery' : 'In line'}</td></tr>`; }).join('')}</tbody></table>
-    <table><caption>Work items, by squad in the order they are worked. Weeks are week-commencing dates.</caption><thead><tr><th scope="col">Item</th><th scope="col">Squad</th><th scope="col">Size (threads)</th><th scope="col">Category</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Starts</th><th scope="col">Finishes</th><th scope="col">Needs</th><th scope="col">Predicted change</th></tr></thead><tbody>${itemRows}</tbody></table>
-    <table><caption>Key results: run rate at the end of each month (January to June in full, July to December sketched)</caption><thead><tr><th scope="col">Key result</th><th scope="col">Baseline</th><th scope="col">Target</th><th scope="col">Needed by</th><th scope="col">Status</th>${MONTHS_SHORT.map((m) => `<th scope="col">${m}</th>`).join('')}</tr></thead><tbody>${krRows}${totRow}</tbody></table>`;
+  if (fid) { const n = box.querySelector(`.card[data-id="${fid}"]`); if (n) n.focus(); }
+  if (ftp) { const n = box.querySelector(`.tpin[data-tp="${ftp}"]`); if (n) n.focus(); }
 }
+const signedShort = (k, v) => (k.unit === 'gbp' ? fmtMoney(v, true) : (v < 0 ? '−' : '+') + Math.abs(v) + (k.unit === 'percent' ? ' pts' : ' days'));
 
 // ---- render everything ------------------------------------------------------------------------------------------------
 function render() {
   model = computeModel(data, state);
-  for (const sq of data.squads) drawCapacity(sq);
-  drawDeps();
-  drawLater();
-  const first = data.squads.map((sq) => squadSequence(state.items, model.sched, sq.id)).flat().find((i) => model.sched.items[i.id].scheduled);
-  ui.rove = ui.selected && model.sched.items[ui.selected].scheduled ? ui.selected : first && first.id;
-  for (const sq of data.squads) sync(refs.rows[sq.id].lane, barSpecs(sq));
+  const roadmap = ui.view === 'roadmap';
+  $('#board').hidden = !roadmap; $('#plan').hidden = roadmap;
+  const seq = data.squads.map((sq) => (roadmap ? squadSequence(state.items, model.sched, sq.id) : orderOf(sq.id)));
+  const first = seq.flat().find((i) => !roadmap || model.sched.items[i.id].scheduled);
+  ui.rove = ui.selected && (!roadmap || model.sched.items[ui.selected].scheduled) ? ui.selected : first && first.id;
+  if (roadmap) {
+    for (const sq of data.squads) drawCapacity(sq);
+    drawDeps();
+    drawLater();
+    for (const sq of data.squads) sync(refs.rows[sq.id].lane, barSpecs(sq));
+  } else renderPlan();
   drawInspector();
-  renderRealism();
-  renderInvest();
-  renderTable();
   renderStrip();
+  renderRealism();
   renderToggles();
   for (const inp of document.querySelectorAll('.tpin')) if (document.activeElement !== inp) inp.value = state.throughput[inp.dataset.tp];
-  drawLog();
 }
 
 // ---- changing the plan ------------------------------------------------------------------------------------------------
-const today = () => new Date().toISOString().slice(0, 10);
 const signed = (k, v) => (v ? (k.unit === 'gbp' ? fmtMoney(v, true) : fmtDelta(k, v)) : 'none');
 
-// every change is one undo step and one draft entry in the decisions log
+// every change is one undo step, and the screen-reader summary says what moved
 function commit(text, next) {
-  const prev = state;
   const nextState = { ...state, ...next };
-  const after = computeModel(data, nextState);
-  const diff = compareModels(data, model, after, nextState.items);
-  const entry = { id: ++seq, text, ...describeDiff(data, diff, nextState.items), note: '', owner: '', date: today() };
-  past.push(prev);
-  state = { ...nextState, log: [entry, ...prev.log] };
+  const diff = compareModels(data, model, computeModel(data, nextState), nextState.items);
+  past.push({ state, text });
+  state = nextState;
   render();
   $('#live').textContent = announcement(data, diff, state.items);
 }
 function undo() {
   if (!past.length) return;
-  const undone = state.log[0];
-  state = past.pop();
+  const p = past.pop();
+  state = p.state;
   render();
-  $('#live').textContent = 'Undone' + (undone ? ': ' + undone.text : '') + '.';
+  $('#live').textContent = 'Undone: ' + p.text + '.';
 }
 function reset() {
-  if (JSON.stringify([state.items, state.throughput]) === JSON.stringify([baselineState.items, baselineState.throughput]) && !state.log.length) return;
-  past.push(state);
+  if (JSON.stringify([state.items, state.throughput]) === JSON.stringify([baselineState.items, baselineState.throughput])) return;
+  past.push({ state, text: 'reset to baseline' });
   state = structuredClone(baselineState);
   render();
   $('#live').textContent = 'Plan reset to baseline. Undo brings the last plan back.';
@@ -554,28 +524,26 @@ function reset() {
 const actions = {
   size(id, size) {
     const it = itemById(id); if (it.size === size) return;
-    commit(`Resized "${it.title}" from ${SIZE_NAMES[it.size]} to ${SIZE_NAMES[size]} (${SIZE_THREADS[it.size]} to ${SIZE_THREADS[size]} threads)`, { items: setSize(state.items, id, size) });
+    commit(`Resized "${it.title}" from ${SIZE_NAMES[it.size]} to ${SIZE_NAMES[size]}`, { items: setSize(state.items, id, size) });
   },
   resize(id, dir) { const it = itemById(id); const to = SIZES[SIZES.indexOf(it.size) + dir]; if (to) actions.size(id, to); },
   priority(id, dir) {
     const it = itemById(id), items = reprioritise(state.items, id, dir);
     if (items === state.items) return;
-    const now = items.find((i) => i.id === id).priority;
-    commit(`Moved "${it.title}" ${dir < 0 ? 'earlier' : 'later'} in ${shortSquad(squadById(it.squad))} (priority ${it.priority} to ${now})`, { items });
+    commit(`Moved "${it.title}" ${dir < 0 ? 'earlier' : 'later'} in ${shortSquad(squadById(it.squad))}`, { items });
   },
   moveTo(id, index) {
     const it = itemById(id), items = moveTo(state.items, id, index);
-    const now = items.find((i) => i.id === id).priority;
-    if (now === it.priority) return;
-    commit(`Moved "${it.title}" ${now < it.priority ? 'earlier' : 'later'} in ${shortSquad(squadById(it.squad))} (priority ${it.priority} to ${now})`, { items });
+    if (items.find((i) => i.id === id).priority === it.priority) return;
+    commit(`Moved "${it.title}" in ${shortSquad(squadById(it.squad))}`, { items });
   },
   include(id) {
     const it = itemById(id);
-    commit(`${it.included === false ? 'Included' : 'Excluded'} "${it.title}" ${it.included === false ? 'in' : 'from'} the plan`, { items: toggleIncluded(state.items, id) });
+    commit(`${it.included === false ? 'Included' : 'Left out'} "${it.title}"`, { items: toggleIncluded(state.items, id) });
   },
   throughput(sqId, n) {
     if (n === state.throughput[sqId]) return;
-    commit(`Changed ${shortSquad(squadById(sqId))} throughput from ${state.throughput[sqId]} to ${n} threads a month`, { throughput: { ...state.throughput, [sqId]: n } });
+    commit(`Changed ${shortSquad(squadById(sqId))} throughput to ${n} threads a month`, { throughput: { ...state.throughput, [sqId]: n } });
   },
   change(id, krId, amount) {
     const it = itemById(id), k = krById(krId), was = (it.changes || {})[krId] || 0;
@@ -594,31 +562,36 @@ function selectKr(id) {
   if (ui.kr) ui.selected = null;
   render();
 }
+function setView(v) { if (ui.view !== v) { ui.view = v; render(); window.scrollTo({ top: 0 }); } }
 function focusItem(id) {
-  const n = $(`.lane button[data-id="${id}"]`) || $(`.later-card[data-id="${id}"]`);
+  const n = $(`.lane button[data-id="${id}"]`) || $(`.card[data-id="${id}"]`) || $(`.later-card[data-id="${id}"]`);
   if (n) n.focus();
 }
 
 // ---- keyboard: arrows move the selection, Alt+arrows reprioritise ---------------------------------------------------
 function navigate(key) {
-  const seqs = data.squads.map((sq) => squadSequence(state.items, model.sched, sq.id));
-  const firstOf = (arr) => arr.find((i) => model.sched.items[i.id].scheduled) || arr[0];
+  const roadmap = ui.view === 'roadmap';
+  const seqs = data.squads.map((sq) => (roadmap ? squadSequence(state.items, model.sched, sq.id) : orderOf(sq.id)));
+  const firstOf = (arr) => arr.find((i) => !roadmap || model.sched.items[i.id].scheduled) || arr[0];
   let target = null;
   if (!ui.selected) target = firstOf(seqs.find((a) => a.length) || []);
   else {
     const it = itemById(ui.selected);
     const si = data.squads.findIndex((s) => s.id === it.squad);
-    if (key === 'ArrowLeft' || key === 'ArrowRight') {
-      const arr = seqs[si], i = arr.indexOf(it) + (key === 'ArrowRight' ? 1 : -1);
+    const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+    if (roadmap ? horizontal : !horizontal) {
+      // along the squad: left and right on the roadmap, up and down on the board
+      const arr = seqs[si], i = arr.indexOf(it) + (key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1);
       target = arr[Math.max(0, Math.min(arr.length - 1, i))];
     } else {
-      const step = key === 'ArrowDown' ? 1 : -1;
+      const step = key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1;
       let ti = si + step;
       while (ti >= 0 && ti < seqs.length && !seqs[ti].length) ti += step;
       if (ti < 0 || ti >= seqs.length) return;
       const arr = seqs[ti], r = model.sched.items[it.id];
       const sched = arr.filter((i) => model.sched.items[i.id].scheduled);
-      if (r.scheduled && sched.length) {
+      if (!roadmap) target = arr[Math.min(seqs[si].indexOf(it), arr.length - 1)];
+      else if (r.scheduled && sched.length) {
         const mid = (r.startPos + r.finishPos) / 2;
         const mids = (i) => { const q = model.sched.items[i.id]; return (q.startPos + q.finishPos) / 2; };
         target = sched.reduce((best, i) => (Math.abs(mids(i) - mid) < Math.abs(mids(best) - mid) ? i : best), sched[0]);
@@ -632,13 +605,13 @@ function navigate(key) {
 
 function openKeys() {
   const d = $('#keys');
-  const rows = [['← → ↑ ↓', 'Move the selection (left and right within a squad, up and down between squads)'], ['Alt + ↑ / ↓', 'Raise or lower the selected item in its squad\'s priority'], ['[  ]', 'Make the selected item smaller or bigger'], ['X', 'Include or exclude the selected item'], ['G', 'Show or hide ghost outlines of the baseline plan'], ['I', 'Investment view: colour by category'], ['V', 'Table view: the same information as the timeline and the value strip'], ['L', 'Decisions log'], ['Ctrl + Z', 'Undo'], ['R', 'Reset to baseline'], ['Esc', 'Close a panel, or clear the selection'], ['?', 'This list']];
+  const rows = [['Arrow keys', 'Move the selection'], ['Alt + ↑ / ↓', 'Move the selected item earlier or later in its squad'], ['[  ]', 'Make the selected item smaller or bigger'], ['X', 'Leave the selected item out of the plan, or put it back'], ['V', 'Switch between the planning board and the roadmap'], ['Ctrl + Z', 'Undo'], ['R', 'Reset to the baseline plan'], ['Esc', 'Clear the selection'], ['?', 'This list']];
   d.innerHTML = `<h2>Keyboard</h2><table>${rows.map(([k, t]) => `<tr><th scope="row"><kbd>${esc(k)}</kbd></th><td>${esc(t)}</td></tr>`).join('')}</table><form method="dialog"><button class="tbtn" autofocus>Close</button></form>`;
   if (!d.open) d.showModal();
 }
 
 document.addEventListener('keydown', (e) => {
-  if (e.target.closest('input, textarea, select') ) { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.target.closest('input, textarea, select')) { if (e.key === 'Escape') e.target.blur(); return; }
   if ($('#keys').open) return;
   const k = e.key;
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
@@ -649,13 +622,10 @@ document.addEventListener('keydown', (e) => {
     actions.priority(id, k === 'ArrowUp' ? -1 : 1); focusItem(id); return;
   }
   if (e.altKey) return;
-  if (k.startsWith('Arrow')) { if (e.target !== document.body && !e.target.closest('.board')) return; e.preventDefault(); navigate(k); return; }
+  if (k.startsWith('Arrow')) { if (e.target !== document.body && !e.target.closest('.board, .plan')) return; e.preventDefault(); navigate(k); return; }
   const lower = k.toLowerCase();
-  if (lower === 'g') { ui.ghosts = !ui.ghosts; render(); }
-  else if (lower === 'i') { ui.invest = !ui.invest; render(); }
-  else if (lower === 'v') { ui.table = !ui.table; render(); }
-  else if (lower === 'r') reset();
-  else if (lower === 'l') toggleLog();
+  if (lower === 'r') reset();
+  else if (lower === 'v') setView(ui.view === 'board' ? 'roadmap' : 'board');
   else if (k === '?') openKeys();
   else if (k === '[' && ui.selected) { const id = ui.selected; actions.resize(id, -1); focusItem(id); }
   else if (k === ']' && ui.selected) { const id = ui.selected; actions.resize(id, 1); focusItem(id); }
@@ -663,61 +633,12 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'Escape') {
     const p = $('#legendPop');
     if (p && !p.hidden) { p.hidden = true; $('#legendInfo').setAttribute('aria-expanded', 'false'); $('#legendInfo').focus(); }
-    else if (ui.log) toggleLog();
     else if (ui.selected || ui.kr) { ui.selected = null; ui.kr = null; render(); }
   }
 });
 
-// ---- decisions log ---------------------------------------------------------------------------------------------------
-let logTrigger = null;
-function toggleLog() {
-  ui.log = !ui.log;
-  const dr = $('#logDrawer');
-  if (ui.log) { logTrigger = document.activeElement; dr._sig = null; }
-  render();
-  if (ui.log) $('#logClose').focus(); else if (logTrigger && logTrigger.isConnected) logTrigger.focus(); else $('[data-tog="log"]').focus();
-}
-function logText() {
-  const lines = ['Decisions log: Planning view, 2027 (illustrative data)', ''];
-  [...state.log].reverse().forEach((e, i) => {
-    lines.push(`${i + 1}. ${e.text}`);
-    lines.push(`   Date: ${e.date}   Owner: ${e.owner || 'not set'}`);
-    if (e.moved.length) lines.push('   Items moved: ' + e.moved.join('; '));
-    if (e.statuses.length) lines.push('   Key results: ' + e.statuses.join('; '));
-    if (e.value.length) lines.push('   Value: ' + e.value.join('; '));
-    if (!e.moved.length && !e.statuses.length && !e.value.length) lines.push('   No finish moved by a week or more.');
-    lines.push('   Decision: ' + (e.note.trim() || 'not recorded'));
-    lines.push('');
-  });
-  return lines.join('\n');
-}
-function drawLog() {
-  const dr = $('#logDrawer');
-  dr.hidden = !ui.log;
-  if (!ui.log) return;
-  const sig = state.log.map((e) => e.id).join(',');
-  if (dr._sig === sig) return;
-  dr._sig = sig;
-  dr.innerHTML = `<div class="dhead"><h2 id="logTitle">Decisions log</h2>
-      <button type="button" class="tbtn" id="logCopy" ${state.log.length ? '' : 'disabled'}>Copy as text</button>
-      <button type="button" class="tbtn" id="logClose" aria-label="Close the decisions log">Close</button></div>
-    <p class="dsub">Every change to the plan is drafted here with what moved because of it. Add the decision, an owner and a date, then copy it into the minutes.</p>
-    ${state.log.length ? `<ol class="entries" reversed>${state.log.map((e) => `<li class="entry" data-eid="${e.id}">
-      <p class="etext">${esc(e.text)}</p>
-      ${e.moved.length || e.statuses.length || e.value.length ? `<ul class="what">${[...e.moved.map((t) => ['Item', t]), ...e.statuses.map((t) => ['Key result', t]), ...e.value.map((t) => ['Value', t])].map(([a, t]) => `<li><b>${a}:</b> ${esc(t)}</li>`).join('')}</ul>` : '<p class="muted">No finish moved by a week or more.</p>'}
-      <label class="fld">Decision note<textarea rows="2" data-e="note" placeholder="What was decided, and why">${esc(e.note)}</textarea></label>
-      <div class="two"><label class="fld">Owner<select data-e="owner"><option value="">Choose a role</option>${data.ownerRoles.map((r) => `<option${e.owner === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
-      <label class="fld">Date<input type="date" data-e="date" value="${e.date}"></label></div>
-      <button type="button" class="tbtn small" data-e="remove">Remove this entry</button></li>`).join('')}</ol>` : '<p class="muted">Nothing yet. Move, resize or exclude some work, or edit a throughput or a predicted change.</p>'}`;
-}
-document.addEventListener('input', (e) => {
-  const li = e.target.closest('.entry'); const fld = e.target.dataset && e.target.dataset.e;
-  if (!li || !fld || fld === 'remove') return;
-  const en = state.log.find((x) => x.id === +li.dataset.eid); if (en) en[fld] = e.target.value;
-});
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.matches && t.matches('.entry [data-e]')) { const en = state.log.find((x) => x.id === +t.closest('.entry').dataset.eid); if (en) en[t.dataset.e] = t.value; return; }
   if (t.classList.contains('tpin')) {
     const n = Math.round(Number(t.value));
     if (!Number.isFinite(n) || n < 1 || n > 99) { t.value = state.throughput[t.dataset.tp]; return; }
@@ -748,66 +669,53 @@ document.addEventListener('click', (e) => {
     if (a === 'include') actions.include(id);
     return;
   }
-  if (e.target.id === 'logClose') { toggleLog(); return; }
-  if (e.target.id === 'logCopy') {
-    const text = logText();
-    const done = () => { $('#live').textContent = 'Decisions log copied as plain text.'; e.target.textContent = 'Copied'; setTimeout(() => { e.target.textContent = 'Copy as text'; }, 1800); };
-    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done, () => {
-      const ta = Object.assign(document.createElement('textarea'), { value: text }); document.body.append(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (_) { /* nothing more to do */ } ta.remove();
-    });
-    return;
-  }
-  const rm = e.target.closest('[data-e="remove"]');
-  if (rm) { const id = +rm.closest('.entry').dataset.eid; state = { ...state, log: state.log.filter((x) => x.id !== id) }; render(); $('#live').textContent = 'Log entry removed. The change to the plan stays.'; return; }
+  const v = e.target.closest('[data-view]');
+  if (v) { setView(v.dataset.view); return; }
   const tog = e.target.closest('[data-tog]');
-  if (tog) {
-    const t = tog.dataset.tog;
-    if (t === 'ghosts') { ui.ghosts = !ui.ghosts; render(); }
-    if (t === 'invest') { ui.invest = !ui.invest; render(); }
-    if (t === 'table') { ui.table = !ui.table; render(); }
-    if (t === 'reset') reset();
-    if (t === 'undo') undo();
-    if (t === 'log') toggleLog();
-    if (t === 'keys') openKeys();
-    return;
-  }
+  if (tog) { if (tog.dataset.tog === 'reset') reset(); if (tog.dataset.tog === 'undo') undo(); return; }
+  if (e.target.closest('#shortcuts')) { openKeys(); return; }
   const krBtn = e.target.closest('[data-kr]');
   if (krBtn) { selectKr(krBtn.dataset.kr); return; }
   const t = e.target.closest('[data-id]');
-  if (t && (t.closest('.lane') || t.closest('.later'))) { select(t.dataset.id); return; }
+  if (t && (t.closest('.lane') || t.closest('.later') || t.closest('.cards'))) { select(t.dataset.id); return; }
   if (!e.target.closest('.legend')) { const p = $('#legendPop'); if (p && !p.hidden) { p.hidden = true; $('#legendInfo').setAttribute('aria-expanded', 'false'); } }
-  if (e.target.closest('.rowplot, .board') && !e.target.closest('button, input') && (ui.selected || ui.kr)) { ui.selected = null; ui.kr = null; render(); }
+  if (e.target.closest('.rowplot, .board, .plan') && !e.target.closest('button, input') && (ui.selected || ui.kr)) { ui.selected = null; ui.kr = null; render(); }
 });
 
-// drag a bar sideways to change its priority; the same thing is available from the keyboard (Alt + arrows) and the Earlier and Later buttons
+// drag a bar sideways (roadmap) or a card up and down (board) to change its priority; Alt + arrows and the Earlier and Later buttons do the same without a pointer
+const clearDrag = () => { if (!drag) return; for (const n of drag.host.querySelectorAll(`[data-id="${drag.id}"]`)) { n.style.transform = ''; n.classList.remove('drag'); } document.body.classList.remove('dragging'); };
 document.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
-  const b = e.target.closest('.lane [data-id]');
+  const b = e.target.closest('.lane [data-id], .card[data-id]');
   if (!b || b.classList.contains('ghost')) return;
-  drag = { id: b.dataset.id, x0: e.clientX, started: false, lane: b.closest('.lane') };
+  drag = { id: b.dataset.id, x0: e.clientX, y0: e.clientY, started: false, card: b.classList.contains('card'), host: b.closest('.lane, .cards') };
 });
 document.addEventListener('pointermove', (e) => {
   if (!drag) return;
-  const dx = e.clientX - drag.x0;
-  if (!drag.started && Math.abs(dx) > 8) { drag.started = true; hideTip(); document.body.classList.add('dragging'); }
-  if (drag.started) for (const n of drag.lane.querySelectorAll(`[data-id="${drag.id}"]`)) { n.style.transform = `translateX(${dx}px)`; n.classList.add('drag'); }
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.started && Math.hypot(dx, dy) > 8) { drag.started = true; hideTip(); document.body.classList.add('dragging'); }
+  if (drag.started) for (const n of drag.host.querySelectorAll(`[data-id="${drag.id}"]`)) { n.style.transform = drag.card ? `translate(${dx}px, ${dy}px)` : `translateX(${dx}px)`; n.classList.add('drag'); }
 });
 document.addEventListener('pointerup', (e) => {
   if (!drag) return;
-  const d = drag; drag = null;
-  document.body.classList.remove('dragging');
-  for (const n of d.lane.querySelectorAll(`[data-id="${d.id}"]`)) { n.style.transform = ''; n.classList.remove('drag'); }
+  const d = drag; clearDrag(); drag = null;
   if (!d.started) return;
   justDragged = true; setTimeout(() => { justDragged = false; }, 0);
-  const dropX = e.clientX - d.lane.getBoundingClientRect().left;
   const it = itemById(d.id);
   const others = state.items.filter((i) => i.squad === it.squad && i.id !== d.id).sort((a, b) => a.priority - b.priority);
-  const timed = others.filter((i) => model.sched.items[i.id].scheduled).sort((a, b) => model.sched.items[a.id].startPos - model.sched.items[b.id].startPos);
-  const before = timed.find((i) => { const r = model.sched.items[i.id]; return xOf((r.startPos + r.finishPos) / 2) > dropX; });
-  const idx = before ? others.indexOf(before) : (timed.length ? others.indexOf(timed[timed.length - 1]) + 1 : others.length);
+  let idx;
+  if (d.card) {
+    // the new place is wherever the card was dropped among the others in its column
+    idx = others.filter((o) => { const r = d.host.querySelector(`.card[data-id="${o.id}"]`).getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; }).length;
+  } else {
+    const dropX = e.clientX - d.host.getBoundingClientRect().left;
+    const timed = others.filter((i) => model.sched.items[i.id].scheduled).sort((a, b) => model.sched.items[a.id].startPos - model.sched.items[b.id].startPos);
+    const before = timed.find((i) => { const r = model.sched.items[i.id]; return xOf((r.startPos + r.finishPos) / 2) > dropX; });
+    idx = before ? others.indexOf(before) : (timed.length ? others.indexOf(timed[timed.length - 1]) + 1 : others.length);
+  }
   actions.moveTo(d.id, idx);
 });
-document.addEventListener('pointercancel', () => { if (drag) { for (const n of drag.lane.querySelectorAll(`[data-id="${drag.id}"]`)) { n.style.transform = ''; n.classList.remove('drag'); } drag = null; document.body.classList.remove('dragging'); } });
+document.addEventListener('pointercancel', () => { clearDrag(); drag = null; });
 
 const tip = $('#tip');
 function showTip(e) {
@@ -834,7 +742,7 @@ addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setT
 // ---- start -----------------------------------------------------------------------------------------------------------
 async function start() {
   data = await (await fetch('data.json')).json();
-  baselineState = { items: structuredClone(data.items), throughput: Object.fromEntries(data.squads.map((s) => [s.id, s.throughput])), log: [] };
+  baselineState = { items: structuredClone(data.items), throughput: Object.fromEntries(data.squads.map((s) => [s.id, s.throughput])) };
   state = structuredClone(baselineState);
   baselineModel = computeModel(data, baselineState);
   model = baselineModel;
