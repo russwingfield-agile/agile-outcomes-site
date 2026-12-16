@@ -464,7 +464,7 @@ const byFinish = (a, b) => {
 };
 function finishLabel(it) {
   const r = model.sched.items[it.id], z = zoneOf(it);
-  return z === 'out' ? 'Left out' : z === 'later' ? 'Not in 2027' : z === 'h2' ? 'After June · ' + MONTHS_SHORT[r.finishMonth] : 'Done ' + MONTHS_SHORT[r.finishMonth];
+  return z === 'out' ? 'Left out' : z === 'later' ? 'Not in 2027' : MONTHS_SHORT[r.finishMonth];
 }
 function regStatus(it) {
   const x = vm.reg.find((r) => r.id === it.id);
