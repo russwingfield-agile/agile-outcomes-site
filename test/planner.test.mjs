@@ -163,3 +163,113 @@ const run = (items, { squads = [squad('a')], throughput = { a: 4.33 * 10 }, cale
   assert.ok(deps.length >= 3 && deps.length <= 5, 'three or four cross-squad dependencies');
   console.log('seed ok');
 }
+
+// =====================================================================================================================
+// Step 2: run rate, key result status, objectives
+import { runRate, krStatus, computeModel, compareModels, annualisedValue, worstState, meetsTarget } from '../public/premium-credit-planner/lib/engine.js';
+
+// month index of a week in the flat test calendar is Math.floor(i / 4.34), so week 0-4 January, 5-8 February ...
+const kr = (extra = {}) => ({ id: 'k', objective: 1, unit: 'percent', direction: 'up', baseline: 50, target: 70, neededBy: null, ...extra });
+
+// --- run-rate steps land in the month the item finishes, and stay
+{
+  const cal = flat();
+  const items = [item('x', 'S', 1, { changes: { k: 4 } }), item('y', 'L', 2, { changes: { k: 6 } })];
+  const sched = run(items, { calendar: cal }); // x finishes week 0 (January); y finishes week 4 (still January: 10+40 threads, 10 a week)
+  const rr = runRate(kr(), items, sched, cal);
+  assert.equal(rr.length, 12);
+  assert.equal(rr[0], 60, 'both finish in January so both are in the January run rate');
+  assert.ok(rr.every((v) => v === 60));
+  const big = [item('x', 'S', 1, { changes: { k: 4 } }), item('y', 'XL', 2, { changes: { k: 6 } })]; // y: 80 threads, 8 weeks after x => finishes week 8, in February (week 8 / 4.34 = 1)
+  const s2 = run(big, { calendar: cal });
+  const r2 = runRate(kr(), big, s2, cal);
+  assert.equal(s2.items.y.finishWeek, 8);
+  assert.equal(r2[0], 54); assert.equal(r2[1], 60); assert.equal(r2[11], 60, 'a step stays for the rest of the year');
+  console.log('run rate ok');
+}
+
+// --- a delayed item moves its step by the right number of months
+{
+  const cal = flat();
+  const items = [item('a', 'XL', 1, { changes: { k: 10 } }), item('b', 'XL', 2, { changes: { k: 5 } })];
+  const k = kr();
+  const first = runRate(k, items, run(items, { calendar: cal }), cal); // a finishes week 7 (Feb); b week 15 (Apr)
+  const swapped = reprioritise(items, 'b', -1);
+  const later = runRate(k, swapped, run(swapped, { calendar: cal }), cal);
+  const stepMonth = (series, from) => series.findIndex((v) => v >= from);
+  assert.equal(stepMonth(first, 60), 1);
+  assert.equal(stepMonth(later, 60), 3, 'the +10 step moves from February to April');
+  assert.equal(stepMonth(first, 55), 1);
+  assert.equal(stepMonth(later, 55), 1, 'the +5 step moves earlier, from April to February');
+  // excluded or later items add nothing
+  const out = toggleIncluded(items, 'a');
+  assert.equal(runRate(k, out, run(out, { calendar: cal }), cal)[11], 55);
+  console.log('delay moves step ok');
+}
+
+// --- negative changes (days to onboard) and the direction of a target
+{
+  const cal = flat();
+  const k = kr({ unit: 'days', direction: 'down', baseline: 21, target: 7 });
+  const items = [item('x', 'S', 1, { changes: { k: -9 } }), item('y', 'S', 2, { changes: { k: -5 } })];
+  const rr = runRate(k, items, run(items, { calendar: cal }), cal);
+  assert.equal(rr[11], 7);
+  assert.equal(meetsTarget(k, 7), true); assert.equal(meetsTarget(k, 8), false);
+  assert.equal(krStatus(k, rr).state, 'on-time');
+  console.log('direction ok');
+}
+
+// --- key result status: on time, late, never
+{
+  const s = (...v) => v.concat(new Array(12 - v.length).fill(v[v.length - 1]));
+  const k = kr({ target: 70, neededBy: 5 });
+  assert.deepEqual(krStatus(k, s(50, 55, 60, 65, 70)), { state: 'on-time', monthMet: 4 });
+  assert.deepEqual(krStatus(k, s(50, 55, 60, 65, 66, 66, 70)), { state: 'late', monthMet: 6 });
+  assert.deepEqual(krStatus(k, s(50, 55, 60)), { state: 'never', monthMet: null });
+  assert.deepEqual(krStatus(kr({ target: 70 }), s(50, 70)), { state: 'on-time', monthMet: 1 }, 'no needed-by month: reaching it at all is on time');
+  assert.equal(krStatus(k, s(50, 55, 60, 65, 70, 70)).state, 'on-time', 'reaching it in the needed month counts');
+  assert.equal(worstState(['on-time', 'late', 'on-time']), 'late');
+  assert.equal(worstState(['late', 'never']), 'never');
+  assert.equal(worstState([]), 'on-time');
+  console.log('status ok');
+}
+
+// --- annualised value in place only sums money key results, as gain over baseline
+{
+  const ks = [{ id: 'm', unit: 'gbp', baseline: 100 }, { id: 'p', unit: 'percent', baseline: 10 }];
+  const series = { m: [100, 150, 250], p: [10, 20, 30] };
+  assert.equal(annualisedValue(ks, series, 0), 0);
+  assert.equal(annualisedValue(ks, series, 2), 150);
+  console.log('value ok');
+}
+
+// --- on the seeded world: statuses, roll-ups, and the demo trade-offs
+{
+  const throughput = Object.fromEntries(data.squads.map((s) => [s.id, s.throughput]));
+  const base = computeModel(data, { items: data.items, throughput });
+  const st = (m, id) => m.status[id].state;
+  assert.equal(st(base, '2.1'), 'on-time');
+  assert.equal(st(base, '3.2'), 'late');
+  assert.equal(st(base, '4.2'), 'never');
+  assert.equal(base.objectives[1], 'on-time'); assert.equal(base.objectives[3], 'late'); assert.equal(base.objectives[4], 'never');
+  assert.ok(base.valueJune > 0 && base.valueDec > base.valueJune);
+  for (const id of Object.keys(base.series)) for (let m = 1; m < 12; m++) {
+    const k = data.keyResults.find((x) => x.id === id);
+    assert.ok(k.direction === 'down' ? base.series[id][m] <= base.series[id][m - 1] : base.series[id][m] >= base.series[id][m - 1], id + ' only ever improves');
+  }
+  // pulling a mandatory item forward slips a key result a month
+  const pulled = moveTo(data.items, 'b4', 0);
+  const m2 = computeModel(data, { items: pulled, throughput });
+  assert.equal(st(m2, '2.1'), 'late');
+  const diff = compareModels(data, base, m2, pulled);
+  assert.ok(diff.statusChanges.some((c) => c.id === '2.1' && c.from.state === 'on-time' && c.to.state === 'late'));
+  assert.ok(diff.moved.some((m) => m.id === 'b3' && m.to - m.from >= 1));
+  assert.ok(diff.june.delta < 0, 'less value in place at the end of June');
+  // excluding the last piece of the puzzle: a key result no longer reaches target
+  const ex = toggleIncluded(data.items, 'f4');
+  const m3 = computeModel(data, { items: ex, throughput });
+  assert.equal(st(m3, '1.3'), 'never');
+  // pure: the inputs are not mutated
+  assert.equal(data.items.find((i) => i.id === 'b4').priority, 4);
+  console.log('seeded trade-offs ok');
+}

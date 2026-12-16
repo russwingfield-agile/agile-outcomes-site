@@ -1,19 +1,20 @@
 // Planning view, 2027. State lives in memory only; every redraw is derived from (items, throughput) by lib/engine.js.
-import { computeModel, SIZES, SIZE_THREADS, squadSequence } from './lib/engine.js';
-import { MONTHS, MONTHS_SHORT, CATEGORY_NAMES, CATEGORY_GLYPH, dayMonth, weekOf, sizeLabel, describeChange } from './lib/format.js';
+import { computeModel, compareModels, reprioritise, setSize, toggleIncluded, SIZES, SIZE_THREADS, squadSequence } from './lib/engine.js';
+import { MONTHS, MONTHS_SHORT, CATEGORY_NAMES, CATEGORY_GLYPH, weekOf, sizeLabel, describeChange, fmtValue, fmtMoney, statusText, STATUS_ICON, STATUS_SHORT } from './lib/format.js';
+import { announcement } from './lib/explain.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SHARP = 26; // the first 26 weeks (January to June) are drawn in full
+const SVGNS = 'http://www.w3.org/2000/svg';
 
-let data, baselineState, state, model;
-const ui = { selected: null, plotW: 1100 };
-const L = { rowH: 70, laneTop: 34, laneH: 31, label: 272, later: 248, sharpPx: 28, fadedPx: 14 };
+let data, baselineState, baselineModel, state, model, starts;
+const ui = { selected: null, kr: null, ghosts: true, plotW: 1100 };
+const L = { rowH: 70, laneTop: 34, laneH: 31, label: 272, later: 272, sharpPx: 28, fadedPx: 14, stripRow: 30, hdr: 62 };
 const refs = { rows: {} };
 
 // ---- scale: the first six months get twice the width of the second six -------------------------------------------
 const xOf = (pos) => (pos <= SHARP ? pos * L.sharpPx : SHARP * L.sharpPx + (pos - SHARP) * L.fadedPx);
-const isFaded = (pos) => pos >= SHARP;
 
 function layout() {
   const avail = $('#scroller').clientWidth - 40;
@@ -49,6 +50,7 @@ function sync(container, specs) {
 const itemById = (id) => state.items.find((i) => i.id === id);
 const squadById = (id) => data.squads.find((s) => s.id === id);
 const krById = (id) => data.keyResults.find((k) => k.id === id);
+const shortSquad = (sq) => sq.name.replace(/ \(.*/, '');
 
 function finishText(it) {
   const r = model.sched.items[it.id];
@@ -68,13 +70,26 @@ function ariaLabel(it) {
   bits.push(effectsText(it));
   return bits.join(', ');
 }
+const relatedIds = (id) => {
+  const it = itemById(id);
+  return new Set([it.dependsOn, ...state.items.filter((i) => i.dependsOn === id).map((i) => i.id)].filter(Boolean));
+};
 
 // ---- header, markers, rows ---------------------------------------------------------------------------------------------
 function monthStarts() {
-  const starts = [];
-  for (let m = 0; m < 12; m++) starts.push(data.calendar.findIndex((w) => w.month === m));
-  starts.push(52);
-  return starts;
+  const s = [];
+  for (let m = 0; m < 12; m++) s.push(data.calendar.findIndex((w) => w.month === m));
+  s.push(52);
+  return s;
+}
+
+function zoneDecor(host, top, height) {
+  const fade = document.createElement('div');
+  fade.className = 'fadebg'; fade.style.left = (L.label + xOf(SHARP)) + 'px'; fade.style.width = (xOf(52) - xOf(SHARP)) + 'px';
+  fade.style.top = top + 'px'; fade.style.height = height + 'px';
+  const zl = document.createElement('div');
+  zl.className = 'zoneline'; zl.style.left = (L.label + xOf(SHARP)) + 'px'; zl.style.top = top + 'px'; zl.style.height = height + 'px';
+  host.prepend(fade); host.append(zl);
 }
 
 function buildBoard() {
@@ -82,10 +97,8 @@ function buildBoard() {
   board.className = 'board grid';
   board.innerHTML = '';
   refs.rows = {};
-  const starts = monthStarts();
-  const plotX = L.label;
+  starts = monthStarts();
 
-  // header
   const corner = Object.assign(document.createElement('div'), { className: 'hdr corner', textContent: 'Squads' });
   corner.style.gridArea = '1 / 1';
   const hdr = document.createElement('div');
@@ -95,41 +108,33 @@ function buildBoard() {
     const x = xOf(starts[m]), w = xOf(starts[m + 1]) - x, faded = m >= 6;
     h += `<div class="month${faded ? ' faded' : ''}" style="left:${x}px;width:${w}px">${faded ? MONTHS_SHORT[m] : MONTHS[m]}</div>`;
   }
-  for (let w = 0; w < SHARP; w++) {
-    h += `<div class="wk" style="left:${xOf(w)}px;width:${L.sharpPx}px" aria-hidden="true">${+data.calendar[w].start.slice(8)}</div>`;
-  }
-  // holiday markers, grouped
+  for (let w = 0; w < SHARP; w++) h += `<div class="wk" style="left:${xOf(w)}px;width:${L.sharpPx}px" aria-hidden="true">${+data.calendar[w].start.slice(8)}</div>`;
+  h += `<div class="zonetag" style="left:${xOf(SHARP) + 8}px">Sketched from July: lighter, thinner, unlabelled</div>`;
   for (let w = 0; w < 52;) {
     const g = data.calendar[w].group;
     if (!g) { w++; continue; }
     let e = w; while (e + 1 < 52 && data.calendar[e + 1].group === g) e++;
-    const faded = w >= SHARP;
-    const x = xOf(w), width = xOf(e + 1) - x - 1;
+    const faded = w >= SHARP, x = xOf(w), width = xOf(e + 1) - x - 1;
     h += `<div class="mark${faded ? ' faded' : ''}" style="left:${x}px;width:${width}px" title="${esc(data.calendar.slice(w, e + 1).map((k) => k.label).filter((v, i, a) => a.indexOf(v) === i).join('; '))}">${faded && width < 60 ? '' : esc(g)}</div>`;
     w = e + 1;
   }
-  h += `<div class="zonetag" style="left:${xOf(SHARP) + 8}px">Sketched from July: lighter, thinner, unlabelled</div>`;
   hdr.innerHTML = h;
   const laterHdr = Object.assign(document.createElement('div'), { className: 'hdr later-hdr' });
   laterHdr.style.gridArea = '1 / 3';
   board.append(corner, hdr, laterHdr);
 
-  // squad rows
   data.squads.forEach((sq, i) => {
     const label = document.createElement('div');
     label.className = 'rowlabel'; label.style.gridArea = `${i + 2} / 1`;
-    const max = 40;
-    const pts = sq.trailing.map((v, k) => `${(k * 12 + 2).toFixed(1)},${(18 - (v / max) * 16).toFixed(1)}`).join(' ');
+    const pts = sq.trailing.map((v, k) => `${(k * 12 + 2).toFixed(1)},${(18 - (v / 40) * 16).toFixed(1)}`).join(' ');
     const last = pts.split(' ').pop().split(',');
     label.innerHTML = `<span class="name" title="${esc(sq.name)}">${esc(sq.name)}</span>
       <span class="tp"><span><b data-tp="${sq.id}">${state.throughput[sq.id]}</b> threads a month</span>
-      <svg class="spark" width="64" height="20" viewBox="0 0 64 20" role="img" aria-label="Threads finished each month, July to December 2026: ${sq.trailing.join(', ')}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="${last[0]}" cy="${last[1]}" r="2.4" fill="currentColor"/></svg></span>
-`;
+      <svg class="spark" width="64" height="20" viewBox="0 0 64 20" role="img" aria-label="Threads finished each month, July to December 2026: ${sq.trailing.join(', ')}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="${last[0]}" cy="${last[1]}" r="2.4" fill="currentColor"/></svg></span>`;
     const plot = document.createElement('div');
     plot.className = 'rowplot plot'; plot.style.gridArea = `${i + 2} / 2`;
-    const cap = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    cap.setAttribute('class', 'cap'); cap.setAttribute('width', ui.plotW); cap.setAttribute('height', 28);
-    cap.setAttribute('role', 'img');
+    const cap = document.createElementNS(SVGNS, 'svg');
+    cap.setAttribute('class', 'cap'); cap.setAttribute('width', ui.plotW); cap.setAttribute('height', 28); cap.setAttribute('role', 'img');
     const lane = document.createElement('div');
     lane.className = 'lane';
     plot.append(cap, lane);
@@ -137,37 +142,32 @@ function buildBoard() {
     refs.rows[sq.id] = { index: i, cap, lane, plot };
   });
 
-  // later lane
   const later = document.createElement('div');
   later.className = 'later'; later.style.gridArea = `2 / 3 / span ${data.squads.length} / 3`;
   later.innerHTML = '<h3>Later</h3><p>Excluded, or not finished by the end of December.</p><div class="laterlist"></div>';
   board.append(later);
   refs.later = $('.laterlist', later);
 
-  // overlays: capacity shading, zone, dependencies
-  const bodyTop = 62, bodyH = data.squads.length * L.rowH;
-  const shade = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  shade.setAttribute('class', 'shade'); shade.setAttribute('width', ui.plotW); shade.setAttribute('height', bodyTop + bodyH);
-  shade.style.left = plotX + 'px';
+  const bodyH = data.squads.length * L.rowH;
+  const shade = document.createElementNS(SVGNS, 'svg');
+  shade.setAttribute('class', 'shade'); shade.setAttribute('width', ui.plotW); shade.setAttribute('height', L.hdr + bodyH);
+  shade.setAttribute('aria-hidden', 'true');
+  shade.style.left = L.label + 'px';
   let s = '';
   data.calendar.forEach((wk, w) => {
-    if (wk.availability < 0.96) s += `<rect x="${xOf(w)}" y="${bodyTop}" width="${xOf(w + 1) - xOf(w)}" height="${bodyH}" fill="var(--dip)" opacity="${Math.min(1, (1 - wk.availability) * 2.2 + 0.25)}"/>`;
+    if (wk.availability < 0.96) s += `<rect x="${xOf(w)}" y="${L.hdr}" width="${xOf(w + 1) - xOf(w)}" height="${bodyH}" fill="var(--dip)" opacity="${Math.min(1, (1 - wk.availability) * 2.2 + 0.25)}"/>`;
   });
-  for (let m = 1; m < 12; m++) s += `<line x1="${xOf(starts[m])}" x2="${xOf(starts[m])}" y1="${bodyTop}" y2="${bodyTop + bodyH}" stroke="var(--line)"/>`;
+  for (let m = 1; m < 12; m++) s += `<line x1="${xOf(starts[m])}" x2="${xOf(starts[m])}" y1="${L.hdr}" y2="${L.hdr + bodyH}" stroke="var(--line)"/>`;
   shade.innerHTML = s;
-  const fade = document.createElement('div');
-  fade.className = 'fadebg'; fade.style.left = (plotX + xOf(SHARP)) + 'px'; fade.style.width = (xOf(52) - xOf(SHARP)) + 'px';
-  const zl = document.createElement('div');
-  zl.className = 'zoneline'; zl.style.left = (plotX + xOf(SHARP)) + 'px';
-  const deps = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const deps = document.createElementNS(SVGNS, 'svg');
   deps.setAttribute('class', 'deps'); deps.setAttribute('width', ui.plotW); deps.setAttribute('height', bodyH);
-  deps.style.left = plotX + 'px'; deps.style.top = bodyTop + 'px';
+  deps.style.left = L.label + 'px'; deps.style.top = L.hdr + 'px';
+  deps.setAttribute('aria-hidden', 'true');
   deps.innerHTML = '<defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z"/></marker></defs><g id="depg"></g>';
-  board.prepend(shade, fade);
-  board.append(zl, deps);
+  board.prepend(shade);
+  board.append(deps);
+  zoneDecor(board, 0, L.hdr + bodyH);
   refs.deps = $('#depg', deps);
-  refs.zoneline = zl;
-  zl.style.top = '0'; zl.style.height = (bodyTop + bodyH) + 'px';
 }
 
 // ---- drawing the plan ------------------------------------------------------------------------------------------------
@@ -181,48 +181,56 @@ function drawCapacity(sq) {
     for (let w = a; w < b; w++) d += (w === a ? `M${xOf(w)},${y(c[w])}` : `L${xOf(w)},${y(c[w])}`) + `L${xOf(w + 1)},${y(c[w])}`;
     return d;
   };
-  const lo = pathFor(0, SHARP), hi = pathFor(SHARP, 52);
-  const join = `M${xOf(SHARP)},${y(c[SHARP - 1])}L${xOf(SHARP)},${y(c[SHARP])}`;
-  let h = `<path d="${lo}${join}" fill="none" stroke="var(--edge)" stroke-width="1.8"/>
-    <path d="${hi}" fill="none" stroke="var(--edge)" stroke-width="1.3" stroke-dasharray="3 3" opacity=".6"/>`;
+  let h = `<path d="${pathFor(0, SHARP)}L${xOf(SHARP)},${y(c[SHARP])}" fill="none" stroke="var(--edge)" stroke-width="1.8"/>
+    <path d="${pathFor(SHARP, 52)}" fill="none" stroke="var(--edge)" stroke-width="1.3" stroke-dasharray="3 3" opacity=".6"/>`;
   if (sq.mark) h += `<text x="${xOf(sq.mark.from) + 2}" y="10">${esc(sq.mark.text)}</text>`;
   if (sq.id === data.squads[0].id) {
     const ex = xOf(11);
     h += `<text x="${ex - 6}" y="10" text-anchor="end">Easter: capacity dips</text><path d="M${ex - 4},7 L${xOf(12.2)},${y(c[12]) - 3}" stroke="var(--edge)" stroke-width="1" fill="none"/>`;
   }
   cap.innerHTML = h;
-  cap.setAttribute('aria-label', `${sq.name}: weekly capacity, ${Math.round(Math.min(...c.slice(0, SHARP)) * 10) / 10} to ${Math.round(Math.max(...c) * 10) / 10} threads a week`);
+  cap.setAttribute('aria-label', `${sq.name}: weekly capacity from ${Math.round(Math.min(...c.slice(0, SHARP)) * 10) / 10} to ${Math.round(Math.max(...c) * 10) / 10} threads a week, dipping at holidays`);
+}
+
+// the drawn pieces of one bar segment: split where the sharp zone ends
+function pieces(a, b) {
+  const B = xOf(SHARP), xa = xOf(a), xb = xOf(b);
+  return a < SHARP && b > SHARP ? [[xa, B, false, true], [B, xb, true, false]] : [[xa, xb, a >= SHARP, false]];
 }
 
 function barSpecs(sq) {
   const specs = [];
-  const items = state.items.filter((i) => i.squad === sq.id);
-  const B = xOf(SHARP);
-  for (const it of items) {
+  const focusIds = ui.kr ? new Set(state.items.filter((i) => (i.changes || {})[ui.kr]).map((i) => i.id)) : null;
+  const rel = ui.selected ? relatedIds(ui.selected) : null;
+  for (const it of state.items.filter((i) => i.squad === sq.id)) {
     const r = model.sched.items[it.id];
+    // ghost outline of where this was in the baseline plan, when it has moved
+    const g = baselineModel.sched.items[it.id];
+    if (ui.ghosts && g.scheduled && (!r.scheduled || Math.abs(g.startPos - r.startPos) > 0.05 || Math.abs(g.finishPos - r.finishPos) > 0.05)) {
+      g.segments.forEach(([a, b], si) => pieces(a, b).forEach(([pa, pb, faded], pi) => specs.push({
+        key: `g:${it.id}:${si}:${pi}`, cls: 'bar ghost' + (faded ? ' faded' : ''), style: { left: pa + 'px', width: Math.max(4, pb - pa) + 'px' }, attrs: { 'aria-hidden': 'true' },
+      })));
+    }
     if (!r.scheduled) continue;
     r.segments.forEach(([a, b], si) => {
-      const xa = xOf(a), xb = xOf(b);
-      const pieces = a < SHARP && b > SHARP ? [[xa, B, false, true], [B, xb, true, false]] : [[xa, xb, a >= SHARP, false]];
-      pieces.forEach(([pa, pb, faded, splitR], pi) => {
+      pieces(a, b).forEach(([pa, pb, faded, splitR], pi) => {
         const primary = si === 0 && pi === 0;
         const cont = si > 0 || pi > 0, contr = splitR || si < r.segments.length - 1;
         const width = Math.max(4, pb - pa);
         const cls = ['bar', 'cat-' + it.category, faded ? 'faded' : '', cont ? 'cont' : '', contr ? 'contr' : '', it.status === 'in-play' ? 'inplay' : '',
-          ui.selected === it.id ? 'selected' : ''].filter(Boolean).join(' ');
+          ui.selected === it.id ? 'selected' : '', rel && rel.has(it.id) ? 'rel' : '',
+          focusIds ? (focusIds.has(it.id) ? 'rel' : 'dim') : ''].filter(Boolean).join(' ');
         const showText = !faded && width > 46;
         specs.push({
-          key: `${it.id}:${si}:${pi}`, tag: primary ? 'button' : 'div', cls,
-          style: { left: pa + 'px', width: width + 'px' },
+          key: `${it.id}:${si}:${pi}`, tag: primary ? 'button' : 'div', cls, style: { left: pa + 'px', width: width + 'px' },
           attrs: primary
             ? { 'data-id': it.id, 'aria-label': ariaLabel(it), type: 'button', 'aria-pressed': ui.selected === it.id ? 'true' : 'false' }
             : { 'data-id': it.id, 'aria-hidden': 'true' },
-          html: showText ? `<b class="sz">${it.size}</b><span class="t">${esc(it.title)}</span>` : (primary ? `<span class="sr-only">${esc(it.title)}</span>` : ''),
+          html: showText ? `<b class="sz">${it.size}</b><span class="t">${esc(it.title)}</span>` : '',
         });
       });
     });
   }
-  // blocked time: hatched strip under the lane, and fully hatched when the squad can do nothing else
   const so = model.sched.squads[sq.id];
   const runs = [];
   for (const w of so.blocked) { const last = runs[runs.length - 1]; if (last && last[1] === w) last[1] = w + 1; else runs.push([w, w + 1]); }
@@ -234,9 +242,7 @@ function barSpecs(sq) {
 }
 
 function drawDeps() {
-  const rowOf = (squad) => refs.rows[squad].index;
-  const yc = (squad) => rowOf(squad) * L.rowH + L.laneTop + L.laneH / 2;
-  const sel = ui.selected;
+  const yc = (squad) => refs.rows[squad].index * L.rowH + L.laneTop + L.laneH / 2;
   let h = '';
   for (const it of state.items) {
     if (!it.dependsOn) continue;
@@ -246,7 +252,7 @@ function drawDeps() {
     if (!a.scheduled || !b.scheduled) continue;
     const x1 = xOf(a.finishPos), y1 = yc(dep.squad), x2 = xOf(b.startPos), y2 = yc(it.squad);
     const dx = Math.max(10, (x2 - x1) / 2);
-    const on = sel === it.id || sel === dep.id;
+    const on = ui.selected === it.id || ui.selected === dep.id;
     h += `<path class="${on ? 'on' : ''}" d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}" marker-end="url(#arr)"/>`;
   }
   refs.deps.innerHTML = h;
@@ -258,23 +264,46 @@ function drawLater() {
     const list = squadSequence(state.items, model.sched, sq.id).filter((i) => !model.sched.items[i.id].scheduled);
     if (list.length) groups.push([sq, list]);
   }
+  const focus = document.activeElement && document.activeElement.closest && document.activeElement.closest('.later-card');
+  const fid = focus && focus.dataset.id;
   if (!groups.length) { refs.later.innerHTML = '<p class="empty">Nothing is waiting.</p>'; return; }
-  refs.later.innerHTML = groups.map(([sq, list]) => `<div class="grp">${esc(sq.name.replace(/ \(.*/, ''))}</div>` + list.map((it) => {
+  refs.later.innerHTML = groups.map(([sq, list]) => `<div class="grp">${esc(shortSquad(sq))}</div>` + list.map((it) => {
     const r = model.sched.items[it.id];
     const why = r.reason === 'excluded' ? 'Excluded' : r.reason === 'waits-on-later' ? 'Waits on later work' : 'Does not finish in 2027';
-    return `<button type="button" class="later-card cat-${it.category}${ui.selected === it.id ? ' selected' : ''}" data-id="${it.id}" aria-pressed="${ui.selected === it.id}" aria-label="${esc(ariaLabel(it))}"><b>${it.size}</b> ${esc(it.title)}<span class="why">${why}</span></button>`;
+    return `<button type="button" class="later-card${ui.selected === it.id ? ' selected' : ''}" data-id="${it.id}" aria-pressed="${ui.selected === it.id}" aria-label="${esc(ariaLabel(it))}"><b>${it.size}</b> ${esc(it.title)}<span class="why">${why}</span></button>`;
   }).join('')).join('');
+  if (fid) { const n = refs.later.querySelector(`[data-id="${fid}"]`); if (n) n.focus(); }
 }
 
+// ---- inspector: what it is, and the controls that reflow the plan --------------------------------------------------
 function drawInspector() {
   const box = $('#inspector');
   const it = ui.selected && itemById(ui.selected);
-  if (!it) { box.innerHTML = '<span class="hint">Select a bar to see what it is, what it waits for and when it lands.</span>'; return; }
+  const active = document.activeElement;
+  const f = active && box.contains(active) ? active.dataset.f : null;
+  if (!it) {
+    box.innerHTML = ui.kr
+      ? `<span class="hint">Showing the work that moves key result ${ui.kr}. Select a bar to see its detail.</span>`
+      : '<span class="hint">Select a bar to see what it is, what it waits for and when it lands. Then change its size, priority or whether it is in the plan.</span>';
+    return;
+  }
   const r = model.sched.items[it.id];
   const dep = it.dependsOn && itemById(it.dependsOn);
-  const depTxt = dep ? ` · needs <b>${esc(dep.title)}</b> (${esc(squadById(dep.squad).name.replace(/ \(.*/, ''))})` + (r.readyWeek != null && r.waiting.length ? `, ready ${weekOf(data.calendar, r.readyWeek)}` : '') : '';
-  box.innerHTML = `<h2>${esc(it.title)}</h2>
-    <span class="meta">${sizeLabel(it.size)} · ${esc(squadById(it.squad).name)} · ${CATEGORY_GLYPH[it.category]} ${CATEGORY_NAMES[it.category]} · ${it.status === 'in-play' ? `in play, ${Math.min(it.done, SIZE_THREADS[it.size])} of ${SIZE_THREADS[it.size]} threads done` : 'not started'} · ${finishText(it)}${depTxt}</span>`;
+  const depTxt = dep ? ` · needs <b>${esc(dep.title)}</b> (${esc(shortSquad(squadById(dep.squad)))})` + (r.readyWeek != null && r.waiting.length ? `, ready ${weekOf(data.calendar, r.readyWeek)}` : '') : '';
+  const order = state.items.filter((i) => i.squad === it.squad).sort((a, b) => a.priority - b.priority);
+  const pos = order.findIndex((i) => i.id === it.id);
+  box.innerHTML = `<div class="ihead"><h2>${esc(it.title)}</h2>
+    <span class="meta">${esc(shortSquad(squadById(it.squad)))} · ${CATEGORY_GLYPH[it.category]} ${CATEGORY_NAMES[it.category]} · ${it.status === 'in-play' ? `in play, ${Math.min(it.done, SIZE_THREADS[it.size])} of ${SIZE_THREADS[it.size]} threads done` : 'not started'} · priority ${pos + 1} of ${order.length} · ${finishText(it)}${depTxt}</span></div>
+    <div class="ctl" role="group" aria-label="Size">
+      <span class="ctl-l">Size</span>${SIZES.map((s) => `<button type="button" class="seg" data-act="size" data-size="${s}" data-f="size-${s}" aria-pressed="${it.size === s}" title="${sizeLabel(s)}">${s}<small>${SIZE_THREADS[s]}</small></button>`).join('')}
+    </div>
+    <div class="ctl" role="group" aria-label="Priority within the squad">
+      <span class="ctl-l">Priority</span>
+      <button type="button" class="tbtn" data-act="up" data-f="up" ${pos === 0 ? 'disabled' : ''}>Earlier</button>
+      <button type="button" class="tbtn" data-act="down" data-f="down" ${pos === order.length - 1 ? 'disabled' : ''}>Later</button>
+    </div>
+    <button type="button" class="tbtn" data-act="include" data-f="include">${it.included === false ? 'Include in plan' : 'Exclude from plan'}</button>`;
+  if (f) { const n = box.querySelector(`[data-f="${f}"]`); if (n && !n.disabled) n.focus(); }
 }
 
 function renderLegend() {
@@ -289,6 +318,95 @@ function renderLegend() {
   });
 }
 
+function renderToggles() {
+  const changed = JSON.stringify(state) !== JSON.stringify(baselineState);
+  $('#toggles').innerHTML = `
+    <button type="button" class="tbtn" data-tog="ghosts" aria-pressed="${ui.ghosts}">Ghosts<kbd>G</kbd></button>
+    <button type="button" class="tbtn" data-tog="reset" ${changed ? '' : 'disabled'}>Reset to baseline<kbd>R</kbd></button>`;
+}
+
+// ---- outcomes: objectives and key results, linked to the work -------------------------------------------------------
+function renderOutcomes() {
+  const selKrs = ui.selected ? Object.keys(itemById(ui.selected).changes || {}) : [];
+  $('#outcomes').innerHTML = data.objectives.map((o) => {
+    const st = model.objectives[o.id];
+    const krs = data.keyResults.filter((k) => k.objective === o.id);
+    return `<article class="obj st-${st}">
+      <h2 class="oh"><span class="ob">Objective ${o.id}</span> ${esc(o.title)}</h2>
+      <p class="ostat"><span class="ic" aria-hidden="true">${STATUS_ICON[st]}</span> ${STATUS_SHORT[st]}<span class="sr-only">, the worst of its key results</span></p>
+      <ul class="krs">${krs.map((k) => {
+        const s = model.status[k.id];
+        const short = s.state === 'never' ? 'Not in 2027' : (s.state === 'late' ? MONTHS_SHORT[s.monthMet] + ', needed ' + MONTHS_SHORT[k.neededBy] : MONTHS_SHORT[s.monthMet] + (k.neededBy != null ? ', needed ' + MONTHS_SHORT[k.neededBy] : ''));
+        return `<li><button type="button" class="kr st-${s.state}${ui.kr === k.id ? ' on' : ''}${selKrs.includes(k.id) ? ' linked' : ''}" data-kr="${k.id}" aria-pressed="${ui.kr === k.id}" aria-label="Key result ${k.id}, ${esc(k.title)}, from ${fmtValue(k, k.baseline)} to ${fmtValue(k, k.target)}. ${statusText(k, s)}">
+          <span class="ic" aria-hidden="true">${STATUS_ICON[s.state]}</span><span class="kt" title="${esc(k.title)}: ${fmtValue(k, k.baseline)} to ${fmtValue(k, k.target)}"><b>${k.id}</b> ${esc(k.title)}</span><span class="ks">${short}</span></button></li>`;
+      }).join('')}</ul></article>`;
+  }).join('');
+}
+
+// ---- value strip: run rate by month ----------------------------------------------------------------------------------
+// one stepped line over months a..b-1; the step to a month happens at that month's left edge
+function stepPath(series, y, a, b, joinPrev) {
+  let d = '';
+  for (let m = a; m < b; m++) {
+    const x0 = xOf(starts[m]), x1 = xOf(starts[m + 1]);
+    if (m === a) d += joinPrev && m > 0 ? `M${x0},${y(series[m - 1])}L${x0},${y(series[m])}` : `M${x0},${y(series[m])}`;
+    else d += `L${x0},${y(series[m])}`;
+    d += `L${x1},${y(series[m])}`;
+  }
+  return d;
+}
+const sameSeries = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
+const lines = (series, y, stroke, w, ghost) => ghost
+  ? `<path d="${stepPath(series, y, 0, 12, false)}" fill="none" stroke="var(--hatch)" stroke-width="2" stroke-dasharray="5 4"/>`
+  : `<path d="${stepPath(series, y, 0, 6, false)}" fill="none" stroke="${stroke}" stroke-width="${w}"/><path d="${stepPath(series, y, 6, 12, true)}" fill="none" stroke="${stroke}" stroke-width="${w * 0.7}" stroke-dasharray="5 3" opacity=".65"/>`;
+
+function stripRow(label, sub, svg, right, cls = '') {
+  return `<div class="slabel ${cls}">${label}${sub ? `<span class="ssub">${sub}</span>` : ''}</div><div class="splot ${cls}">${svg}</div><div class="sright ${cls}">${right}</div>`;
+}
+
+function renderStrip() {
+  const H = L.stripRow;
+  const selKrs = ui.selected ? Object.keys(itemById(ui.selected).changes || {}) : [];
+  let h = `<div class="slabel head">Value: run rate by month</div><div class="splot head"><div class="sm">${Array.from({ length: 12 }, (_, m) => `<span class="${m >= 6 ? 'faded' : ''}" style="left:${xOf(starts[m])}px;width:${xOf(starts[m + 1]) - xOf(starts[m])}px">${MONTHS_SHORT[m]}</span>`).join('')}</div></div><div class="sright head">Status · end of June · December</div>`;
+  for (const k of data.keyResults) {
+    const cur = model.series[k.id], base = baselineModel.series[k.id], s = model.status[k.id];
+    const all = [k.baseline, k.target, ...cur, ...base];
+    const lo = Math.min(...all), span = (Math.max(...all) - lo) || 1;
+    // improvement always runs upward, even where lower is better
+    const y = (v) => { const t = (v - lo) / span; return 4 + (H - 10) * (k.direction === 'down' ? t : 1 - t); };
+    let svg = `<svg width="${ui.plotW}" height="${H}" role="img" aria-label="Key result ${k.id}, ${esc(k.title)}: run rate from ${fmtValue(k, k.baseline)}, ${fmtValue(k, cur[5])} at the end of June, ${fmtValue(k, cur[11])} at the end of December, target ${fmtValue(k, k.target)}">`;
+    svg += `<line x1="0" x2="${ui.plotW}" y1="${y(k.target)}" y2="${y(k.target)}" stroke="var(--edge)" stroke-width="1" stroke-dasharray="2 4" opacity=".75"/>`;
+    if (k.neededBy != null) { const nx = xOf(starts[k.neededBy + 1]); svg += `<path d="M${nx},${H - 1} l-4,-7 h8 z" fill="var(--ink)"><title>Needed by the end of ${MONTHS[k.neededBy]}</title></path>`; }
+    if (ui.ghosts && !sameSeries(cur, base)) svg += lines(base, y, '', 0, true);
+    svg += lines(cur, y, 'var(--accent)', 2.4, false) + '</svg>';
+    const money = k.unit === 'gbp';
+    const j = money ? cur[5] - k.baseline : cur[5], d = money ? cur[11] - k.baseline : cur[11];
+    const f = (v) => (money ? fmtMoney(v, true) : fmtValue(k, v));
+    const right = `<span class="sst st-${s.state}"><span class="ic" aria-hidden="true">${STATUS_ICON[s.state]}</span>${STATUS_SHORT[s.state]}</span><span class="vv"><b>${f(j)}</b> · <b>${f(d)}</b></span>`;
+    const cls = `krrow${ui.kr === k.id ? ' on' : ''}${selKrs.includes(k.id) ? ' linked' : ''}`;
+    h += stripRow(`<b>${k.id}</b> ${esc(k.title)}`, `${fmtValue(k, k.baseline)} → ${fmtValue(k, k.target)}${k.neededBy != null ? ', needed ' + MONTHS_SHORT[k.neededBy] : ''}${k.direction === 'down' ? ' (lower is better)' : ''}`, svg, right, cls);
+  }
+  // total across money key results
+  const money = data.keyResults.filter((k) => k.unit === 'gbp');
+  const tot = (m, mod) => money.reduce((t, k) => t + mod.series[k.id][m] - k.baseline, 0);
+  const curT = Array.from({ length: 12 }, (_, m) => tot(m, model)), baseT = Array.from({ length: 12 }, (_, m) => tot(m, baselineModel));
+  const hi = Math.max(...curT, ...baseT, 1);
+  const yT = (v) => 6 + (H - 4) * (1 - v / hi);
+  let svg = `<svg width="${ui.plotW}" height="${H + 8}" role="img" aria-label="Total annualised value in place across money key results: ${fmtMoney(curT[5])} at the end of June, ${fmtMoney(curT[11])} at the end of December">`;
+  if (ui.ghosts && !sameSeries(curT, baseT)) svg += lines(baseT, yT, '', 0, true);
+  svg += lines(curT, yT, 'var(--accent)', 2.8, false) + '</svg>';
+  const dJ = model.valueJune - baselineModel.valueJune, dD = model.valueDec - baselineModel.valueDec;
+  const was = (d, b) => (Math.abs(d) > 1 ? `<span class="was">was ${fmtMoney(b)} (${fmtMoney(d, true)})</span>` : '');
+  h += stripRow('Annualised value in place', 'Money key results: run rate, not cash', svg,
+    `<span class="tot">June <b>${fmtMoney(model.valueJune)}</b>${was(dJ, baselineModel.valueJune)}</span><span class="tot">December <b>${fmtMoney(model.valueDec)}</b>${was(dD, baselineModel.valueDec)}</span>`, 'total');
+  const strip = $('#strip');
+  strip.className = 'strip grid sgrid';
+  strip.style.setProperty('--srow', H + 'px');
+  strip.innerHTML = h;
+  zoneDecor(strip, 0, 34 + data.keyResults.length * (H + 6) + 62);
+}
+
+// ---- render everything ------------------------------------------------------------------------------------------------
 function render() {
   model = computeModel(data, state);
   for (const sq of data.squads) {
@@ -298,24 +416,68 @@ function render() {
   drawDeps();
   drawLater();
   drawInspector();
-  refs.zoneline.style.top = '0';
+  renderOutcomes();
+  renderStrip();
+  renderToggles();
 }
 
-// ---- events ----------------------------------------------------------------------------------------------------------
+// ---- changing the plan ------------------------------------------------------------------------------------------------
+function change(fn) {
+  const before = model;
+  const prev = state.items;
+  const items = fn(prev);
+  if (items === prev) return;
+  state = { ...state, items };
+  render();
+  const diff = compareModels(data, before, model, state.items);
+  $('#live').textContent = announcement(data, diff, state.items);
+}
 function select(id) {
   ui.selected = ui.selected === id ? null : id;
+  if (ui.selected) ui.kr = null;
   render();
 }
+function selectKr(id) {
+  ui.kr = ui.kr === id ? null : id;
+  if (ui.kr) ui.selected = null;
+  render();
+}
+function reset() {
+  state = structuredClone(baselineState);
+  render();
+  $('#live').textContent = 'Plan reset to baseline.';
+}
+
 document.addEventListener('click', (e) => {
+  const act = e.target.closest('[data-act]');
+  if (act && ui.selected) {
+    const id = ui.selected;
+    if (act.dataset.act === 'size') change((items) => setSize(items, id, act.dataset.size));
+    if (act.dataset.act === 'up') change((items) => reprioritise(items, id, -1));
+    if (act.dataset.act === 'down') change((items) => reprioritise(items, id, 1));
+    if (act.dataset.act === 'include') change((items) => toggleIncluded(items, id));
+    return;
+  }
+  const tog = e.target.closest('[data-tog]');
+  if (tog) { if (tog.dataset.tog === 'ghosts') { ui.ghosts = !ui.ghosts; render(); } if (tog.dataset.tog === 'reset') reset(); return; }
+  const krBtn = e.target.closest('[data-kr]');
+  if (krBtn) { selectKr(krBtn.dataset.kr); return; }
   const t = e.target.closest('[data-id]');
   if (t && (t.closest('.lane') || t.closest('.later'))) { select(t.dataset.id); return; }
   if (!e.target.closest('.legend')) { const p = $('#legendPop'); if (p && !p.hidden) { p.hidden = true; $('#legendInfo').setAttribute('aria-expanded', 'false'); } }
-  if (e.target.closest('.rowplot, .board') && !e.target.closest('button') && ui.selected) { ui.selected = null; render(); }
+  if (e.target.closest('.rowplot, .board') && !e.target.closest('button') && (ui.selected || ui.kr)) { ui.selected = null; ui.kr = null; render(); }
 });
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'g') { ui.ghosts = !ui.ghosts; render(); }
+  if (k === 'r') reset();
+});
+
 const tip = $('#tip');
 function showTip(e) {
   const t = e.target.closest && e.target.closest('[data-id]');
-  if (!t || !(t.closest('.lane') || t.closest('.later'))) return hideTip();
+  if (!t || !(t.closest('.lane') || t.closest('.later')) || t.classList.contains('ghost')) return hideTip();
   const it = itemById(t.dataset.id);
   tip.innerHTML = `<b>${esc(it.title)}</b><br>${sizeLabel(it.size)}<br>${finishText(it)}<br>${esc(effectsText(it))}`;
   tip.hidden = false;
@@ -337,6 +499,8 @@ async function start() {
   data = await (await fetch('data.json')).json();
   baselineState = { items: structuredClone(data.items), throughput: Object.fromEntries(data.squads.map((s) => [s.id, s.throughput])) };
   state = structuredClone(baselineState);
+  baselineModel = computeModel(data, baselineState);
+  model = baselineModel;
   renderLegend();
   layout();
   buildBoard();
