@@ -41,14 +41,16 @@ for (let i = 0; i < 52; i++) {
 // ---- squads ---------------------------------------------------------------------------------------------------
 // trailing = threads finished per month, July to December 2026. Baseline throughput is what they actually did,
 // except the forming squad, whose plan sits above its recent delivery on purpose.
-const squads = [
-  { id: 'broker', monthlyCost: 62000, name: 'Broker onboarding and transition', throughput: 24, trailing: [22, 25, 23, 26, 24, 24] },
-  { id: 'quote', monthlyCost: 72000, name: 'Quote to finance (real-time decision)', throughput: 30, trailing: [27, 29, 31, 30, 33, 30] },
-  { id: 'midterm', monthlyCost: 60000, name: 'Mid-term changes and renewals', throughput: 22, trailing: [21, 23, 22, 20, 23, 23] },
-  { id: 'collections', monthlyCost: 60000, name: 'Collections and customer support', throughput: 21, trailing: [22, 20, 21, 22, 19, 22] },
-  { id: 'specialist', monthlyCost: 56000, name: 'Specialist finance (school and professional fees)', throughput: 20, trailing: [19, 21, 20, 22, 19, 19] },
-  { id: 'partner', monthlyCost: 66000, name: 'Partner integrations (software houses and brokers)', throughput: 25, trailing: [24, 26, 25, 23, 27, 25] },
+const squadDefs = [
+  { id: 'broker', monthlyCost: 62000, name: 'Broker onboarding and transition', throughput: 24, trailing: [21, 22, 24, 25, 26, 26] },
+  { id: 'quote', monthlyCost: 72000, name: 'Quote to finance (real-time decision)', throughput: 30, trailing: [28, 29, 30, 31, 31, 31] },
+  { id: 'midterm', monthlyCost: 60000, name: 'Mid-term changes and renewals', throughput: 22, trailing: [24, 23, 22, 21, 21, 21] },
+  { id: 'collections', monthlyCost: 60000, name: 'Collections and customer support', throughput: 21, trailing: [24, 23, 21, 20, 19, 19] },
+  { id: 'specialist', monthlyCost: 56000, name: 'Specialist finance (school and professional fees)', throughput: 20, trailing: [20, 19, 21, 20, 19, 21] },
+  { id: 'partner', monthlyCost: 66000, name: 'Partner integrations (software houses and brokers)', throughput: 25, trailing: [25, 24, 26, 25, 24, 26] },
 ];
+// Planned threads a month is calculated from what the squad actually delivered over the last six months.
+const squads = squadDefs.map((s) => ({ ...s, throughput: Math.round(s.trailing.reduce((a, b) => a + b, 0) / s.trailing.length) }));
 
 // ---- outcomes -------------------------------------------------------------------------------------------------
 const objectives = [

@@ -17,13 +17,14 @@
     <h1>Planning view, 2027</h1>
     <p class="sub">Prepared for Premium Credit <span class="pill" title="All squads, work items, numbers and outcomes on this page are invented">Illustrative data</span></p>
   </div>
-  <div class="toggles" id="toggles"></div>
+  <div id="headline" class="headline" aria-label="Headline numbers"></div>
+  <div class="rightcol"><div class="toggles" id="toggles"></div><span class="catkey" id="catkey" aria-label="Key to categories"></span></div>
 </header>
 
+<div id="toast" class="toast" aria-hidden="true" hidden></div>
 <div id="live" class="sr-only" role="status" aria-live="polite"></div>
 
 <main id="app">
-  <section id="headline" class="headline" aria-label="Headline numbers"></section>
   <section id="okrs" class="okrs" aria-label="Outcomes: objectives and key results"></section>
   <section id="inspector" class="inspector" aria-label="Selected work item"></section>
   <div class="scroller" id="scroller">

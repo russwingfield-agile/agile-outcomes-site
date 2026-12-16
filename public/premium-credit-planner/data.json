@@ -7,12 +7,12 @@
    "name": "Broker onboarding and transition",
    "throughput": 24,
    "trailing": [
+    21,
     22,
-    25,
-    23,
-    26,
     24,
-    24
+    25,
+    26,
+    26
    ]
   },
   {
@@ -21,12 +21,12 @@
    "name": "Quote to finance (real-time decision)",
    "throughput": 30,
    "trailing": [
-    27,
+    28,
     29,
-    31,
     30,
-    33,
-    30
+    31,
+    31,
+    31
    ]
   },
   {
@@ -35,12 +35,12 @@
    "name": "Mid-term changes and renewals",
    "throughput": 22,
    "trailing": [
-    21,
+    24,
     23,
     22,
-    20,
-    23,
-    23
+    21,
+    21,
+    21
    ]
   },
   {
@@ -49,12 +49,12 @@
    "name": "Collections and customer support",
    "throughput": 21,
    "trailing": [
-    22,
-    20,
+    24,
+    23,
     21,
-    22,
+    20,
     19,
-    22
+    19
    ]
   },
   {
@@ -63,12 +63,12 @@
    "name": "Specialist finance (school and professional fees)",
    "throughput": 20,
    "trailing": [
+    20,
     19,
     21,
     20,
-    22,
     19,
-    19
+    21
    ]
   },
   {
@@ -77,12 +77,12 @@
    "name": "Partner integrations (software houses and brokers)",
    "throughput": 25,
    "trailing": [
+    25,
     24,
     26,
     25,
-    23,
-    27,
-    25
+    24,
+    26
    ]
   }
  ],

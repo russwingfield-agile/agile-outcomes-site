@@ -451,6 +451,7 @@ function assignPrimary() {
   }
 }
 const primaryKr = (it) => primary[it.id] || null;
+const prog = (k, v) => Math.max(0, Math.min(1, (v - k.baseline) / (k.target - k.baseline)));
 const bare = (k, v) => (k.unit === 'percent' || k.unit === 'gbp' ? fmtValue(k, v) : String(+v.toFixed(1)));
 const kv = (k, v) => (k.unit === 'gbp' ? fmtMoney(v - k.baseline, true) : fmtValue(k, v));
 function orderOf(sqId) { return state.items.filter((i) => i.squad === sqId).sort((a, b) => a.priority - b.priority); }
@@ -497,16 +498,27 @@ function renderOkrs() {
     const tiles = data.keyResults.filter((k) => k.objective === o.id).map((k) => {
       const s = model.status[k.id], cur = model.series[k.id], w = vm.byKr[k.id];
       const state = ui.kr === k.id ? ' on' : sel ? (sel[k.id] ? ' linked' : ' dim') : '';
-      return `<button type="button" class="okr st-${s.state}${state}" data-kr="${k.id}" aria-pressed="${ui.kr === k.id}" aria-label="Key result ${k.id}, ${esc(k.title)}, from ${fmtValue(k, k.baseline)} to ${fmtValue(k, k.target)}. ${esc(statusText(k, s))}. Select to show the work that moves it.">
-        <span class="kt"><b>${k.id}</b> ${esc(k.title)}</span>
-        <span class="kstat"><span class="sst st-${s.state}"><span class="ic" aria-hidden="true">${STATUS_ICON[s.state]}</span>${STATUS_SHORT[s.state]}</span><span class="vv">Jun <b>${bare(k, cur[5])}</b> · Dec <b>${fmtValue(k, cur[11])}</b></span></span>
-        <span class="kgoal">${bare(k, k.baseline)} → ${fmtValue(k, k.target)}${k.neededBy != null ? ' by ' + MONTHS_SHORT[k.neededBy] : ''}${k.direction === 'down' ? ' · lower is better' : ''}${sel && sel[k.id] ? ` · <b class="chg">this work ${esc(signedShort(k, sel[k.id]))}</b>` : ''}</span>
-        <span class="conv">${conversionText(k)}</span>
-        <span class="worth" role="img" aria-label="Worth ${fmtMoney(w.planned)} a year in this plan, against ${fmtMoney(w.target)} at target"><span class="wbar"><i style="width:${Math.min(100, (w.planned / maxKr) * 100)}%"></i><u style="left:${(w.target / maxKr) * 100}%"></u></span><span class="wtxt"><b>${fmtMoney(w.planned)}</b> a year <small>target ${fmtMoney(w.target)}</small></span></span></button>`;
+      return `<button type="button" class="okr st-${s.state}${state}" data-kr="${k.id}" aria-pressed="${ui.kr === k.id}" aria-label="Key result ${k.id}, ${esc(k.title)}, from ${fmtValue(k, k.baseline)} to ${fmtValue(k, k.target)}. ${esc(statusText(k, s))}. ${conversionText(k)}. Select to show the work that moves it.">
+        <span class="kt">${s.state === 'on-time' ? '' : '<span class="ic" aria-hidden="true">' + STATUS_ICON[s.state] + '</span> '}<b>${k.id}</b> ${esc(k.title)}</span>
+        <span class="kstat"><span class="vv">Jun <b>${bare(k, cur[5])}</b> · Dec <b>${fmtValue(k, cur[11])}</b></span><span class="wv"><b>${fmtMoney(w.planned)}</b> a year</span></span>
+        <span class="wrow"><b class="end">${bare(k, k.baseline)}</b><span class="wbar prog" role="img" aria-label="Progress to target: ${Math.round(prog(k, cur[5]) * 100)}% by June, ${Math.round(prog(k, cur[11]) * 100)}% by December"><i class="dec" style="width:${prog(k, cur[11]) * 100}%"></i><i class="jun" style="width:${prog(k, cur[5]) * 100}%"></i></span><b class="end">${fmtValue(k, k.target)}</b></span>
+        <span class="kgoal">${k.neededBy != null ? 'Target by ' + MONTHS_SHORT[k.neededBy] : 'Target'}${k.direction === 'down' ? ' (lower is better)' : ''} · ${conversionText(k)}${sel && sel[k.id] ? ` · <b class="chg">this work ${esc(signedShort(k, sel[k.id]))}</b>` : ''}</span></button>`;
     }).join('');
     return `<section class="ogroup st-${st}" aria-label="Objective ${o.id}"><h3><span class="ob">Objective ${o.id}</span> <span class="ot" title="${esc(o.title)}">${esc(o.title)}</span> <span class="sst st-${st}"><span class="ic" aria-hidden="true">${STATUS_ICON[st]}</span>${STATUS_SHORT[st]}</span></h3><div class="tiles">${tiles}</div></section>`;
   }).join('');
   $('#okrs').innerHTML = groups;
+}
+// threads a month is calculated from what the squad delivered in the last six months; the chart shows the trend
+const calcPace = (sq) => Math.round(sq.trailing.reduce((a, b) => a + b, 0) / sq.trailing.length);
+function paceChart(sq) {
+  const t = sq.trailing, plan = state.throughput[sq.id];
+  const slope = (t.slice(3).reduce((a, b) => a + b, 0) - t.slice(0, 3).reduce((a, b) => a + b, 0)) / 9;
+  const dir = slope > 0.6 ? 'up' : slope < -0.6 ? 'down' : 'flat';
+  const word = { up: '▲ rising', down: '▼ falling', flat: '► steady' }[dir];
+  const lo = Math.min(...t, plan) - 1, hi = Math.max(...t, plan) + 1, W = 84, H = 26;
+  const x = (i) => 3 + (i * (W - 6)) / (t.length - 1), y = (v) => H - 3 - ((v - lo) / (hi - lo)) * (H - 6);
+  const label = `Delivered each month, July to December 2026: ${t.join(', ')}. Trend ${word.slice(2)}. Plan assumes ${plan} a month.`;
+  return `<span class="pc2 ${dir}" title="Delivered per month, last six months: ${t.join(', ')}. Calculated pace ${calcPace(sq)}."><svg class="spark" width="${W}" height="${H}" role="img" aria-label="${label}"><line x1="0" x2="${W}" y1="${y(plan)}" y2="${y(plan)}" stroke="var(--muted)" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${t.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/><circle cx="${x(t.length - 1)}" cy="${y(t[t.length - 1])}" r="2.8" fill="var(--accent)"/></svg><span class="tw">${word}</span></span>`;
 }
 function renderPlan() {
   const box = $('#plan');
@@ -517,12 +529,10 @@ function renderPlan() {
   const roiBand = (x) => (x >= 3 ? 'hi' : x >= 1 ? 'mid' : 'lo');
   const cols = data.squads.map((sq) => {
     const x = vm.squads[sq.id], was = baselineVm.squads[sq.id].value;
-    return `<section class="col" aria-label="${esc(sq.name)}"><header class="colhead"><h3 title="${esc(sq.name)}">${esc(shortSquad(sq))}</h3>
-      <div class="tv"><b>${x.value ? fmtMoney(x.value) : '—'}</b> <span>a year</span>${Math.abs(x.value - was) > 1000 ? ` <span class="was">was ${fmtMoney(was)}</span>` : ''}</div>
-      <span class="wbar" role="img" aria-label="Value delivered ${fmtMoney(x.value)}"><i style="width:${(x.value / maxV) * 100}%"></i></span>
+    return `<section class="col" aria-label="${esc(sq.name)}"><header class="colhead"><div class="h1row"><h3 title="${esc(sq.name)} · costs ${fmtMoney(sq.monthlyCost)} a month to run">${esc(shortSquad(sq))}</h3><div class="tv"><b>${x.value ? fmtMoney(x.value) : '—'}</b>${Math.abs(x.value - was) > 1000 ? ` <span class="was">was ${fmtMoney(was)}</span>` : ''}</div></div>
+      <span class="wbar" role="img" aria-label="Value delivered ${fmtMoney(x.value)} a year"><i style="width:${(x.value / maxV) * 100}%"></i></span>
       <div class="tr"><span class="roi ${x.value ? roiBand(x.roi) : 'none'}">${x.value ? roiText(x.roi) + ' return' : 'enabling'}</span> ${fmtMoney(x.spend)} of squad time</div>
-      <label class="tp"><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Throughput for ${esc(sq.name)}, threads a month"> threads a month</label>
-      <span class="tc">${fmtMoney(sq.monthlyCost)} a month to run</span>
+      <div class="pace"><label class="tp"><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Threads a month for ${esc(sq.name)}. Calculated from the last six months: ${calcPace(sq)}."> threads a month</label>${paceChart(sq)}</div>
       <span class="rmark" data-rm="${sq.id}" hidden></span></header>
       <div class="cards" data-col="${sq.id}">${orderOf(sq.id).map((i) => cardHtml(i)).join('')}</div></section>`;
   }).join('');
@@ -563,19 +573,21 @@ function renderHeadline() {
   const d = t.inYear - b.inYear;
   const dTxt = Math.abs(d) < 500 ? 'Same as the starting plan' : `${d > 0 ? '▲' : '▼'} ${fmtMoney(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than the starting plan`;
   const bad = vm.reg.filter((x) => x.state === 'missed');
-  const last = ui.dragging ? `<p class="last"><b>Moving</b> “${esc(ui.dragging)}”: the numbers show the result if you drop it here.</p>` : ui.last ? `<p class="last"><b>You changed:</b> ${esc(ui.last.text)}. ${ui.last.flips.length ? '<b>Key results:</b> ' + esc(ui.last.flips.join('; ')) + '.' : ''} <button type="button" class="tbtn small" data-tog="undo">Undo</button></p>`
-    : '';
+  const msg = ui.dragging ? `<b>Moving</b> “${esc(ui.dragging)}”: the numbers show the result if you drop it here.`
+    : ui.last ? `<b>You changed:</b> ${esc(ui.last.text)}. ${ui.last.flips.length ? '<b>Key results:</b> ' + esc(ui.last.flips.join('; ')) + '.' : ''} <button type="button" class="tbtn small" data-tog="undo">Undo</button>` : '';
+  const toast = $('#toast');
+  toast.hidden = !msg || ui.view !== 'board'; toast.innerHTML = msg;
   const box = $('#headline');
   const was = box.dataset.val ? Number(box.dataset.val) : null;
   box.dataset.val = t.inYear;
   box.innerHTML = `<div class="hl-main"><span class="hl-label">Value delivered in 2027</span><b class="hl-num" id="hlNum">${fmtMoney(was == null ? t.inYear : was)}</b><span class="hl-delta ${d > 500 ? 'up' : d < -500 ? 'down' : ''}">${dTxt}</span></div>
     <div class="hl-stats">
-      <div class="stat"><span>Run rate by end of June</span><b>${fmtMoney(t.june)}</b><small>a year</small></div>
-      <div class="stat"><span>Run rate by end of December</span><b>${fmtMoney(t.dec)}</b><small>a year</small></div>
-      <div class="stat"><span>Return on the work</span><b>${roiText(t.returnPer)}</b><small>for every £1 of squad time</small></div>
-      <div class="stat ${bad.length ? 'bad' : 'good'}"><span>Regulatory</span><b><span aria-hidden="true">${bad.length ? '!' : '✓'}</span> ${bad.length ? fmtMoney(t.atRisk) + ' at risk' : 'All deadlines met'}</b><small>${vm.reg.length - bad.length} of ${vm.reg.length} deadlines met</small></div>
-    </div>
-    <div class="hl-foot">${last}<span class="catkey" aria-label="Key to categories">${Object.entries(CATEGORY_NAMES).map(([c, n]) => `<span class="cat-${c}">${CATEGORY_GLYPH[c]} ${n}</span>`).join('')}</span></div>`;
+      <div class="stat"><span>Run rate, end of June</span><b>${fmtMoney(t.june)}</b><small>a year</small></div>
+      <div class="stat"><span>Run rate, end of December</span><b>${fmtMoney(t.dec)}</b><small>a year</small></div>
+      <div class="stat"><span>Return on the work</span><b>${roiText(t.returnPer)}</b><small>per £1 of squad time</small></div>
+      <div class="stat ${bad.length ? 'bad' : 'good'}"><span>Regulatory</span><b><span aria-hidden="true">${bad.length ? '!' : '✓'}</span> ${bad.length ? fmtMoney(t.atRisk) + ' at risk' : 'All deadlines met'}</b><small>${vm.reg.length - bad.length} of ${vm.reg.length} met</small></div>
+    </div>`;
+  $('#catkey').innerHTML = Object.entries(CATEGORY_NAMES).map(([c, n]) => `<span class="cat-${c}">${CATEGORY_GLYPH[c]} ${n}</span>`).join('');
   tween($('#hlNum'), was, t.inYear);
 }
 const signedShort = (k, v) => (k.unit === 'gbp' ? fmtMoney(v, true) : (v < 0 ? '−' : '+') + Math.abs(v) + (k.unit === 'percent' ? ' pts' : k.unit === 'brokers' ? ' brokers' : ' days'));
@@ -716,8 +728,8 @@ function selectKr(id) {
 function pinTop() {
   const tb = $('#topbar'), hl = $('#headline'), root = document.documentElement.style;
   root.setProperty('--pin1', tb.offsetHeight + 'px');
-  root.setProperty('--pin2', tb.offsetHeight + hl.offsetHeight + 'px');
-  root.setProperty('--pin3', tb.offsetHeight + hl.offsetHeight + $('#okrs').offsetHeight + 'px');
+  root.setProperty('--pin2', tb.offsetHeight + 'px');
+  root.setProperty('--pin3', tb.offsetHeight + $('#okrs').offsetHeight + 'px');
 }
 new ResizeObserver(pinTop).observe($('#headline'));
 new ResizeObserver(pinTop).observe($('#topbar'));
