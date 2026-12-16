@@ -326,6 +326,7 @@ function drawInspectorForm() {
 }
 
 function renderLegend() {
+  if (!$('#legend')) return; // the threads key was removed from the page
   $('#legend').innerHTML = `<span class="lab">Threads</span>` + SIZES.map((s) => `<span class="chip"><b>${s}</b> ${SIZE_THREADS[s]}</span>`).join('') +
     `<button type="button" class="iconbtn" id="legendInfo" aria-expanded="false" aria-controls="legendPop" aria-label="What is a thread?">i</button>
      <div class="popover" id="legendPop" role="region" aria-label="About threads" hidden>
