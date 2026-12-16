@@ -490,7 +490,7 @@ function renderPlan() {
   const box = $('#plan');
   const a = document.activeElement;
   const fid = a && a.classList && a.classList.contains('card') ? a.dataset.id : null;
-  const ftp = a && a.classList && a.classList.contains('tpin') && box.contains(a) ? a.dataset.tp : null;
+  const ftp = a && a.classList && a.classList.contains('tpin') && $('#teams').contains(a) ? a.dataset.tp : null;
   const linked = new Set();
   const maxKr = Math.max(...Object.values(vm.byKr).map((x) => Math.max(x.target, x.planned)));
   const cols = data.objectives.map((o) => {
@@ -519,24 +519,27 @@ function renderPlan() {
     <div class="krblock"><div class="cards one">${regs.map((i) => cardHtml(i, null)).join('')}</div></div></section>`;
   const rest = state.items.filter((i) => !linked.has(i.id)).sort(byFinish);
   const best = Math.max(...data.squads.map((sq) => vm.squads[sq.id].roi), 1), maxV = Math.max(...data.squads.map((sq) => vm.squads[sq.id].value), 1);
+  const roiBand = (x) => (x >= 3 ? 'hi' : x >= 1 ? 'mid' : 'lo');
   const teams = data.squads.map((sq) => {
     const x = vm.squads[sq.id], was = baselineVm.squads[sq.id].value;
     return `<div class="team"><h4 title="${esc(sq.name)}">${esc(shortSquad(sq))}</h4>
-      <label class="tp"><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Throughput for ${esc(sq.name)}, threads a month"> threads a month</label>
-      <div class="tv"><b>${x.value ? fmtMoney(x.value) : '—'}</b> a year delivered${Math.abs(x.value - was) > 1000 ? ` <span class="was">was ${fmtMoney(was)}</span>` : ''}</div>
+      <div class="tv"><b>${x.value ? fmtMoney(x.value) : '—'}</b> <span>a year</span>${Math.abs(x.value - was) > 1000 ? ` <span class="was">was ${fmtMoney(was)}</span>` : ''}</div>
       <span class="wbar" role="img" aria-label="Value delivered ${fmtMoney(x.value)}"><i style="width:${(x.value / maxV) * 100}%"></i></span>
-      <div class="tr">${fmtMoney(x.spend)} spent · <b>${x.value ? roiText(x.roi) + ' return' : 'enabling work'}</b></div></div>`;
+      <div class="tr"><span class="roi ${x.value ? roiBand(x.roi) : 'none'}">${x.value ? roiText(x.roi) + ' return' : 'enabling'}</span> ${fmtMoney(x.spend)} spent</div>
+      <label class="tp"><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Throughput for ${esc(sq.name)}, threads a month"> a month</label></div>`;
   }).join('');
+  const dock = $('#teams');
+  dock.hidden = false;
+  dock.innerHTML = `<div class="dockl"><b>Squads</b><span>What each journey squad delivers in 2027, its return, and its pace</span></div>${teams}`;
   const keepY = window.scrollY, keepH = box.offsetHeight;
   if (keepH) box.style.minHeight = keepH + 'px';
   box.innerHTML = `<div class="objs">${cols}${regCol}</div>
-    <section class="teams" aria-label="Teams: what each delivers and the return"><h3>Teams <span>What each squad delivers in 2027, what it costs, and the return. Change a squad's pace to see it move.</span></h3><div class="tgrid">${teams}</div></section>
     <section class="keep" aria-label="Enabling work"><h3>Enabling work <span>Moves no key result directly, but uses capacity and can push outcome work later.</span></h3>
     <div class="cards flat">${rest.map((i) => cardHtml(i, null)).join('')}</div></section>`;
   box.style.minHeight = '';
   window.scrollTo(0, keepY);
   if (fid) { const n = box.querySelector(`.card[data-id="${fid}"]`); if (n) n.focus({ preventScroll: true }); }
-  if (ftp) { const n = box.querySelector(`.tpin[data-tp="${ftp}"]`); if (n) n.focus(); }
+  if (ftp) { const n = $('#teams').querySelector(`.tpin[data-tp="${ftp}"]`); if (n) n.focus({ preventScroll: true }); }
 }
 
 // ---- the headline: one number that moves when the plan moves ----------------------------------------------------------
@@ -577,7 +580,7 @@ function render() {
   assignPrimary();
   const roadmap = ui.view === 'roadmap';
   document.body.dataset.layout = ui.view;
-  $('#board').hidden = !roadmap; $('#plan').hidden = roadmap; $('#strip').style.display = roadmap ? '' : 'none';
+  $('#board').hidden = !roadmap; $('#plan').hidden = roadmap; $('#teams').hidden = roadmap; $('#strip').style.display = roadmap ? '' : 'none';
   const first = roadmap ? data.squads.flatMap((sq) => squadSequence(state.items, model.sched, sq.id)).find((i) => model.sched.items[i.id].scheduled) : state.items.find((i) => primaryKr(i)) ;
   ui.rove = ui.selected && (!roadmap || model.sched.items[ui.selected].scheduled) ? ui.selected : first && first.id;
   if (roadmap) {

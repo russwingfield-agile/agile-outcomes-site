@@ -443,3 +443,21 @@ body[data-layout="board"] .ohead { position: sticky; top: var(--pin2, 270px); z-
 @media (max-height: 760px) { body[data-layout="board"] .headline, body[data-layout="board"] .ohead { position: static; } }
 @media print { .topbar, .headline, .ohead { position: static !important; } }
 body[data-layout="board"] .scroller { overflow: visible; }
+
+/* ---- squads dock: always in view at the bottom of the board ---- */
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 37; display: grid; grid-template-columns: 150px repeat(8, minmax(0, 1fr)); gap: 8px; align-items: stretch; padding: 8px 20px 10px; background: var(--panel); border-top: 3px solid var(--accent); box-shadow: 0 -8px 20px rgba(0,0,0,.14); }
+.dock[hidden] { display: none; }
+.dockl { display: grid; align-content: center; gap: 2px; font-size: .78rem; color: var(--muted); } .dockl b { font-size: 1.05rem; color: var(--ink); }
+.dock .team { background: var(--panel2); border: 1.5px solid var(--edge); border-radius: 9px; padding: 5px 9px; gap: 2px; }
+.dock .team h4 { font-size: .86rem; }
+.dock .tv { font-size: .78rem; color: var(--muted); } .dock .tv b { font-size: 1.25rem; color: var(--ink); line-height: 1.1; }
+.dock .tr { font-size: .76rem; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.roi { font-weight: 800; padding: 0 7px; border-radius: 999px; border: 1.5px solid; color: var(--ink); }
+.roi.hi { border-color: #1a7f45; background: color-mix(in srgb, #1a7f45 18%, var(--panel)); }
+.roi.mid { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.roi.lo, .roi.none { border-color: #b45309; background: color-mix(in srgb, #b45309 16%, var(--panel)); }
+.dock .tp { font-size: .76rem; color: var(--muted); } .dock .tpin { width: 3.1em; }
+body[data-layout="board"] .plan { padding-bottom: 150px; }
+@media (max-width: 1300px) { .dock { grid-template-columns: repeat(4, 1fr); } .dockl { display: none; } }
+@media (max-height: 760px) { .dock { position: static; } body[data-layout="board"] .plan { padding-bottom: 20px; } }
+@media print { .dock { position: static; box-shadow: none; } }
