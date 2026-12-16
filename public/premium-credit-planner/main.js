@@ -549,7 +549,7 @@ function renderHeadline() {
   const dTxt = Math.abs(d) < 500 ? 'Same as the starting plan' : `${d > 0 ? '▲' : '▼'} ${fmtMoney(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than the starting plan`;
   const bad = vm.reg.filter((x) => x.state === 'missed');
   const last = ui.last ? `<p class="last"><b>You changed:</b> ${esc(ui.last.text)}. ${ui.last.flips.length ? '<b>Key results:</b> ' + esc(ui.last.flips.join('; ')) + '.' : ''} <button type="button" class="tbtn small" data-tog="undo">Undo</button></p>`
-    : `<p class="last"><button type="button" class="tbtn small try" data-try="1">Try it: bring “${esc(itemById('p4').title)}” to the front of Partner integrations</button> <span class="muted">or drag a card onto another card from the same squad to swap their priority, and watch the numbers</span></p>`;
+    : '';
   const box = $('#headline');
   const was = box.dataset.val ? Number(box.dataset.val) : null;
   box.dataset.val = t.inYear;
