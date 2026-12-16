@@ -510,3 +510,31 @@ body.dragging .col.dragcol { outline: 2px solid color-mix(in srgb, var(--link) 5
 @keyframes landed { 0% { box-shadow: 0 0 0 0 var(--link); } 25% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--link) 45%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .hl-num { transition: color .2s; }
 @media (prefers-reduced-motion: reduce) { .card, .card.landed, .card.floating.settling { transition: none; animation: none; } }
+
+/* ---- six squads, simpler cards, arrows, tidy key result tiles ---- */
+.plan { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.card { gap: 3px; padding: 6px 9px; }
+.card .ctitle { font-size: .9rem; font-weight: 600; }
+.crow { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .8rem; }
+.crow .fin { font-weight: 700; white-space: nowrap; }
+.crow .val b { font-weight: 700; }
+.card .cmeta { gap: 4px; }
+.card .eff { font-size: .72rem; }
+#arrows { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 35; overflow: visible; }
+@media print { #arrows { display: none; } }
+/* key result tiles: same height, same rows, so the six boxes line up */
+.okrs { align-items: start; }
+.ogroup { display: grid; grid-template-rows: 28px 1fr; min-width: 0; }
+.ogroup h3 { flex-wrap: nowrap; margin: 0; align-items: center; min-height: 28px; overflow: hidden; }
+.ogroup h3 .ot { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ogroup h3 .sst { margin-left: auto; flex: none; }
+.tiles { grid-auto-rows: 1fr; }
+.okr { grid-template-rows: 2.5em auto auto auto; align-content: start; }
+.okr .kt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.okr .kgoal { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1500px) { .plan { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.ogroup .ob { white-space: nowrap; }
+.okr .conv { font-size: .74rem; color: var(--ink); font-weight: 600; }
+.okr { grid-template-rows: 2.5em auto auto auto auto; }
+.waits-tag { font-weight: 600; font-style: italic; color: var(--muted); margin-right: 6px; }

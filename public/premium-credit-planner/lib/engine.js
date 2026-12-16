@@ -140,7 +140,10 @@ export const worstState = (states) => states.reduce((w, s) => (RANK[s] > RANK[w]
 /** Annualised value in place at the end of a month: gain over baseline, summed across money key results. */
 export function annualisedValue(keyResults, series, month) {
   let total = 0;
-  for (const kr of keyResults) if (kr.unit === 'gbp') total += series[kr.id][month] - kr.baseline;
+  for (const kr of keyResults) {
+    const w = kr.worth != null ? kr.worth * (kr.direction === 'down' ? -1 : 1) : kr.unit === 'gbp' ? 1 : 0; // pounds a year per unit gained
+    total += (series[kr.id][month] - kr.baseline) * w;
+  }
   return total;
 }
 

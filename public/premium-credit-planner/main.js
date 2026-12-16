@@ -1,8 +1,9 @@
 // Planning view, 2027. State lives in memory only; every redraw is derived from (items, throughput) by lib/engine.js.
 import { computeModel, compareModels, reprioritise, moveTo, resize, setSize, setChange, toggleIncluded, SIZES, SIZE_THREADS, SIZE_NAMES, squadSequence } from './lib/engine.js';
-import { MONTHS, MONTHS_SHORT, CATEGORY_NAMES, CATEGORY_GLYPH, weekOf, sizeLabel, describeChange, fmtValue, fmtMoney, fmtDelta, statusText, STATUS_ICON, STATUS_SHORT } from './lib/format.js';
+import { conversionText, MONTHS, MONTHS_SHORT, CATEGORY_NAMES, CATEGORY_GLYPH, weekOf, sizeLabel, describeChange, fmtValue, fmtMoney, fmtDelta, statusText, STATUS_ICON, STATUS_SHORT } from './lib/format.js';
 import { announcement, describeDiff } from './lib/explain.js';
 import { valueModel, itemValue } from './lib/value.js';
+import { annualisedValue } from './lib/engine.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -282,7 +283,7 @@ function drawLater() {
 }
 
 // ---- inspector: what it is, and the controls that reflow the plan --------------------------------------------------
-const unitLabel = (k) => (k.unit === 'gbp' ? '£k annualised' : k.unit === 'percent' ? 'points' : 'days');
+const unitLabel = (k) => (k.unit === 'gbp' ? '£k annualised' : k.unit === 'percent' ? 'points' : k.unit === 'brokers' ? 'brokers' : 'days');
 const toField = (k, v) => (k.unit === 'gbp' ? +(v / 1000).toFixed(1) : v);
 const fromField = (k, v) => (k.unit === 'gbp' ? Math.round(v * 1000) : v);
 
@@ -401,8 +402,7 @@ function renderStrip() {
       h += `<button type="button" class="slabel krrow${on}" data-kr="${k.id}" aria-pressed="${ui.kr === k.id}" aria-label="Key result ${k.id}, ${esc(k.title)}, from ${fmtValue(k, k.baseline)} to ${fmtValue(k, k.target)}. ${esc(statusText(k, s))}. Select to highlight its work."><b>${k.id}</b> ${esc(k.title)}<span class="ssub">${sub}</span></button><div class="splot krrow${on}">${svg}</div><div class="sright krrow${on}">${right}</div>`;
     }
   }
-  const money = data.keyResults.filter((k) => k.unit === 'gbp');
-  const tot = (m, mod) => money.reduce((t, k) => t + mod.series[k.id][m] - k.baseline, 0);
+  const tot = (m, mod) => annualisedValue(data.keyResults, mod.series, m);
   const curT = Array.from({ length: 12 }, (_, m) => tot(m, model)), baseT = Array.from({ length: 12 }, (_, m) => tot(m, baselineModel));
   const hi = Math.max(...curT, ...baseT, 1);
   const yT = (v) => 6 + (H - 4) * (1 - v / hi);
@@ -451,6 +451,7 @@ function assignPrimary() {
   }
 }
 const primaryKr = (it) => primary[it.id] || null;
+const bare = (k, v) => (k.unit === 'percent' || k.unit === 'gbp' ? fmtValue(k, v) : String(+v.toFixed(1)));
 const kv = (k, v) => (k.unit === 'gbp' ? fmtMoney(v - k.baseline, true) : fmtValue(k, v));
 function orderOf(sqId) { return state.items.filter((i) => i.squad === sqId).sort((a, b) => a.priority - b.priority); }
 function zoneOf(it) {
@@ -478,13 +479,13 @@ function cardHtml(it) {
   const dep = it.dependsOn && itemById(it.dependsOn);
   const was = g.scheduled && r.scheduled && g.finishMonth !== r.finishMonth ? `<span class="was">was ${MONTHS_SHORT[g.finishMonth]}</span>` : '';
   const cls = ['card', 'cat-' + it.category, 'z-' + z, ui.selected === it.id ? 'selected' : '', ui.landed === it.id ? 'landed' : '', ui.kr ? ((it.changes || {})[ui.kr] ? 'rel' : 'dim') : ''].filter(Boolean).join(' ');
-  const money = v.value ? `<span class="val"><b>${fmtMoney(v.value)}</b> a year · <b>${roiText(v.roi)}</b> return</span>` : it.regulatory ? `<span class="val"><b>${fmtMoney(it.regulatory.exposure)}</b> fine exposure removed</span>` : `<span class="val none">enabling work</span>`;
-  return `<button type="button" class="${cls}" data-id="${it.id}" tabindex="${ui.rove === it.id ? 0 : -1}" aria-pressed="${ui.selected === it.id}" aria-label="${esc(ariaLabel(it))}">
+  const x = it.regulatory && vm.reg.find((q) => q.id === it.id);
+  const left = x ? (x.state === 'met' ? `<span class="reg ok"><span aria-hidden="true">✓</span> due ${weekOf(data.calendar, it.regulatory.deadlineWeek).replace('week of ', '')}</span>` : `<span class="reg bad"><span aria-hidden="true">!</span> ${x.lateWeeks == null ? 'not done' : x.lateWeeks + ' wk late'} · ${fmtMoney(x.exposure)} fine</span>`)
+    : v.value ? `<span class="val"><b>${fmtMoney(v.value)}</b> · ${roiText(v.roi)}</span>` : `<span class="val none">${it.category === 'tech' ? 'technology health' : 'enabling'}</span>`;
+  return `<button type="button" class="${cls}" data-id="${it.id}" tabindex="${ui.rove === it.id ? 0 : -1}" aria-pressed="${ui.selected === it.id}" aria-label="${esc(ariaLabel(it))}" ${dep && r.waiting.length ? `title="Waits for ${esc(dep.title)}"` : ''}>
     <span class="ctop"><b class="sz">${it.size}</b><span class="ctitle">${esc(it.title)}</span><span class="grip" aria-hidden="true">⠿</span></span>
-    ${money}
-    ${links.length ? `<span class="cmeta">${links.map(([id, x]) => `<span class="eff">${id} ${esc(signedShort(krById(id), x))}</span>`).join('')}</span>` : ''}
-    ${it.regulatory ? regStatus(it) : ''}
-    <span class="cfoot"><span class="fin">${finishLabel(it)}</span>${was}${dep && r.waiting.length ? `<span class="dep">⏸ waits for ${esc(dep.title)}</span>` : ''}</span></button>`;
+    <span class="crow">${left}<span class="fin">${dep && r.waiting.length ? '<span class="waits-tag">waits</span>' : ''}${finishLabel(it)}${was}</span></span>
+    ${links.length ? `<span class="cmeta">${links.map(([id, q]) => `<span class="eff">${id} ${esc(signedShort(krById(id), q))}</span>`).join('')}</span>` : ''}</button>`;
 }
 // the outcomes: what the squads' plans add up to. Select a card and the key results it moves light up.
 function renderOkrs() {
@@ -498,11 +499,12 @@ function renderOkrs() {
       const state = ui.kr === k.id ? ' on' : sel ? (sel[k.id] ? ' linked' : ' dim') : '';
       return `<button type="button" class="okr st-${s.state}${state}" data-kr="${k.id}" aria-pressed="${ui.kr === k.id}" aria-label="Key result ${k.id}, ${esc(k.title)}, from ${fmtValue(k, k.baseline)} to ${fmtValue(k, k.target)}. ${esc(statusText(k, s))}. Select to show the work that moves it.">
         <span class="kt"><b>${k.id}</b> ${esc(k.title)}</span>
-        <span class="kstat"><span class="sst st-${s.state}"><span class="ic" aria-hidden="true">${STATUS_ICON[s.state]}</span>${STATUS_SHORT[s.state]}</span><span class="vv">Jun <b>${kv(k, cur[5])}</b> · Dec <b>${kv(k, cur[11])}</b></span></span>
-        <span class="kgoal">${fmtValue(k, k.baseline)} now → ${fmtValue(k, k.target)}${k.neededBy != null ? ' by ' + MONTHS_SHORT[k.neededBy] : ''}${k.direction === 'down' ? ' (lower is better)' : ''}${sel && sel[k.id] ? ` · <b class="chg">this work: ${esc(signedShort(k, sel[k.id]))}</b>` : ''}</span>
+        <span class="kstat"><span class="sst st-${s.state}"><span class="ic" aria-hidden="true">${STATUS_ICON[s.state]}</span>${STATUS_SHORT[s.state]}</span><span class="vv">Jun <b>${bare(k, cur[5])}</b> · Dec <b>${fmtValue(k, cur[11])}</b></span></span>
+        <span class="kgoal">${bare(k, k.baseline)} → ${fmtValue(k, k.target)}${k.neededBy != null ? ' by ' + MONTHS_SHORT[k.neededBy] : ''}${k.direction === 'down' ? ' · lower is better' : ''}${sel && sel[k.id] ? ` · <b class="chg">this work ${esc(signedShort(k, sel[k.id]))}</b>` : ''}</span>
+        <span class="conv">${conversionText(k)}</span>
         <span class="worth" role="img" aria-label="Worth ${fmtMoney(w.planned)} a year in this plan, against ${fmtMoney(w.target)} at target"><span class="wbar"><i style="width:${Math.min(100, (w.planned / maxKr) * 100)}%"></i><u style="left:${(w.target / maxKr) * 100}%"></u></span><span class="wtxt"><b>${fmtMoney(w.planned)}</b> a year <small>target ${fmtMoney(w.target)}</small></span></span></button>`;
     }).join('');
-    return `<section class="ogroup st-${st}" aria-label="Objective ${o.id}"><h3><span class="ob">Objective ${o.id}</span> ${esc(o.title)} <span class="sst st-${st}"><span class="ic" aria-hidden="true">${STATUS_ICON[st]}</span>${STATUS_SHORT[st]}</span></h3><div class="tiles">${tiles}</div></section>`;
+    return `<section class="ogroup st-${st}" aria-label="Objective ${o.id}"><h3><span class="ob">Objective ${o.id}</span> <span class="ot" title="${esc(o.title)}">${esc(o.title)}</span> <span class="sst st-${st}"><span class="ic" aria-hidden="true">${STATUS_ICON[st]}</span>${STATUS_SHORT[st]}</span></h3><div class="tiles">${tiles}</div></section>`;
   }).join('');
   $('#okrs').innerHTML = groups;
 }
@@ -575,7 +577,44 @@ function renderHeadline() {
     <div class="hl-foot">${last}<span class="catkey" aria-label="Key to categories">${Object.entries(CATEGORY_NAMES).map(([c, n]) => `<span class="cat-${c}">${CATEGORY_GLYPH[c]} ${n}</span>`).join('')}</span></div>`;
   tween($('#hlNum'), was, t.inYear);
 }
-const signedShort = (k, v) => (k.unit === 'gbp' ? fmtMoney(v, true) : (v < 0 ? '−' : '+') + Math.abs(v) + (k.unit === 'percent' ? ' pts' : ' days'));
+const signedShort = (k, v) => (k.unit === 'gbp' ? fmtMoney(v, true) : (v < 0 ? '−' : '+') + Math.abs(v) + (k.unit === 'percent' ? ' pts' : k.unit === 'brokers' ? ' brokers' : ' days'));
+
+// ---- arrows from a key result to the work that moves it ------------------------------------------------------------------
+function drawArrows() {
+  let svg = $('#arrows');
+  if (!svg) {
+    svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'arrows'; svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--link)"/></marker></defs><g id="arrowg"></g>';
+    document.body.appendChild(svg);
+  }
+  const g = $('#arrowg');
+  svg.setAttribute('width', innerWidth); svg.setAttribute('height', innerHeight);
+  if (ui.view !== 'board' || cd && cd.started) { g.innerHTML = ''; return; }
+  const pairs = [];
+  if (ui.selected) { for (const [k, v] of Object.entries(itemById(ui.selected).changes || {})) if (v) pairs.push([k, ui.selected]); }
+  else if (ui.kr) { for (const i of state.items) if ((i.changes || {})[ui.kr] && i.included !== false) pairs.push([ui.kr, i.id]); }
+  const head = $('.colhead'), floor = head ? head.getBoundingClientRect().bottom + 8 : 0;
+  const used = {};
+  let h = '';
+  for (const [k, id] of pairs) {
+    const a = $(`.okr[data-kr="${k}"]`), b = $(`.card[data-id="${id}"]`);
+    if (!a || !b) continue;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const n = used[id] = (used[id] || 0) + 1;
+    const cy = rb.top + Math.min(rb.height / 2, 22) + (n - 1) * 7;
+    if (cy < floor || cy > innerHeight - 8) continue;
+    const sx = ra.left + ra.width / 2, sy = ra.bottom;
+    const gx = rb.left - 13, my = $('#okrs').getBoundingClientRect().bottom + 5 + (n - 1) * 3, r = 7;
+    const dir = gx > sx ? 1 : -1, run = Math.abs(gx - sx);
+    // down out of the tile, along the channel under the scoreboard, down the gutter beside the squad, then into the card
+    const path = run < 2 * r ? `M${sx},${sy} V${cy} H${rb.left - 1}`
+      : `M${sx},${sy} V${my - r} Q${sx},${my} ${sx + dir * r},${my} H${gx - dir * r} Q${gx},${my} ${gx},${my + r} V${cy - r} Q${gx},${cy} ${gx + r},${cy} H${rb.left - 1}`;
+    h += `<path d="${path}" fill="none" stroke="var(--link)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)" opacity=".92"/><circle cx="${sx}" cy="${sy}" r="3.5" fill="var(--link)"/>`;
+  }
+  g.innerHTML = h;
+}
+window.addEventListener('scroll', drawArrows, { passive: true });
+window.addEventListener('resize', () => requestAnimationFrame(drawArrows));
 
 // ---- render everything ------------------------------------------------------------------------------------------------
 function render() {
@@ -595,6 +634,7 @@ function render() {
   } else renderPlan();
   drawInspector();
   renderHeadline();
+  requestAnimationFrame(drawArrows);
   if (roadmap) { renderStrip(); renderRealism(); }
   renderToggles();
   for (const inp of document.querySelectorAll('.tpin')) if (document.activeElement !== inp) inp.value = state.throughput[inp.dataset.tp];

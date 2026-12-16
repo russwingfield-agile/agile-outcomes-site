@@ -78,56 +78,6 @@
     27,
     25
    ]
-  },
-  {
-   "id": "platform",
-   "name": "Core platform",
-   "throughput": 38,
-   "trailing": [
-    36,
-    37,
-    40,
-    38,
-    39,
-    38
-   ],
-   "availability": {
-    "19": 0.35,
-    "20": 0.35
-   },
-   "mark": {
-    "from": 19,
-    "to": 21,
-    "text": "Release freeze"
-   }
-  },
-  {
-   "id": "data",
-   "name": "Data and AI enablement",
-   "throughput": 18,
-   "trailing": [
-    8,
-    11,
-    13,
-    15,
-    17,
-    18
-   ],
-   "availability": {
-    "0": 0.56,
-    "1": 0.63,
-    "2": 0.69,
-    "3": 0.75,
-    "4": 0.81,
-    "5": 0.88,
-    "6": 0.94,
-    "7": 1
-   },
-   "mark": {
-    "from": 0,
-    "to": 8,
-    "text": "Squad forming: ramping up"
-   }
   }
  ],
  "items": [
@@ -144,7 +94,7 @@
    "included": true,
    "changes": {
     "2.1": -5,
-    "2.2": 120000
+    "2.2": 12
    }
   },
   {
@@ -154,13 +104,13 @@
    "size": "L",
    "category": "okr",
    "priority": 2,
-   "dependsOn": "c1",
+   "dependsOn": "p2",
    "done": 0,
    "status": "not-started",
    "included": true,
    "changes": {
     "2.1": -4,
-    "2.2": 180000
+    "2.2": 18
    }
   },
   {
@@ -176,7 +126,7 @@
    "included": true,
    "changes": {
     "2.1": -3,
-    "2.2": 260000
+    "2.2": 26
    }
   },
   {
@@ -197,6 +147,19 @@
    }
   },
   {
+   "id": "b5",
+   "squad": "broker",
+   "title": "Retire legacy broker batch jobs",
+   "size": "S",
+   "category": "tech",
+   "priority": 5,
+   "dependsOn": null,
+   "done": 0,
+   "status": "not-started",
+   "included": true,
+   "changes": {}
+  },
+  {
    "id": "q1",
    "squad": "quote",
    "title": "Real-time decision engine v2",
@@ -209,7 +172,7 @@
    "included": true,
    "changes": {
     "1.1": 6,
-    "1.2": 600000
+    "1.2": 6
    }
   },
   {
@@ -225,7 +188,7 @@
    "included": true,
    "changes": {
     "1.1": 4,
-    "1.2": 350000
+    "1.2": 3.5
    }
   },
   {
@@ -240,7 +203,7 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "1.2": 450000
+    "1.2": 4.5
    }
   },
   {
@@ -273,8 +236,21 @@
    "included": true,
    "changes": {
     "1.1": 8,
-    "1.2": 500000
+    "1.2": 5
    }
+  },
+  {
+   "id": "q6",
+   "squad": "quote",
+   "title": "Decision service resilience and performance",
+   "size": "M",
+   "category": "tech",
+   "priority": 6,
+   "dependsOn": null,
+   "done": 0,
+   "status": "not-started",
+   "included": true,
+   "changes": {}
   },
   {
    "id": "m1",
@@ -298,7 +274,7 @@
    "size": "L",
    "category": "okr",
    "priority": 2,
-   "dependsOn": "c2",
+   "dependsOn": "p1",
    "done": 0,
    "status": "not-started",
    "included": true,
@@ -334,7 +310,7 @@
    "included": true,
    "changes": {},
    "regulatory": {
-    "deadlineWeek": 8,
+    "deadlineWeek": 17,
     "exposure": 300000
    }
   },
@@ -355,13 +331,26 @@
    "earlyInput": true
   },
   {
+   "id": "m6",
+   "squad": "midterm",
+   "title": "Policy data clean-up and archiving",
+   "size": "S",
+   "category": "tech",
+   "priority": 6,
+   "dependsOn": null,
+   "done": 0,
+   "status": "not-started",
+   "included": true,
+   "changes": {}
+  },
+  {
    "id": "s1",
    "squad": "collections",
    "title": "Early-support contact for customers in difficulty",
    "size": "L",
    "category": "okr",
    "priority": 1,
-   "dependsOn": "d1",
+   "dependsOn": null,
    "done": 0,
    "status": "not-started",
    "included": true,
@@ -436,6 +425,19 @@
    "earlyInput": true
   },
   {
+   "id": "s6",
+   "squad": "collections",
+   "title": "Contact centre telephony upgrade",
+   "size": "M",
+   "category": "tech",
+   "priority": 6,
+   "dependsOn": null,
+   "done": 0,
+   "status": "not-started",
+   "included": true,
+   "changes": {}
+  },
+  {
    "id": "f1",
    "squad": "specialist",
    "title": "School fees: real-time instalment decision",
@@ -448,7 +450,7 @@
    "included": true,
    "changes": {
     "1.1": 3,
-    "1.2": 320000
+    "1.2": 3.2
    }
   },
   {
@@ -463,7 +465,7 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "1.2": 480000
+    "1.2": 4.8
    }
   },
   {
@@ -495,9 +497,22 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "1.2": 400000,
-    "2.2": 100000
+    "1.2": 4,
+    "2.2": 10
    }
+  },
+  {
+   "id": "f5",
+   "squad": "specialist",
+   "title": "Underwriting rules refactor",
+   "size": "S",
+   "category": "tech",
+   "priority": 5,
+   "dependsOn": null,
+   "done": 0,
+   "status": "not-started",
+   "included": true,
+   "changes": {}
   },
   {
    "id": "p1",
@@ -528,7 +543,7 @@
    "changes": {
     "1.1": 3,
     "2.1": -2,
-    "2.2": 110000
+    "2.2": 11
    }
   },
   {
@@ -561,154 +576,27 @@
    "included": true,
    "changes": {
     "1.1": 5,
-    "1.2": 380000
+    "1.2": 3.8
    }
   },
   {
-   "id": "c1",
-   "squad": "platform",
-   "title": "Identity and access service",
-   "size": "L",
-   "category": "strategic",
-   "priority": 1,
-   "dependsOn": null,
-   "done": 20,
-   "status": "in-play",
-   "included": true,
-   "changes": {}
-  },
-  {
-   "id": "c2",
-   "squad": "platform",
-   "title": "Policy event service",
-   "size": "L",
+   "id": "p5",
+   "squad": "partner",
+   "title": "API gateway upgrade",
+   "size": "M",
    "category": "tech",
-   "priority": 2,
-   "dependsOn": null,
-   "done": 0,
-   "status": "not-started",
-   "included": true,
-   "changes": {}
-  },
-  {
-   "id": "c3",
-   "squad": "platform",
-   "title": "Cloud landing zone and resilience",
-   "size": "XL",
-   "category": "tech",
-   "priority": 3,
-   "dependsOn": null,
-   "done": 0,
-   "status": "not-started",
-   "included": true,
-   "changes": {}
-  },
-  {
-   "id": "c4",
-   "squad": "platform",
-   "title": "Legacy batch decommission",
-   "size": "L",
-   "category": "tech",
-   "priority": 4,
-   "dependsOn": null,
-   "done": 0,
-   "status": "not-started",
-   "included": true,
-   "changes": {}
-  },
-  {
-   "id": "c5",
-   "squad": "platform",
-   "title": "Operational resilience testing",
-   "size": "S",
-   "category": "mandatory",
    "priority": 5,
    "dependsOn": null,
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {},
-   "regulatory": {
-    "deadlineWeek": 26,
-    "exposure": 700000
-   }
-  },
-  {
-   "id": "d1",
-   "squad": "data",
-   "title": "Customer signals data product",
-   "size": "M",
-   "category": "strategic",
-   "priority": 1,
-   "dependsOn": null,
-   "done": 8,
-   "status": "in-play",
-   "included": true,
    "changes": {}
-  },
-  {
-   "id": "d2",
-   "squad": "data",
-   "title": "AI-assisted engineering toolkit",
-   "size": "L",
-   "category": "okr",
-   "priority": 2,
-   "dependsOn": null,
-   "done": 0,
-   "status": "not-started",
-   "included": true,
-   "changes": {}
-  },
-  {
-   "id": "d3",
-   "squad": "data",
-   "title": "Delivery data platform",
-   "size": "L",
-   "category": "tech",
-   "priority": 3,
-   "dependsOn": null,
-   "done": 0,
-   "status": "not-started",
-   "included": true,
-   "changes": {}
-  },
-  {
-   "id": "d4",
-   "squad": "data",
-   "title": "AI triage for contact centre",
-   "size": "L",
-   "category": "okr",
-   "priority": 4,
-   "dependsOn": null,
-   "done": 0,
-   "status": "not-started",
-   "included": true,
-   "changes": {
-    "3.2": 3
-   }
-  },
-  {
-   "id": "d5",
-   "squad": "data",
-   "title": "Model risk and AI governance controls",
-   "size": "M",
-   "category": "mandatory",
-   "priority": 5,
-   "dependsOn": null,
-   "done": 0,
-   "status": "not-started",
-   "included": true,
-   "changes": {},
-   "regulatory": {
-    "deadlineWeek": 43,
-    "exposure": 500000
-   }
   }
  ],
  "objectives": [
   {
    "id": 1,
-   "title": "Make real-time finance decisions the norm at quote and renewal"
+   "title": "Real-time finance decisions at quote and renewal"
   },
   {
    "id": 2,
@@ -734,12 +622,13 @@
   {
    "id": "1.2",
    "objective": 1,
-   "title": "Annualised finance revenue from in-journey decisions",
-   "unit": "gbp",
+   "title": "Quotes that take up finance",
+   "unit": "percent",
    "direction": "up",
-   "baseline": 6200000,
-   "target": 9400000,
-   "neededBy": 11
+   "baseline": 31,
+   "target": 63,
+   "neededBy": 11,
+   "worth": 100000
   },
   {
    "id": "2.1",
@@ -755,12 +644,13 @@
   {
    "id": "2.2",
    "objective": 2,
-   "title": "Annualised revenue from new and retained brokers",
-   "unit": "gbp",
+   "title": "Brokers placing finance business",
+   "unit": "brokers",
    "direction": "up",
-   "baseline": 3100000,
-   "target": 3700000,
-   "neededBy": 8
+   "baseline": 310,
+   "target": 370,
+   "neededBy": 8,
+   "worth": 10000
   },
   {
    "id": "3.1",

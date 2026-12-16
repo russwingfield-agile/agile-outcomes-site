@@ -36,3 +36,6 @@ All data is invented. No Premium Credit logo, colours, branding or external cont
 - Regulatory work carries a deadline week and the fine exposure it removes. It is shown as risk, not added to the value number. The seeded demo (bring "Price comparison connection for renewals" to the front) adds value and misses the payment security deadline.
 
 - Planning is squad-first: eight squad columns hold each squad's work in priority order (drag a card onto another card in the same column to swap). The three objectives and six key results sit frozen above them as the scoreboard; selecting a card lights up the key results it moves and what it adds to each. The earlier outcome-led layout was dropped because planning really happens per squad and maps back to the OKRs.
+
+- Six journey squads (the earlier core platform and data squads were dropped), with a technology health item at the bottom of each squad's list. Every key result is a plain measure (a percentage, days or a number of brokers) and carries a visible conversion rate to pounds a year, for example 1 point = £20k, 1 day = £25k, 1 broker = £10k. The headline and every card's value come from that rate, not from pound amounts typed on the work.
+- Selecting a card draws arrows from the key results it moves to the card; selecting a key result draws arrows to all the work that moves it.

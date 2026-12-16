@@ -24,19 +24,20 @@ export function fmtMoney(v, signed = false) {
 export function fmtValue(kr, v) {
   if (kr.unit === 'gbp') return fmtMoney(v);
   if (kr.unit === 'percent') return trim(v, 1) + '%';
+  if (kr.unit === 'brokers') return trim(v, 0) + ' brokers';
   return trim(v, 1) + ' days';
 }
 export function fmtDelta(kr, v) {
   if (kr.unit === 'gbp') return fmtMoney(v, true);
   const sign = v < 0 ? '−' : '+';
   const n = trim(Math.abs(v), 1);
-  return sign + n + (kr.unit === 'percent' ? ' points' : ' days');
+  return sign + n + (kr.unit === 'percent' ? ' points' : kr.unit === 'brokers' ? ' brokers' : ' days');
 }
 /** For screen readers: "adds 4 points to key result 1.1". */
 export function describeChange(kr, v) {
   const n = trim(Math.abs(v), 1);
   if (kr.unit === 'gbp') return (v < 0 ? 'removes ' : 'adds ') + fmtMoney(Math.abs(v)) + ' annualised ' + (v < 0 ? 'from' : 'to') + ' key result ' + kr.id;
-  const u = kr.unit === 'percent' ? (Math.abs(v) === 1 ? ' point' : ' points') : (Math.abs(v) === 1 ? ' day' : ' days');
+  const u = kr.unit === 'percent' ? (Math.abs(v) === 1 ? ' point' : ' points') : kr.unit === 'brokers' ? (Math.abs(v) === 1 ? ' broker' : ' brokers') : (Math.abs(v) === 1 ? ' day' : ' days');
   return (v < 0 ? 'takes ' + n + u + ' off' : 'adds ' + n + u + ' to') + ' key result ' + kr.id;
 }
 export const fmtMoneyShift = (v) => (v === 0 ? 'unchanged' : (v > 0 ? 'up ' : 'down ') + fmtMoney(Math.abs(v)));
@@ -49,3 +50,7 @@ export function statusText(kr, st) {
 }
 export const STATUS_ICON = { 'on-time': '✓', late: '!', never: '✕' };
 export const STATUS_SHORT = { 'on-time': 'On time', late: 'Late', never: 'Not in 2027' };
+
+// the conversion from a key result's own unit to pounds a year, said in words: "1 point = £20k a year"
+export const unitWord = (kr) => (kr.unit === 'percent' ? 'point' : kr.unit === 'brokers' ? 'broker' : 'day');
+export const conversionText = (kr) => (kr.worth ? `1 ${unitWord(kr)} = ${fmtMoney(kr.worth)} a year` : '');
