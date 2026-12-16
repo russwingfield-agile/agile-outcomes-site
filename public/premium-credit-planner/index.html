@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="color-scheme" content="light dark">
+<title>Planning view, 2027</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f4e8c'/%3E%3Cpath d='M6 22h6v-6h6v-6h8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="planner.css">
+</head>
+<body>
+<a class="skip" href="#board">Skip to the plan</a>
+
+<header class="topbar" id="topbar">
+  <div class="title">
+    <h1>Planning view, 2027</h1>
+    <p class="sub">Prepared for Premium Credit <span class="pill" title="All squads, work items, numbers and outcomes on this page are invented">Illustrative data</span></p>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="toggles" id="toggles"></div>
+</header>
+
+<div id="live" class="sr-only" role="status" aria-live="polite"></div>
+
+<main id="app">
+  <section id="inspector" class="inspector" aria-label="Selected work item"></section>
+  <section id="outcomes" class="outcomes" aria-label="Outcomes"></section>
+  <div class="scroller" id="scroller">
+    <div id="board" class="board" tabindex="-1" aria-label="Timeline, January to December 2027"></div>
+    <div id="invest" class="invest"></div>
+    <div id="strip" class="strip" aria-label="Value, run rate by month"></div>
+  </div>
+  <section id="tableView" class="tableview" hidden></section>
+  <noscript><p>This planning view needs JavaScript.</p></noscript>
+</main>
+
+<footer class="foot">Agile Outcomes</footer>
+
+<aside id="logDrawer" class="drawer" aria-label="Decisions log" hidden></aside>
+<dialog id="keys" aria-label="Keyboard shortcuts"></dialog>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# The planning view is unlisted: never indexed, never linked from the site.
+/premium-credit-planner
+  X-Robots-Tag: noindex, nofollow, noarchive
+/premium-credit-planner/*
+  X-Robots-Tag: noindex, nofollow, noarchive
