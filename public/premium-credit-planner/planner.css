@@ -342,8 +342,6 @@ body.dragging { user-select: none; cursor: grabbing; }
 /* ---- colour: category on cards, squad headers, outcome links ---- */
 :root { --link: #d9480f; }
 @media (prefers-color-scheme: dark) { :root { --link: #ffa45c; } }
-#links { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 30; overflow: visible; }
-@media print { #links { display: none; } }
 .card { border-left-width: 6px; }
 .card.cat-okr { background: var(--okr); border-color: var(--okr-edge); }
 .card.cat-strategic { background: var(--strategic); border-color: var(--strategic-edge); }

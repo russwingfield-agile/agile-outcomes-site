@@ -502,31 +502,6 @@ function renderPlan() {
 }
 const signedShort = (k, v) => (k.unit === 'gbp' ? fmtMoney(v, true) : (v < 0 ? '−' : '+') + Math.abs(v) + (k.unit === 'percent' ? ' pts' : ' days'));
 
-// ---- lines from the selected outcome(s) to the work that delivers them -------------------------------------------------
-function drawLinks() {
-  let svg = $('#links');
-  if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'links'; svg.setAttribute('aria-hidden', 'true'); document.body.appendChild(svg); }
-  const pairs = [];
-  if (ui.selected) { for (const [k, v] of Object.entries(itemById(ui.selected).changes || {})) if (v) pairs.push([k, ui.selected]); }
-  else if (ui.kr) { for (const i of state.items) if ((i.changes || {})[ui.kr] && i.included !== false) pairs.push([ui.kr, i.id]); }
-  const W = document.documentElement.scrollWidth, H = document.documentElement.scrollHeight, ox = window.scrollX, oy = window.scrollY;
-  svg.setAttribute('width', W); svg.setAttribute('height', H);
-  let h = '';
-  for (const [k, id] of pairs) {
-    const a = $(`button.krrow[data-kr="${k}"]`), b = ui.view === 'board' ? $(`.card[data-id="${id}"]`) : $(`.lane [data-id="${id}"]:not(.ghost)`) || $(`.later-card[data-id="${id}"]`);
-    if (!a || !b) continue;
-    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-    if (!rb.width) continue;
-    const board = ui.view === 'board', x1 = (board ? ra.left + ra.width / 2 : ra.right - 4) + ox, y1 = (board ? ra.top + ra.height / 2 : ra.top + ra.height / 2) + oy, x2 = rb.left + rb.width / 2 + ox, y2 = rb.top + oy - 1;
-    const dy = Math.max(40, (y2 - y1) / 2);
-    h += `<path d="M${x1},${y1} C${x1},${y1 + dy} ${x2},${y2 - dy} ${x2},${y2}" fill="none" stroke="var(--link)" stroke-width="2.5" stroke-linecap="round" opacity=".85"/><circle cx="${x1}" cy="${y1}" r="4.5" fill="var(--link)"/><circle cx="${x2}" cy="${y2}" r="4" fill="var(--link)"/>`;
-  }
-  svg.innerHTML = h;
-}
-window.addEventListener('resize', () => requestAnimationFrame(drawLinks));
-window.addEventListener('scroll', drawLinks, { passive: true });
-document.addEventListener('scroll', drawLinks, { passive: true, capture: true });
-
 // ---- render everything ------------------------------------------------------------------------------------------------
 function render() {
   model = computeModel(data, state);
@@ -544,7 +519,6 @@ function render() {
   drawInspector();
   if (roadmap) { renderStrip(); renderRealism(); }
   renderToggles();
-  requestAnimationFrame(drawLinks);
   for (const inp of document.querySelectorAll('.tpin')) if (document.activeElement !== inp) inp.value = state.throughput[inp.dataset.tp];
 }
 
