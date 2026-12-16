@@ -11,7 +11,8 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 
 let data, baselineState, baselineModel, state, model, starts, vm, baselineVm;
 let past = [];
-const ui = { view: 'board', selected: null, kr: null, ghosts: true, printing: false, plotW: 1100, rove: null };
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ui = { landed: null, dragging: null, view: 'board', selected: null, kr: null, ghosts: true, printing: false, plotW: 1100, rove: null };
 const L = { rowH: 70, laneTop: 34, laneH: 31, label: 272, later: 272, sharpPx: 28, fadedPx: 14, stripRow: 30, hdr: 62 };
 const refs = { rows: {} };
 
@@ -476,10 +477,10 @@ function cardHtml(it) {
   const links = Object.entries(it.changes || {}).filter(([, x]) => x);
   const dep = it.dependsOn && itemById(it.dependsOn);
   const was = g.scheduled && r.scheduled && g.finishMonth !== r.finishMonth ? `<span class="was">was ${MONTHS_SHORT[g.finishMonth]}</span>` : '';
-  const cls = ['card', 'cat-' + it.category, 'z-' + z, ui.selected === it.id ? 'selected' : '', ui.kr ? ((it.changes || {})[ui.kr] ? 'rel' : 'dim') : ''].filter(Boolean).join(' ');
+  const cls = ['card', 'cat-' + it.category, 'z-' + z, ui.selected === it.id ? 'selected' : '', ui.landed === it.id ? 'landed' : '', ui.kr ? ((it.changes || {})[ui.kr] ? 'rel' : 'dim') : ''].filter(Boolean).join(' ');
   const money = v.value ? `<span class="val"><b>${fmtMoney(v.value)}</b> a year · <b>${roiText(v.roi)}</b> return</span>` : it.regulatory ? `<span class="val"><b>${fmtMoney(it.regulatory.exposure)}</b> fine exposure removed</span>` : `<span class="val none">enabling work</span>`;
   return `<button type="button" class="${cls}" data-id="${it.id}" tabindex="${ui.rove === it.id ? 0 : -1}" aria-pressed="${ui.selected === it.id}" aria-label="${esc(ariaLabel(it))}">
-    <span class="ctop"><b class="sz">${it.size}</b><span class="ctitle">${esc(it.title)}</span></span>
+    <span class="ctop"><b class="sz">${it.size}</b><span class="ctitle">${esc(it.title)}</span><span class="grip" aria-hidden="true">⠿</span></span>
     ${money}
     ${links.length ? `<span class="cmeta">${links.map(([id, x]) => `<span class="eff">${id} ${esc(signedShort(krById(id), x))}</span>`).join('')}</span>` : ''}
     ${it.regulatory ? regStatus(it) : ''}
@@ -523,10 +524,24 @@ function renderPlan() {
       <div class="cards" data-col="${sq.id}">${orderOf(sq.id).map((i) => cardHtml(i)).join('')}</div></section>`;
   }).join('');
   const keepY = window.scrollY, keepH = box.offsetHeight;
+  const prev = new Map([...box.querySelectorAll('.card')].map((c) => [c.dataset.id, c.getBoundingClientRect()]));
   if (keepH) box.style.minHeight = keepH + 'px';
   box.innerHTML = cols;
   box.style.minHeight = '';
   window.scrollTo(0, keepY);
+  if (!reduceMotion()) {
+    const moved = [];
+    for (const c of box.querySelectorAll('.card')) {
+      const p = prev.get(c.dataset.id); if (!p) continue;
+      const r = c.getBoundingClientRect(), dx = p.left - r.left, dy = p.top - r.top;
+      if (Math.abs(dx) + Math.abs(dy) < 1) continue;
+      c.style.transition = 'none'; c.style.transform = `translate(${dx}px, ${dy}px)`; moved.push(c);
+    }
+    if (moved.length) {
+      box.getBoundingClientRect();
+      requestAnimationFrame(() => { for (const c of moved) { c.style.transition = 'transform .32s cubic-bezier(.2,.8,.2,1)'; c.style.transform = ''; c.addEventListener('transitionend', () => { c.style.transition = ''; }, { once: true }); } });
+    }
+  }
   renderOkrs();
   if (fid) { const n = box.querySelector(`.card[data-id="${fid}"]`); if (n) n.focus({ preventScroll: true }); }
   if (ftp) { const n = box.querySelector(`.tpin[data-tp="${ftp}"]`); if (n) n.focus({ preventScroll: true }); }
@@ -545,7 +560,7 @@ function renderHeadline() {
   const d = t.inYear - b.inYear;
   const dTxt = Math.abs(d) < 500 ? 'Same as the starting plan' : `${d > 0 ? '▲' : '▼'} ${fmtMoney(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than the starting plan`;
   const bad = vm.reg.filter((x) => x.state === 'missed');
-  const last = ui.last ? `<p class="last"><b>You changed:</b> ${esc(ui.last.text)}. ${ui.last.flips.length ? '<b>Key results:</b> ' + esc(ui.last.flips.join('; ')) + '.' : ''} <button type="button" class="tbtn small" data-tog="undo">Undo</button></p>`
+  const last = ui.dragging ? `<p class="last"><b>Moving</b> “${esc(ui.dragging)}”: the numbers show the result if you drop it here.</p>` : ui.last ? `<p class="last"><b>You changed:</b> ${esc(ui.last.text)}. ${ui.last.flips.length ? '<b>Key results:</b> ' + esc(ui.last.flips.join('; ')) + '.' : ''} <button type="button" class="tbtn small" data-tog="undo">Undo</button></p>`
     : '';
   const box = $('#headline');
   const was = box.dataset.val ? Number(box.dataset.val) : null;
@@ -801,7 +816,7 @@ document.addEventListener('click', (e) => {
 const clearDrag = () => { if (!drag) return; for (const c of document.querySelectorAll('.card.drop')) c.classList.remove('drop'); for (const n of drag.host.querySelectorAll(`[data-id="${drag.id}"]`)) { n.style.transform = ''; n.classList.remove('drag'); } document.body.classList.remove('dragging'); };
 document.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
-  const b = e.target.closest('.lane [data-id], .card[data-id]');
+  const b = e.target.closest('.lane [data-id]');
   if (!b || b.classList.contains('ghost')) return;
   drag = { id: b.dataset.id, x0: e.clientX, y0: e.clientY, started: false, card: b.classList.contains('card'), host: b.closest('.lane, #plan') };
 });
@@ -837,6 +852,109 @@ document.addEventListener('pointerup', (e) => {
   actions.moveTo(d.id, idx);
 });
 document.addEventListener('pointercancel', () => { clearDrag(); drag = null; });
+
+// ---- reordering a card: lift it, the others make room, the numbers update live, drop to settle -----------------------
+let cd = null;
+function flipSiblings(col, mutate) {
+  const nodes = [...col.querySelectorAll('.card')];
+  const before = new Map(nodes.map((n) => [n, n.getBoundingClientRect()]));
+  mutate();
+  if (reduceMotion()) return;
+  for (const n of nodes) {
+    if (n.classList.contains('placeholder')) continue;
+    const a = before.get(n), b = n.getBoundingClientRect(), dy = a.top - b.top;
+    if (Math.abs(dy) < 1) continue;
+    n.style.transition = 'none'; n.style.transform = `translateY(${dy}px)`;
+    requestAnimationFrame(() => { n.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; n.style.transform = ''; });
+  }
+}
+function previewItems(items) {
+  const s0 = state, m0 = model, v0 = vm;
+  state = { ...state, items }; model = computeModel(data, state); vm = valueModel(data, state, model);
+  renderHeadline(); renderOkrs();
+  state = s0; model = m0; vm = v0;
+}
+function slotIndex(col, y) {
+  const top = col.getBoundingClientRect().top;
+  const sibs = [...col.querySelectorAll('.card:not(.placeholder)')];
+  return sibs.filter((c) => c.offsetTop + c.offsetHeight / 2 < y - top).length;
+}
+function placePlaceholder() {
+  const col = cd.col, idx = slotIndex(col, cd.y);
+  const sibs = [...col.querySelectorAll('.card:not(.placeholder)')];
+  const cur = [...col.querySelectorAll('.card')].indexOf(cd.el);
+  if (idx === cur) return;
+  flipSiblings(col, () => col.insertBefore(cd.el, sibs[idx] || null));
+  cd.idx = idx;
+  previewItems(moveTo(state.items, cd.id, idx));
+}
+function dragFrame() {
+  if (!cd || !cd.started) return;
+  const top = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--pin3')) + 120 || 300;
+  const edge = 70;
+  if (cd.y > innerHeight - edge) window.scrollBy(0, Math.min(22, (cd.y - (innerHeight - edge)) / 2 + 4));
+  else if (cd.y < top + edge) window.scrollBy(0, -Math.min(22, (top + edge - cd.y) / 2 + 4));
+  cd.clone.style.top = cd.y - cd.offY + 'px';
+  placePlaceholder();
+  cd.raf = requestAnimationFrame(dragFrame);
+}
+function endDrag() {
+  if (!cd) return;
+  cancelAnimationFrame(cd.raf);
+  if (cd.clone) cd.clone.remove();
+  cd.el.classList.remove('placeholder');
+  document.body.classList.remove('dragging');
+  document.querySelectorAll('.dragcol').forEach((n) => n.classList.remove('dragcol'));
+  ui.dragging = null;
+}
+document.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || ui.view !== 'board') return;
+  const c = e.target.closest('.card[data-id]');
+  if (!c || e.pointerType === 'touch' && !e.target.closest('.grip')) return;
+  cd = { id: c.dataset.id, el: c, col: c.closest('.cards'), x0: e.clientX, y0: e.clientY, y: e.clientY, started: false, idx: null };
+});
+document.addEventListener('pointermove', (e) => {
+  if (!cd) return;
+  cd.y = e.clientY;
+  if (!cd.started) {
+    if (Math.hypot(e.clientX - cd.x0, e.clientY - cd.y0) < 6) return;
+    cd.started = true; hideTip();
+    const r = cd.el.getBoundingClientRect();
+    cd.offX = cd.x0 - r.left; cd.offY = cd.y0 - r.top; cd.home = [...cd.col.querySelectorAll('.card')].indexOf(cd.el); cd.idx = cd.home;
+    const clone = cd.el.cloneNode(true);
+    clone.removeAttribute('tabindex'); clone.setAttribute('aria-hidden', 'true'); clone.classList.add('floating');
+    Object.assign(clone.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    document.body.appendChild(clone); cd.clone = clone;
+    cd.el.classList.add('placeholder');
+    cd.col.closest('.col').classList.add('dragcol');
+    document.body.classList.add('dragging');
+    ui.dragging = itemById(cd.id).title;
+    previewItems(state.items);
+    cd.raf = requestAnimationFrame(dragFrame);
+  }
+  cd.clone.style.left = e.clientX - cd.offX + 'px';
+  cd.clone.style.top = e.clientY - cd.offY + 'px';
+});
+document.addEventListener('pointerup', (e) => {
+  if (!cd) return;
+  const d = cd;
+  if (!d.started) { cd = null; return; }
+  justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+  cancelAnimationFrame(d.raf);
+  const slot = d.el.getBoundingClientRect();
+  const finish = () => {
+    endDrag(); cd = null;
+    if (d.idx === d.home) { render(); return; }
+    ui.landed = d.id; setTimeout(() => { ui.landed = null; document.querySelectorAll('.card.landed').forEach((n) => n.classList.remove('landed')); }, 1100);
+    actions.moveTo(d.id, d.idx);
+  };
+  if (reduceMotion()) return finish();
+  d.clone.classList.add('settling');
+  d.clone.style.left = slot.left + 'px'; d.clone.style.top = slot.top + 'px';
+  setTimeout(finish, 190);
+});
+document.addEventListener('pointercancel', () => { if (cd && cd.started) { endDrag(); cd = null; render(); } else cd = null; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cd && cd.started) { endDrag(); cd = null; render(); } }, true);
 
 const tip = $('#tip');
 function showTip(e) {

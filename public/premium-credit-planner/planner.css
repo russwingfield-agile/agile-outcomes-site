@@ -492,3 +492,21 @@ body[data-layout="board"] .headline { padding: 8px 20px 6px; }
 @media (max-width: 1500px) { .plan { grid-template-columns: repeat(4, minmax(0, 1fr)); } .okrs { grid-template-columns: 1fr; } }
 @media (max-height: 800px) { body[data-layout="board"] .okrs, body[data-layout="board"] .colhead { position: static; } }
 @media print { .okrs, .colhead { position: static !important; } }
+
+/* ---- slick reordering ---- */
+.cards { position: relative; }
+.grip { margin-left: auto; color: var(--muted); font-size: 1rem; line-height: 1; opacity: 0; transition: opacity .15s; touch-action: none; cursor: grab; padding: 0 2px; }
+.card:hover .grip, .card:focus-visible .grip, .card.selected .grip { opacity: .8; }
+.card { transition: box-shadow .15s, border-color .15s, opacity .2s; user-select: none; -webkit-user-select: none; }
+.card:hover { box-shadow: 0 3px 10px rgba(0,0,0,.14); }
+.card.placeholder { background: transparent !important; border: 2px dashed var(--link) !important; box-shadow: none; }
+.card.placeholder > * { visibility: hidden; }
+.card.floating { position: fixed; z-index: 100; margin: 0; pointer-events: none; cursor: grabbing; transform: scale(1.04) rotate(1.4deg); box-shadow: 0 22px 44px rgba(0,0,0,.30), 0 6px 14px rgba(0,0,0,.2); opacity: .97; }
+.card.floating.settling { transition: left .18s cubic-bezier(.2,.8,.2,1), top .18s cubic-bezier(.2,.8,.2,1), transform .18s, box-shadow .18s; transform: none; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+body.dragging { cursor: grabbing; }
+body.dragging .col:not(.dragcol) .card { opacity: .5; }
+body.dragging .col.dragcol { outline: 2px solid color-mix(in srgb, var(--link) 50%, transparent); outline-offset: 2px; border-radius: 10px; }
+.card.landed { animation: landed 1s ease-out; }
+@keyframes landed { 0% { box-shadow: 0 0 0 0 var(--link); } 25% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--link) 45%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.hl-num { transition: color .2s; }
+@media (prefers-reduced-motion: reduce) { .card, .card.landed, .card.floating.settling { transition: none; animation: none; } }
