@@ -58,21 +58,18 @@ const objectives = [
   { id: 1, title: 'Make real-time finance decisions the norm at quote and renewal' },
   { id: 2, title: 'Welcome and retain brokers quickly and simply' },
   { id: 3, title: 'Serve customers fairly and simply through the policy year' },
-  { id: 4, title: 'Deliver faster and safer with AI-enabled engineering and a healthier platform' },
 ];
-// neededBy is a month index, 0 = January
+// neededBy is a month index, 0 = January. Two key results each: one measure, and for two objectives one money figure.
 const keyResults = [
   { id: '1.1', objective: 1, title: 'Quotes decided in real time', unit: 'percent', direction: 'up', baseline: 62, target: 90, neededBy: 8 },
-  { id: '1.2', objective: 1, title: 'Renewals with a finance offer in the renewal journey', unit: 'percent', direction: 'up', baseline: 35, target: 75, neededBy: 8 },
-  { id: '1.3', objective: 1, title: 'Annualised finance revenue from in-journey decisions', unit: 'gbp', direction: 'up', baseline: 6200000, target: 9400000, neededBy: 11 },
+  { id: '1.2', objective: 1, title: 'Annualised finance revenue from in-journey decisions', unit: 'gbp', direction: 'up', baseline: 6200000, target: 9400000, neededBy: 11 },
   { id: '2.1', objective: 2, title: 'Days to onboard a broker', unit: 'days', direction: 'down', baseline: 21, target: 7, neededBy: 5 },
   { id: '2.2', objective: 2, title: 'Annualised revenue from new and retained brokers', unit: 'gbp', direction: 'up', baseline: 3100000, target: 3700000, neededBy: 8 },
   { id: '3.1', objective: 3, title: 'Mid-term changes completed online', unit: 'percent', direction: 'up', baseline: 48, target: 78, neededBy: 6 },
   { id: '3.2', objective: 3, title: 'Customers in difficulty contacted within three days', unit: 'percent', direction: 'up', baseline: 52, target: 85, neededBy: 6 },
-  { id: '3.3', objective: 3, title: 'Annualised cost saving from fewer service contacts', unit: 'gbp', direction: 'up', baseline: 0, target: 1000000, neededBy: 11 },
-  { id: '4.1', objective: 4, title: 'Days from code complete to live', unit: 'days', direction: 'down', baseline: 18, target: 6, neededBy: 7 },
-  { id: '4.2', objective: 4, title: 'Annualised engineering saving from AI and automation', unit: 'gbp', direction: 'up', baseline: 0, target: 700000, neededBy: 11 },
 ];
+// earlier drafts had more key results; anything not listed here carries no predicted change (the honest trade-off)
+const KEEP = { '1.1': '1.1', '1.3': '1.2', '2.1': '2.1', '2.2': '2.2', '3.1': '3.1', '3.2': '3.2' };
 
 // ---- work items -----------------------------------------------------------------------------------------------
 // [id, squad, title, size, category, priority, dependsOn, done (threads already complete, 0 = not started), changes, extra]
@@ -126,7 +123,8 @@ const rows = [
 ];
 const items = rows.map(([id, squad, title, size, category, priority, dependsOn, done, changes, extra]) => ({
   id, squad, title, size, category, priority, dependsOn, done,
-  status: done > 0 ? 'in-play' : 'not-started', included: true, changes, ...(extra || {}),
+  status: done > 0 ? 'in-play' : 'not-started', included: true,
+  changes: Object.fromEntries(Object.entries(changes).filter(([k]) => KEEP[k]).map(([k, v]) => [KEEP[k], v])), ...(extra || {}),
 }));
 
 const ownerRoles = ['Head of Agile Delivery', 'Product Director', 'Strategy and Portfolio lead', 'Squad product manager'];

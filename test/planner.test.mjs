@@ -147,7 +147,8 @@ const run = (items, { squads = [squad('a')], throughput = { a: 4.33 * 10 }, cale
   assert.equal(cal[25].month, 5); assert.equal(cal[26].month, 6, 'the first 26 weeks are January to June');
   assert.ok(cal[12].availability < cal[14].availability && cal[14].availability === 1, 'dips at Easter, recovers in April');
   assert.equal(data.squads.length, 8);
-  assert.equal(data.objectives.length, 4);
+  assert.equal(data.objectives.length, 3);
+  assert.equal(data.keyResults.length, 6);
   assert.deepEqual([...new Set(data.items.map((i) => i.category))].sort(), ['mandatory', 'okr', 'strategic', 'tech']);
   for (const s of data.squads) assert.ok(s.throughput >= 18 && s.throughput <= 38, s.id);
   const avg = data.squads.reduce((t, s) => t + s.throughput, 0) / data.squads.length;
@@ -250,8 +251,7 @@ const kr = (extra = {}) => ({ id: 'k', objective: 1, unit: 'percent', direction:
   const st = (m, id) => m.status[id].state;
   assert.equal(st(base, '2.1'), 'on-time');
   assert.equal(st(base, '3.2'), 'late');
-  assert.equal(st(base, '4.2'), 'never');
-  assert.equal(base.objectives[1], 'on-time'); assert.equal(base.objectives[3], 'late'); assert.equal(base.objectives[4], 'never');
+  assert.equal(base.objectives[1], 'on-time'); assert.equal(base.objectives[2], 'on-time'); assert.equal(base.objectives[3], 'late');
   assert.ok(base.valueJune > 0 && base.valueDec > base.valueJune);
   for (const id of Object.keys(base.series)) for (let m = 1; m < 12; m++) {
     const k = data.keyResults.find((x) => x.id === id);
@@ -268,7 +268,7 @@ const kr = (extra = {}) => ({ id: 'k', objective: 1, unit: 'percent', direction:
   // excluding the last piece of the puzzle: a key result no longer reaches target
   const ex = toggleIncluded(data.items, 'f4');
   const m3 = computeModel(data, { items: ex, throughput });
-  assert.equal(st(m3, '1.3'), 'never');
+  assert.equal(st(m3, '1.2'), 'never');
   // pure: the inputs are not mutated
   assert.equal(data.items.find((i) => i.id === 'b4').priority, 4);
   console.log('seeded trade-offs ok');

@@ -286,3 +286,15 @@ dialog kbd { font: 700 .85rem var(--font); padding: 1px 7px; border: 1.5px solid
   .tpin { border: 0; background: none; appearance: none; -moz-appearance: textfield; }
   .tpin::-webkit-inner-spin-button { display: none; }
 }
+
+/* ---- outcomes block (single area, above the timeline) ---- */
+.strip { margin-bottom: 14px; }
+.sgrid { margin-top: 10px; }
+.olabel, .oline, .oright { height: 26px; background: var(--panel2); border-bottom: 1px solid var(--line); display: flex; align-items: center; font-size: .9rem; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.olabel { grid-column: 1 / 3; padding-left: 6px; gap: 8px; }
+.oline { display: none; }
+.olabel .ob { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.oright { padding-left: 14px; }
+button.slabel { all: unset; box-sizing: border-box; display: block; cursor: pointer; height: calc(var(--srow) + 6px); padding: 2px 10px 0 6px; font-size: .84rem; line-height: 1.2; overflow: hidden; border-bottom: 1px solid var(--line); }
+button.slabel:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+button.slabel:hover { background: var(--panel2); }

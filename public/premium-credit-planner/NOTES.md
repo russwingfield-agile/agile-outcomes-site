@@ -18,7 +18,7 @@ All data is invented. No Premium Credit logo, colours, branding or external cont
 - Time scale is not uniform: January to June gets twice the width per week of July to December, which is what makes the second half a sketch.
 - Throughput for the forming squad (18) deliberately sits above its recent delivery (about 14), so the "plan above recent delivery" marker is visible at baseline.
 - Key results are money (annualised pounds) or measures (percentages, days). Only four key results carry a money figure.
-- The optional fifth objective (Grow specialist finance) is left out for space; specialist finance items count towards objective 1 and 2 key results.
+- Three objectives with two key results each (four are money figures only where one exists: 1.2 and 2.2). Platform, tech health and mandatory items carry no predicted change on purpose.
 
 ## Later steps
 - Investment view counts only threads in work that finishes in 2027 (unfinished work sits in the Later lane). The total row has its own scale.

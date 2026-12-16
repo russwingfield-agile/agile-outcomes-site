@@ -205,7 +205,7 @@
    "included": true,
    "changes": {
     "1.1": 6,
-    "1.3": 600000
+    "1.2": 600000
    }
   },
   {
@@ -221,8 +221,7 @@
    "included": true,
    "changes": {
     "1.1": 4,
-    "1.2": 10,
-    "1.3": 350000
+    "1.2": 350000
    }
   },
   {
@@ -237,8 +236,7 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "1.2": 12,
-    "1.3": 450000
+    "1.2": 450000
    }
   },
   {
@@ -267,8 +265,7 @@
    "included": true,
    "changes": {
     "1.1": 8,
-    "1.2": 8,
-    "1.3": 500000
+    "1.2": 500000
    }
   },
   {
@@ -283,8 +280,7 @@
    "status": "in-play",
    "included": true,
    "changes": {
-    "3.1": 6,
-    "3.3": 90000
+    "3.1": 6
    }
   },
   {
@@ -299,8 +295,7 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "3.1": 12,
-    "3.3": 200000
+    "3.1": 12
    }
   },
   {
@@ -315,7 +310,6 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "1.2": 5,
     "3.1": 3
    }
   },
@@ -344,8 +338,7 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "3.1": 9,
-    "3.3": 260000
+    "3.1": 9
    },
    "earlyInput": true
   },
@@ -361,8 +354,7 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "3.2": 18,
-    "3.3": 100000
+    "3.2": 18
    },
    "earlyInput": true
   },
@@ -392,8 +384,7 @@
    "status": "in-play",
    "included": true,
    "changes": {
-    "3.2": 5,
-    "3.3": 190000
+    "3.2": 5
    }
   },
   {
@@ -408,8 +399,7 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "3.2": 10,
-    "3.3": 150000
+    "3.2": 10
    },
    "earlyInput": true
   },
@@ -425,8 +415,7 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "3.2": 6,
-    "3.3": 120000
+    "3.2": 6
    },
    "earlyInput": true
   },
@@ -443,7 +432,7 @@
    "included": true,
    "changes": {
     "1.1": 3,
-    "1.3": 320000
+    "1.2": 320000
    }
   },
   {
@@ -458,7 +447,7 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "1.3": 480000
+    "1.2": 480000
    }
   },
   {
@@ -486,7 +475,7 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "1.3": 400000,
+    "1.2": 400000,
     "2.2": 100000
    }
   },
@@ -548,8 +537,7 @@
    "included": true,
    "changes": {
     "1.1": 5,
-    "1.2": 10,
-    "1.3": 380000
+    "1.2": 380000
    }
   },
   {
@@ -563,9 +551,7 @@
    "done": 20,
    "status": "in-play",
    "included": true,
-   "changes": {
-    "4.1": -1
-   }
+   "changes": {}
   },
   {
    "id": "c2",
@@ -578,9 +564,7 @@
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {
-    "4.1": -1
-   }
+   "changes": {}
   },
   {
    "id": "c3",
@@ -593,9 +577,7 @@
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {
-    "4.1": -3
-   }
+   "changes": {}
   },
   {
    "id": "c4",
@@ -608,10 +590,7 @@
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {
-    "4.1": -1,
-    "4.2": 160000
-   }
+   "changes": {}
   },
   {
    "id": "c5",
@@ -637,9 +616,7 @@
    "done": 8,
    "status": "in-play",
    "included": true,
-   "changes": {
-    "4.2": 40000
-   }
+   "changes": {}
   },
   {
    "id": "d2",
@@ -652,10 +629,7 @@
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {
-    "4.1": -5,
-    "4.2": 300000
-   }
+   "changes": {}
   },
   {
    "id": "d3",
@@ -668,9 +642,7 @@
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {
-    "4.1": -2
-   }
+   "changes": {}
   },
   {
    "id": "d4",
@@ -684,9 +656,7 @@
    "status": "not-started",
    "included": true,
    "changes": {
-    "3.2": 3,
-    "3.3": 140000,
-    "4.2": 100000
+    "3.2": 3
    }
   },
   {
@@ -715,10 +685,6 @@
   {
    "id": 3,
    "title": "Serve customers fairly and simply through the policy year"
-  },
-  {
-   "id": 4,
-   "title": "Deliver faster and safer with AI-enabled engineering and a healthier platform"
   }
  ],
  "keyResults": [
@@ -734,16 +700,6 @@
   },
   {
    "id": "1.2",
-   "objective": 1,
-   "title": "Renewals with a finance offer in the renewal journey",
-   "unit": "percent",
-   "direction": "up",
-   "baseline": 35,
-   "target": 75,
-   "neededBy": 8
-  },
-  {
-   "id": "1.3",
    "objective": 1,
    "title": "Annualised finance revenue from in-journey decisions",
    "unit": "gbp",
@@ -791,36 +747,6 @@
    "baseline": 52,
    "target": 85,
    "neededBy": 6
-  },
-  {
-   "id": "3.3",
-   "objective": 3,
-   "title": "Annualised cost saving from fewer service contacts",
-   "unit": "gbp",
-   "direction": "up",
-   "baseline": 0,
-   "target": 1000000,
-   "neededBy": 11
-  },
-  {
-   "id": "4.1",
-   "objective": 4,
-   "title": "Days from code complete to live",
-   "unit": "days",
-   "direction": "down",
-   "baseline": 18,
-   "target": 6,
-   "neededBy": 7
-  },
-  {
-   "id": "4.2",
-   "objective": 4,
-   "title": "Annualised engineering saving from AI and automation",
-   "unit": "gbp",
-   "direction": "up",
-   "baseline": 0,
-   "target": 700000,
-   "neededBy": 11
   }
  ],
  "calendar": [

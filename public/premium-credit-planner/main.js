@@ -292,7 +292,7 @@ function drawInspector() {
   if (!it) {
     box.innerHTML = ui.kr
       ? `<span class="hint">Showing the work that moves key result ${ui.kr}. Select a bar to see its detail and change it.</span>`
-      : '<span class="hint">Select a bar (or press an arrow key) to see what it is, what it waits for and when it lands. Then change its size, its priority, whether it is in the plan, or what it is predicted to change.</span>';
+      : '<span class="hint"><b>Try changing the plan:</b> select a bar, then drag it, press Alt+↑/↓ to reprioritise, [ or ] to resize, X to leave it out. Or edit a squad\'s threads a month, or an item\'s predicted change. Everything above re-draws.</span>';
     return;
   }
   const r = model.sched.items[it.id];
@@ -347,24 +347,6 @@ function renderToggles() {
   if (f) { const n = box.querySelector(`[data-tog="${f}"]`); if (n && !n.disabled) n.focus(); }
 }
 
-// ---- outcomes: objectives and key results, linked to the work -------------------------------------------------------
-function renderOutcomes() {
-  const selKrs = ui.selected ? Object.keys(itemById(ui.selected).changes || {}) : [];
-  $('#outcomes').innerHTML = data.objectives.map((o) => {
-    const st = model.objectives[o.id];
-    const krs = data.keyResults.filter((k) => k.objective === o.id);
-    return `<article class="obj st-${st}">
-      <h2 class="oh"><span class="ob">Objective ${o.id}</span> ${esc(o.title)}</h2>
-      <p class="ostat"><span class="ic" aria-hidden="true">${STATUS_ICON[st]}</span> ${STATUS_SHORT[st]}<span class="sr-only">, the worst of its key results</span></p>
-      <ul class="krs">${krs.map((k) => {
-        const s = model.status[k.id];
-        const short = s.state === 'never' ? 'Not in 2027' : (s.state === 'late' ? MONTHS_SHORT[s.monthMet] + ', needed ' + MONTHS_SHORT[k.neededBy] : MONTHS_SHORT[s.monthMet] + (k.neededBy != null ? ', needed ' + MONTHS_SHORT[k.neededBy] : ''));
-        return `<li><button type="button" class="kr st-${s.state}${ui.kr === k.id ? ' on' : ''}${selKrs.includes(k.id) ? ' linked' : ''}" data-kr="${k.id}" aria-pressed="${ui.kr === k.id}" aria-label="Key result ${k.id}, ${esc(k.title)}, from ${fmtValue(k, k.baseline)} to ${fmtValue(k, k.target)}. ${statusText(k, s)}">
-          <span class="ic" aria-hidden="true">${STATUS_ICON[s.state]}</span><span class="kt" title="${esc(k.title)}: ${fmtValue(k, k.baseline)} to ${fmtValue(k, k.target)}"><b>${k.id}</b> ${esc(k.title)}</span><span class="ks">${short}</span></button></li>`;
-      }).join('')}</ul></article>`;
-  }).join('');
-}
-
 // ---- value strip: run rate by month ----------------------------------------------------------------------------------
 // one stepped line over months a..b-1; the step to a month happens at that month's left edge
 function stepPath(series, y, a, b, joinPrev) {
@@ -389,26 +371,29 @@ function stripRow(label, sub, svg, right, cls = '') {
 function renderStrip() {
   const H = L.stripRow;
   const selKrs = ui.selected ? Object.keys(itemById(ui.selected).changes || {}) : [];
-  let h = `<div class="slabel head">Value: run rate by month</div><div class="splot head"><div class="sm">${Array.from({ length: 12 }, (_, m) => `<span class="${m >= 6 ? 'faded' : ''}" style="left:${xOf(starts[m])}px;width:${xOf(starts[m + 1]) - xOf(starts[m])}px">${MONTHS_SHORT[m]}</span>`).join('')}</div></div><div class="sright head">Status · end of June · December</div>`;
-  for (const k of data.keyResults) {
-    const cur = model.series[k.id], base = baselineModel.series[k.id], s = model.status[k.id];
-    const all = [k.baseline, k.target, ...cur, ...base];
-    const lo = Math.min(...all), span = (Math.max(...all) - lo) || 1;
-    // improvement always runs upward, even where lower is better
-    const y = (v) => { const t = (v - lo) / span; return 4 + (H - 10) * (k.direction === 'down' ? t : 1 - t); };
-    let svg = `<svg width="${ui.plotW}" height="${H}" role="img" aria-label="Key result ${k.id}, ${esc(k.title)}: run rate from ${fmtValue(k, k.baseline)}, ${fmtValue(k, cur[5])} at the end of June, ${fmtValue(k, cur[11])} at the end of December, target ${fmtValue(k, k.target)}">`;
-    svg += `<line x1="0" x2="${ui.plotW}" y1="${y(k.target)}" y2="${y(k.target)}" stroke="var(--edge)" stroke-width="1" stroke-dasharray="2 4" opacity=".75"/>`;
-    if (k.neededBy != null) { const nx = xOf(starts[k.neededBy + 1]); svg += `<path d="M${nx},${H - 1} l-4,-7 h8 z" fill="var(--ink)"><title>Needed by the end of ${MONTHS[k.neededBy]}</title></path>`; }
-    if (ui.ghosts && !sameSeries(cur, base)) svg += lines(base, y, '', 0, true);
-    svg += lines(cur, y, 'var(--accent)', 2.4, false) + '</svg>';
-    const money = k.unit === 'gbp';
-    const j = money ? cur[5] - k.baseline : cur[5], d = money ? cur[11] - k.baseline : cur[11];
-    const f = (v) => (money ? fmtMoney(v, true) : fmtValue(k, v));
-    const right = `<span class="sst st-${s.state}"><span class="ic" aria-hidden="true">${STATUS_ICON[s.state]}</span>${STATUS_SHORT[s.state]}</span><span class="vv"><b>${f(j)}</b> · <b>${f(d)}</b></span>`;
-    const cls = `krrow${ui.kr === k.id ? ' on' : ''}${selKrs.includes(k.id) ? ' linked' : ''}`;
-    h += stripRow(`<b>${k.id}</b> ${esc(k.title)}`, `${fmtValue(k, k.baseline)} → ${fmtValue(k, k.target)}${k.neededBy != null ? ', needed ' + MONTHS_SHORT[k.neededBy] : ''}${k.direction === 'down' ? ' (lower is better)' : ''}`, svg, right, cls);
+  let h = `<div class="slabel head">Outcomes: progress by month</div><div class="splot head"><div class="sm">${Array.from({ length: 12 }, (_, m) => `<span class="${m >= 6 ? 'faded' : ''}" style="left:${xOf(starts[m])}px;width:${xOf(starts[m + 1]) - xOf(starts[m])}px">${MONTHS_SHORT[m]}</span>`).join('')}</div></div><div class="sright head">Status · end of June · December</div>`;
+  for (const o of data.objectives) {
+    const st = model.objectives[o.id];
+    h += `<div class="olabel st-${st}"><span class="ob">Objective ${o.id}</span> ${esc(o.title)}</div><div class="oline st-${st}"></div><div class="oright st-${st}"><span class="sst"><span class="ic" aria-hidden="true">${STATUS_ICON[st]}</span>${STATUS_SHORT[st]}</span></div>`;
+    for (const k of data.keyResults.filter((x) => x.objective === o.id)) {
+      const cur = model.series[k.id], base = baselineModel.series[k.id], s = model.status[k.id];
+      const all = [k.baseline, k.target, ...cur, ...base];
+      const lo = Math.min(...all), span = (Math.max(...all) - lo) || 1;
+      // improvement always runs upward, even where lower is better
+      const y = (v) => { const t = (v - lo) / span; return 4 + (H - 10) * (k.direction === 'down' ? t : 1 - t); };
+      let svg = `<svg width="${ui.plotW}" height="${H}" role="img" aria-label="Key result ${k.id}, ${esc(k.title)}: run rate from ${fmtValue(k, k.baseline)}, ${fmtValue(k, cur[5])} at the end of June, ${fmtValue(k, cur[11])} at the end of December, target ${fmtValue(k, k.target)}">`;
+      svg += `<line x1="0" x2="${ui.plotW}" y1="${y(k.target)}" y2="${y(k.target)}" stroke="var(--edge)" stroke-width="1" stroke-dasharray="2 4" opacity=".75"/>`;
+      if (k.neededBy != null) { const nx = xOf(starts[k.neededBy + 1]); svg += `<path d="M${nx},${H - 1} l-4,-7 h8 z" fill="var(--ink)"><title>Needed by the end of ${MONTHS[k.neededBy]}</title></path>`; }
+      if (ui.ghosts && !sameSeries(cur, base)) svg += lines(base, y, '', 0, true);
+      svg += lines(cur, y, 'var(--accent)', 2.4, false) + '</svg>';
+      const money = k.unit === 'gbp';
+      const f = (v) => (money ? fmtMoney(v - k.baseline, true) : fmtValue(k, v));
+      const right = `<span class="sst st-${s.state}"><span class="ic" aria-hidden="true">${STATUS_ICON[s.state]}</span>${STATUS_SHORT[s.state]}</span><span class="vv"><b>${f(cur[5])}</b> · <b>${f(cur[11])}</b></span>`;
+      const on = `${ui.kr === k.id ? ' on' : ''}${selKrs.includes(k.id) ? ' linked' : ''}`;
+      const sub = `${fmtValue(k, k.baseline)} → ${fmtValue(k, k.target)}${k.neededBy != null ? ', needed ' + MONTHS_SHORT[k.neededBy] : ''}${k.direction === 'down' ? ' (lower is better)' : ''}`;
+      h += `<button type="button" class="slabel krrow${on}" data-kr="${k.id}" aria-pressed="${ui.kr === k.id}" aria-label="Key result ${k.id}, ${esc(k.title)}, from ${fmtValue(k, k.baseline)} to ${fmtValue(k, k.target)}. ${esc(statusText(k, s))}. Select to highlight its work."><b>${k.id}</b> ${esc(k.title)}<span class="ssub">${sub}</span></button><div class="splot krrow${on}">${svg}</div><div class="sright krrow${on}">${right}</div>`;
+    }
   }
-  // total across money key results
   const money = data.keyResults.filter((k) => k.unit === 'gbp');
   const tot = (m, mod) => money.reduce((t, k) => t + mod.series[k.id][m] - k.baseline, 0);
   const curT = Array.from({ length: 12 }, (_, m) => tot(m, model)), baseT = Array.from({ length: 12 }, (_, m) => tot(m, baselineModel));
@@ -419,13 +404,13 @@ function renderStrip() {
   svg += lines(curT, yT, 'var(--accent)', 2.8, false) + '</svg>';
   const dJ = model.valueJune - baselineModel.valueJune, dD = model.valueDec - baselineModel.valueDec;
   const was = (d, b) => (Math.abs(d) > 1 ? `<span class="was">was ${fmtMoney(b)} (${fmtMoney(d, true)})</span>` : '');
-  h += stripRow('Annualised value in place', 'Money key results: run rate, not cash', svg,
+  h += stripRow('Annualised value in place', 'Money key results together: run rate, not cash', svg,
     `<span class="tot">June <b>${fmtMoney(model.valueJune)}</b>${was(dJ, baselineModel.valueJune)}</span><span class="tot">December <b>${fmtMoney(model.valueDec)}</b>${was(dD, baselineModel.valueDec)}</span>`, 'total');
   const strip = $('#strip');
   strip.className = 'strip grid sgrid';
   strip.style.setProperty('--srow', H + 'px');
   strip.innerHTML = h;
-  zoneDecor(strip, 0, 34 + data.keyResults.length * (H + 6) + 62);
+  zoneDecor(strip, 0, 30 + data.objectives.length * 27 + data.keyResults.length * (H + 6) + 52);
 }
 
 // ---- plan realism: is the plan above what the squad has really delivered? -------------------------------------------
@@ -493,7 +478,7 @@ function renderInvest() {
 // ---- table view: the timeline and the value strip as plain tables ----------------------------------------------------
 function renderTable() {
   const tv = $('#tableView');
-  $('#scroller').hidden = ui.table; $('#outcomes').hidden = ui.table; $('#inspector').hidden = ui.table;
+  $('#scroller').hidden = ui.table; $('#inspector').hidden = ui.table;
   tv.hidden = !ui.table;
   if (!ui.table) return;
   const cal = data.calendar;
@@ -526,7 +511,6 @@ function render() {
   ui.rove = ui.selected && model.sched.items[ui.selected].scheduled ? ui.selected : first && first.id;
   for (const sq of data.squads) sync(refs.rows[sq.id].lane, barSpecs(sq));
   drawInspector();
-  renderOutcomes();
   renderRealism();
   renderInvest();
   renderTable();
