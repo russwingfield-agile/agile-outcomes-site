@@ -85,7 +85,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .row { display: contents; }
 .rowlabel { padding: 6px 10px 4px 0; height: var(--row-h); border-bottom: 1px solid var(--line); position: relative; }
-.rowlabel .name { font-weight: 700; font-size: .93rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 244px; }
+.rowlabel .name { font-weight: 700; font-size: .93rem; line-height: 1.25; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 258px; }
 .rowlabel .tp { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: .85rem; color: var(--muted); }
 .rowlabel .tp b { color: var(--ink); }
 .rowlabel svg.spark { display: block; }
@@ -225,3 +225,39 @@ dialog h2 { margin: 0 0 8px; }
 dialog table { border-collapse: collapse; margin-bottom: 12px; }
 dialog th, dialog td { padding: 5px 10px 5px 0; text-align: left; vertical-align: top; font-size: .92rem; border-bottom: 1px solid var(--line); }
 dialog kbd { font: 700 .85rem var(--font); padding: 1px 7px; border: 1.5px solid var(--edge); border-radius: 5px; background: var(--panel2); white-space: nowrap; }
+
+/* ---- step 4: investment view and plan realism ---- */
+.rowlabel .tp { margin-top: 2px; }
+.rowlabel .avg { font-size: .76rem; color: var(--muted); white-space: nowrap; }
+.rmark { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; padding: 0 9px 0 3px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: .76rem; font-weight: 700; line-height: 1.5; --st: var(--warn); }
+.rmark[hidden] { display: none; }
+.invest { margin-top: 16px; }
+.invest[hidden] { display: none; }
+.invest.sgrid { margin-top: 16px; }
+.ivrow { height: 40px; }
+.ivrow.total { height: 62px; }
+.ibars { padding-top: 4px; display: grid; grid-template-columns: 58px 1fr; row-gap: 3px; align-items: center; }
+.ilab { font-size: .7rem; color: var(--muted); }
+.istack { display: flex; height: 14px; border-radius: 3px; overflow: hidden; border: 1.5px solid var(--edge); background: transparent; }
+.total .istack { height: 17px; }
+.iseg { display: inline-flex; align-items: center; justify-content: center; height: 100%; overflow: hidden; white-space: nowrap; font: 700 .7rem var(--font); color: var(--ink); border-right: 1px solid var(--edge); }
+.iseg:last-of-type { border-right: 0; }
+.iseg.sw { display: inline-flex; width: 22px; height: 16px; margin-right: 6px; border: 1.5px solid var(--edge); border-radius: 3px; }
+.ikey { display: flex; align-items: center; gap: 18px; padding-top: 6px; font-size: .84rem; font-weight: 600; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ikeyi { display: inline-flex; align-items: center; }
+.ikeyi.muted { font-weight: 400; color: var(--muted); }
+
+/* category colour and pattern (never colour alone: glyph and pattern too) */
+.iseg.cat-okr, .invest-on .bar.cat-okr, .invest-on .later-card.cat-okr { background-color: var(--okr); }
+.iseg.cat-strategic, .invest-on .bar.cat-strategic { background-color: var(--strategic); background-image: repeating-linear-gradient(45deg, var(--strategic-edge) 0 1.5px, transparent 1.5px 7px); }
+.iseg.cat-mandatory, .invest-on .bar.cat-mandatory { background-color: var(--mandatory); background-image: radial-gradient(var(--mandatory-edge) 1.2px, transparent 1.6px); background-size: 7px 7px; }
+.iseg.cat-tech, .invest-on .bar.cat-tech { background-color: var(--tech); background-image: repeating-linear-gradient(0deg, var(--tech-edge) 0 1px, transparent 1px 6px), repeating-linear-gradient(90deg, var(--tech-edge) 0 1px, transparent 1px 6px); }
+.invest-on .bar.faded { background-image: none; }
+.bar .g { display: none; }
+.invest-on .bar .g { display: inline; }
+.invest-on .bar .sz, .invest-on .bar .g { background: var(--panel); padding: 0 3px; border-radius: 3px; }
+.invest-on .bar.ghost { background: transparent; background-image: none; }
+.iseg span { background: color-mix(in srgb, var(--panel) 80%, transparent); padding: 0 3px; border-radius: 3px; }
+.iseg.sw span { background: none; }
+.invest-on .bar .t { background: var(--panel); padding: 0 4px; border-radius: 3px; }
+.total .was { margin-left: 6px; }

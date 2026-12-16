@@ -10,7 +10,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 
 let data, baselineState, baselineModel, state, model, starts;
 let past = [], seq = 0;
-const ui = { selected: null, kr: null, ghosts: true, log: false, plotW: 1100, rove: null };
+const ui = { selected: null, kr: null, ghosts: true, log: false, invest: false, plotW: 1100, rove: null };
 const L = { rowH: 70, laneTop: 34, laneH: 31, label: 272, later: 272, sharpPx: 28, fadedPx: 14, stripRow: 30, hdr: 62 };
 const refs = { rows: {} };
 
@@ -129,9 +129,12 @@ function buildBoard() {
     label.className = 'rowlabel'; label.style.gridArea = `${i + 2} / 1`;
     const pts = sq.trailing.map((v, k) => `${(k * 12 + 2).toFixed(1)},${(18 - (v / 40) * 16).toFixed(1)}`).join(' ');
     const last = pts.split(' ').pop().split(',');
-    label.innerHTML = `<span class="name" title="${esc(sq.name)}">${esc(sq.name)}</span>
-      <span class="tp"><label><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Throughput for ${esc(sq.name)}, threads a month"> threads a month</label>
-      <svg class="spark" width="64" height="20" viewBox="0 0 64 20" role="img" aria-label="Threads finished each month, July to December 2026: ${sq.trailing.join(', ')}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="${last[0]}" cy="${last[1]}" r="2.4" fill="currentColor"/></svg></span>`;
+    const avg = sq.trailing.reduce((t, v) => t + v, 0) / sq.trailing.length;
+    label.innerHTML = `<span class="name" title="${esc(sq.name)}">${esc(shortSquad(sq))}</span>
+      <span class="tp"><label><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Throughput for ${esc(sq.name)}, threads a month"> a month</label>
+      <svg class="spark" width="58" height="20" viewBox="0 0 64 20" role="img" aria-label="Threads finished each month, July to December 2026: ${sq.trailing.join(', ')}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="${last[0]}" cy="${last[1]}" r="2.4" fill="currentColor"/></svg>
+      <span class="avg" title="Threads finished a month, averaged over July to December 2026">${Math.round(avg * 10) / 10} actual</span></span>
+      <span class="rmark" data-rm="${sq.id}" hidden></span>`;
     const plot = document.createElement('div');
     plot.className = 'rowplot plot'; plot.style.gridArea = `${i + 2} / 2`;
     const cap = document.createElementNS(SVGNS, 'svg');
@@ -227,7 +230,7 @@ function barSpecs(sq) {
           attrs: primary
             ? { 'data-id': it.id, 'aria-label': ariaLabel(it), type: 'button', 'aria-pressed': ui.selected === it.id ? 'true' : 'false', tabindex: ui.rove === it.id ? 0 : -1 }
             : { 'data-id': it.id, 'aria-hidden': 'true' },
-          html: showText ? `<b class="sz">${it.size}</b><span class="t">${esc(it.title)}</span>` : '',
+          html: showText ? `<span class="g" aria-hidden="true">${CATEGORY_GLYPH[it.category]}</span><b class="sz">${it.size}</b><span class="t">${esc(it.title)}</span>` : '',
         });
       });
     });
@@ -336,6 +339,7 @@ function renderToggles() {
   box.innerHTML = `
     <button type="button" class="tbtn" data-tog="undo" ${past.length ? '' : 'disabled'}>Undo<kbd>Ctrl Z</kbd></button>
     <button type="button" class="tbtn" data-tog="ghosts" aria-pressed="${ui.ghosts}">Ghosts<kbd>G</kbd></button>
+    <button type="button" class="tbtn" data-tog="invest" aria-pressed="${ui.invest}">Investment<kbd>I</kbd></button>
     <button type="button" class="tbtn" data-tog="log" aria-pressed="${ui.log}" aria-controls="logDrawer">Decisions log <span class="count">${state.log.length}</span><kbd>L</kbd></button>
     <button type="button" class="tbtn" data-tog="reset" ${changed ? '' : 'disabled'}>Reset<kbd>R</kbd></button>
     <button type="button" class="tbtn" data-tog="keys" aria-haspopup="dialog">Keys<kbd>?</kbd></button>`;
@@ -423,6 +427,68 @@ function renderStrip() {
   zoneDecor(strip, 0, 34 + data.keyResults.length * (H + 6) + 62);
 }
 
+// ---- plan realism: is the plan above what the squad has really delivered? -------------------------------------------
+function renderRealism() {
+  for (const sq of data.squads) {
+    const m = $(`[data-rm="${sq.id}"]`);
+    const avg = sq.trailing.reduce((t, v) => t + v, 0) / sq.trailing.length;
+    const plan = state.throughput[sq.id];
+    const over = plan > avg * 1.1;
+    m.hidden = !over;
+    if (over) {
+      m.innerHTML = `<span class="ic" aria-hidden="true">!</span>plan above recent delivery`;
+      m.title = `The plan assumes ${plan} threads a month. The last six months averaged ${Math.round(avg * 10) / 10} (${Math.round((plan / avg - 1) * 100)}% below the plan).`;
+      m.setAttribute('role', 'note');
+      m.setAttribute('aria-label', `Plan above recent delivery: the plan assumes ${plan} threads a month, the last six months averaged ${Math.round(avg * 10) / 10}`);
+    }
+  }
+}
+
+// ---- investment: planned threads by category, per squad, for the half-year and the full year ----------------------------
+const CATS = ['okr', 'strategic', 'mandatory', 'tech'];
+function spendBySquad() {
+  const out = {};
+  for (const sq of data.squads) out[sq.id] = { h1: { okr: 0, strategic: 0, mandatory: 0, tech: 0 }, fy: { okr: 0, strategic: 0, mandatory: 0, tech: 0 } };
+  for (const it of state.items) {
+    const r = model.sched.items[it.id];
+    if (!r.scheduled) continue;
+    r.spend.forEach((v, w) => { out[it.squad].fy[it.category] += v; if (w < SHARP) out[it.squad].h1[it.category] += v; });
+  }
+  return out;
+}
+const sum = (o) => CATS.reduce((t, c) => t + o[c], 0);
+function stack(o, scale, label) {
+  return CATS.filter((c) => o[c] > 0.05).map((c) => {
+    const w = o[c] * scale;
+    return `<span class="iseg cat-${c}" style="width:${w}px" title="${CATEGORY_NAMES[c]}: ${Math.round(o[c])} threads"><span aria-hidden="true">${w > 34 ? CATEGORY_GLYPH[c] + ' ' + Math.round(o[c]) : w > 16 ? CATEGORY_GLYPH[c] : ''}</span></span>`;
+  }).join('') + `<span class="sr-only">${label}: ${CATS.map((c) => CATEGORY_NAMES[c] + ' ' + Math.round(o[c])).join(', ')} threads</span>`;
+}
+function renderInvest() {
+  const box = $('#invest'), board = $('#board');
+  board.classList.toggle('invest-on', ui.invest);
+  box.hidden = !ui.invest;
+  if (!ui.invest) { box.innerHTML = ''; return; }
+  const sp = spendBySquad();
+  const maxFy = Math.max(...data.squads.map((sq) => sum(sp[sq.id].fy)));
+  const W = ui.plotW - 64, scale = (W - 4) / maxFy;
+  const tot = { h1: { okr: 0, strategic: 0, mandatory: 0, tech: 0 }, fy: { okr: 0, strategic: 0, mandatory: 0, tech: 0 } };
+  let h = `<div class="slabel head">Investment by category</div><div class="splot head ikey">${CATS.map((c) => `<span class="ikeyi"><span class="iseg cat-${c} sw"><span aria-hidden="true">${CATEGORY_GLYPH[c]}</span></span>${CATEGORY_NAMES[c]}</span>`).join('')}<span class="ikeyi muted">threads in work that finishes in 2027</span></div><div class="sright head">Jan–Jun · Jan–Dec</div>`;
+  for (const sq of data.squads) {
+    const o = sp[sq.id];
+    for (const c of CATS) { tot.h1[c] += o.h1[c]; tot.fy[c] += o.fy[c]; }
+    h += `<div class="slabel ivrow"><b>${esc(shortSquad(sq))}</b></div>
+      <div class="splot ivrow"><div class="ibars"><span class="ilab">Jan–Jun</span><span class="istack">${stack(o.h1, scale, shortSquad(sq) + ', January to June')}</span><span class="ilab">Jan–Dec</span><span class="istack">${stack(o.fy, scale, shortSquad(sq) + ', full year')}</span></div></div>
+      <div class="sright ivrow"><span class="vv"><b>${Math.round(sum(o.h1))}</b> · <b>${Math.round(sum(o.fy))}</b> threads</span></div>`;
+  }
+  const tScale = (W - 4) / sum(tot.fy), pct = (o) => CATS.map((c) => `${CATEGORY_GLYPH[c]}${Math.round((o[c] / sum(o)) * 100)}%`).join(' ');
+  h += `<div class="slabel ivrow total"><b>All squads</b><span class="ssub">Own scale: the full width is all planned threads</span></div>
+    <div class="splot ivrow total"><div class="ibars"><span class="ilab">Jan–Jun</span><span class="istack">${stack(tot.h1, tScale * 2, 'All squads, January to June')}</span><span class="ilab">Jan–Dec</span><span class="istack">${stack(tot.fy, tScale, 'All squads, full year')}</span></div></div>
+    <div class="sright ivrow total"><span class="tot">Jan–Jun <b>${Math.round(sum(tot.h1))}</b><span class="was">${pct(tot.h1)}</span></span><span class="tot">Jan–Dec <b>${Math.round(sum(tot.fy))}</b><span class="was">${pct(tot.fy)}</span></span></div>`;
+  box.className = 'invest grid sgrid';
+  box.innerHTML = h;
+  zoneDecor(box, 0, 31 + data.squads.length * 40 + 64);
+}
+
 // ---- render everything ------------------------------------------------------------------------------------------------
 function render() {
   model = computeModel(data, state);
@@ -434,6 +500,8 @@ function render() {
   for (const sq of data.squads) sync(refs.rows[sq.id].lane, barSpecs(sq));
   drawInspector();
   renderOutcomes();
+  renderRealism();
+  renderInvest();
   renderStrip();
   renderToggles();
   for (const inp of document.querySelectorAll('.tpin')) if (document.activeElement !== inp) inp.value = state.throughput[inp.dataset.tp];
@@ -572,6 +640,7 @@ document.addEventListener('keydown', (e) => {
   if (k.startsWith('Arrow')) { if (e.target !== document.body && !e.target.closest('.board')) return; e.preventDefault(); navigate(k); return; }
   const lower = k.toLowerCase();
   if (lower === 'g') { ui.ghosts = !ui.ghosts; render(); }
+  else if (lower === 'i') { ui.invest = !ui.invest; render(); }
   else if (lower === 'r') reset();
   else if (lower === 'l') toggleLog();
   else if (k === '?') openKeys();
@@ -681,6 +750,7 @@ document.addEventListener('click', (e) => {
   if (tog) {
     const t = tog.dataset.tog;
     if (t === 'ghosts') { ui.ghosts = !ui.ghosts; render(); }
+    if (t === 'invest') { ui.invest = !ui.invest; render(); }
     if (t === 'reset') reset();
     if (t === 'undo') undo();
     if (t === 'log') toggleLog();
