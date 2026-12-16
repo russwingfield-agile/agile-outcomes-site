@@ -499,7 +499,7 @@ function renderOkrs() {
       const s = model.status[k.id], cur = model.series[k.id], w = vm.byKr[k.id];
       const state = ui.kr === k.id ? ' on' : sel ? (sel[k.id] ? ' linked' : ' dim') : '';
       return `<button type="button" class="okr st-${s.state}${state}" data-kr="${k.id}" aria-pressed="${ui.kr === k.id}" aria-label="Key result ${k.id}, ${esc(k.title)}, from ${fmtValue(k, k.baseline)} to ${fmtValue(k, k.target)}. ${esc(statusText(k, s))}. ${conversionText(k)}. Select to show the work that moves it.">
-        <span class="kt">${s.state === 'on-time' ? '' : '<span class="ic" aria-hidden="true">' + STATUS_ICON[s.state] + '</span> '}<b>${k.id}</b> ${esc(k.title)}</span>
+        <span class="kt">${s.state === 'on-time' ? '' : '<span class="ic" aria-hidden="true">' + STATUS_ICON[s.state] + '</span> '}<b class="krl">KR ${k.id}</b> ${esc(k.title)}</span>
         <span class="kstat"><span class="vv">Jun <b>${bare(k, cur[5])}</b> · Dec <b>${fmtValue(k, cur[11])}</b></span><span class="wv"><b>${fmtMoney(w.planned)}</b> a year</span></span>
         <span class="wrow"><b class="end">${bare(k, k.baseline)}</b><span class="wbar prog" role="img" aria-label="Progress to target: ${Math.round(prog(k, cur[5]) * 100)}% by June, ${Math.round(prog(k, cur[11]) * 100)}% by December"><i class="dec" style="width:${prog(k, cur[11]) * 100}%"></i><i class="jun" style="width:${prog(k, cur[5]) * 100}%"></i></span><b class="end">${fmtValue(k, k.target)}</b></span>
         <span class="kgoal">${k.neededBy != null ? 'Target by ' + MONTHS_SHORT[k.neededBy] : 'Target'}${k.direction === 'down' ? ' (lower is better)' : ''} · ${conversionText(k)}${sel && sel[k.id] ? ` · <b class="chg">this work ${esc(signedShort(k, sel[k.id]))}</b>` : ''}</span></button>`;
@@ -529,7 +529,7 @@ function renderPlan() {
   const roiBand = (x) => (x >= 3 ? 'hi' : x >= 1 ? 'mid' : 'lo');
   const cols = data.squads.map((sq) => {
     const x = vm.squads[sq.id], was = baselineVm.squads[sq.id].value;
-    return `<section class="col" aria-label="${esc(sq.name)}"><header class="colhead"><div class="h1row"><h3 title="${esc(sq.name)} · costs ${fmtMoney(sq.monthlyCost)} a month to run">${esc(shortSquad(sq))}</h3><div class="tv"><b>${x.value ? fmtMoney(x.value) : '—'}</b>${Math.abs(x.value - was) > 1000 ? ` <span class="was">was ${fmtMoney(was)}</span>` : ''}</div></div>
+    return `<section class="col" aria-label="${esc(sq.name)}"><header class="colhead"><div class="klabel">Journey squad</div><div class="h1row"><h3 title="${esc(sq.name)} · costs ${fmtMoney(sq.monthlyCost)} a month to run">${esc(shortSquad(sq))}</h3><div class="tv"><b>${x.value ? fmtMoney(x.value) : '—'}</b>${Math.abs(x.value - was) > 1000 ? ` <span class="was">was ${fmtMoney(was)}</span>` : ''}</div></div>
       <span class="wbar" role="img" aria-label="Value delivered ${fmtMoney(x.value)} a year"><i style="width:${(x.value / maxV) * 100}%"></i></span>
       <div class="tr"><span class="roi ${x.value ? roiBand(x.roi) : 'none'}">${x.value ? roiText(x.roi) + ' return' : 'enabling'}</span> ${fmtMoney(x.spend)} of squad time</div>
       <div class="pace"><label class="tp"><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Threads a month for ${esc(sq.name)}. Calculated from the last six months: ${calcPace(sq)}."> threads a month</label>${paceChart(sq)}</div>

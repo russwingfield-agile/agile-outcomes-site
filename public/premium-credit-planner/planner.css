@@ -587,3 +587,6 @@ body.dragging .col.dragcol { outline: 2px solid color-mix(in srgb, var(--link) 5
 .okr .wrow { display: flex; align-items: center; gap: 6px; font-size: .7rem; color: var(--muted); }
 .okr .wrow .wbar { flex: 1; position: relative; }
 .okr .wrow .end { font-weight: 700; color: var(--ink); white-space: nowrap; }
+
+.klabel { font-size: .62rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); line-height: 1; margin-bottom: 2px; }
+.okr .krl { font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
