@@ -1,6 +1,6 @@
 // One currency. Every key result has a worth (pounds a year per unit of improvement), so a change to any key result
 // becomes pounds a year. Regulatory work is worth the fine exposure it removes, shown separately because it is risk, not income.
-import { SIZE_THREADS } from './engine.js';
+import { SIZE_THREADS, WEEKS_PER_MONTH } from './engine.js';
 
 export function itemValue(data, it) {
   let total = 0;
@@ -27,9 +27,13 @@ export function valueModel(data, state, model) {
   let inYear = 0, june = 0, dec = 0, spend = 0, valueAtStake = 0;
   for (const it of state.items) {
     const r = model.sched.items[it.id], v = itemValue(data, it);
-    const cost = SIZE_THREADS[it.size] * data.costPerThread;
+    // cost follows squad time: the months the squad needs at its current pace, times what the squad costs a month
+    const sq = data.squads.find((q) => q.id === it.squad);
+    const cost = SIZE_THREADS[it.size] / state.throughput[it.squad] * sq.monthlyCost;
     const done = it.included !== false && r.scheduled;
-    const spent = r.spend.reduce((a, b) => a + b, 0) * data.costPerThread;
+    const cap = model.sched.squads[it.squad].capacity;
+    const weeks = r.spend.reduce((a, b, w) => a + (cap[w] > 0 ? b / cap[w] : 0), 0); // weeks of squad time actually used
+    const spent = weeks / WEEKS_PER_MONTH * sq.monthlyCost;
     items[it.id] = { value: v.total, cost, roi: cost ? v.total / cost : 0, done };
     squads[it.squad].spend += it.included === false ? 0 : spent;
     spend += it.included === false ? 0 : spent;

@@ -3,6 +3,7 @@
  "squads": [
   {
    "id": "broker",
+   "monthlyCost": 62000,
    "name": "Broker onboarding and transition",
    "throughput": 24,
    "trailing": [
@@ -16,6 +17,7 @@
   },
   {
    "id": "quote",
+   "monthlyCost": 72000,
    "name": "Quote to finance (real-time decision)",
    "throughput": 30,
    "trailing": [
@@ -29,6 +31,7 @@
   },
   {
    "id": "midterm",
+   "monthlyCost": 60000,
    "name": "Mid-term changes and renewals",
    "throughput": 22,
    "trailing": [
@@ -42,6 +45,7 @@
   },
   {
    "id": "collections",
+   "monthlyCost": 60000,
    "name": "Collections and customer support",
    "throughput": 21,
    "trailing": [
@@ -55,6 +59,7 @@
   },
   {
    "id": "specialist",
+   "monthlyCost": 56000,
    "name": "Specialist finance (school and professional fees)",
    "throughput": 20,
    "trailing": [
@@ -68,6 +73,7 @@
   },
   {
    "id": "partner",
+   "monthlyCost": 66000,
    "name": "Partner integrations (software houses and brokers)",
    "throughput": 25,
    "trailing": [
@@ -1234,6 +1240,5 @@
   "Product Director",
   "Strategy and Portfolio lead",
   "Squad product manager"
- ],
- "costPerThread": 2000
+ ]
 }

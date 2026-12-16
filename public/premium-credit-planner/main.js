@@ -520,8 +520,9 @@ function renderPlan() {
     return `<section class="col" aria-label="${esc(sq.name)}"><header class="colhead"><h3 title="${esc(sq.name)}">${esc(shortSquad(sq))}</h3>
       <div class="tv"><b>${x.value ? fmtMoney(x.value) : '—'}</b> <span>a year</span>${Math.abs(x.value - was) > 1000 ? ` <span class="was">was ${fmtMoney(was)}</span>` : ''}</div>
       <span class="wbar" role="img" aria-label="Value delivered ${fmtMoney(x.value)}"><i style="width:${(x.value / maxV) * 100}%"></i></span>
-      <div class="tr"><span class="roi ${x.value ? roiBand(x.roi) : 'none'}">${x.value ? roiText(x.roi) + ' return' : 'enabling'}</span> ${fmtMoney(x.spend)} spent</div>
+      <div class="tr"><span class="roi ${x.value ? roiBand(x.roi) : 'none'}">${x.value ? roiText(x.roi) + ' return' : 'enabling'}</span> ${fmtMoney(x.spend)} of squad time</div>
       <label class="tp"><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Throughput for ${esc(sq.name)}, threads a month"> threads a month</label>
+      <span class="tc">${fmtMoney(sq.monthlyCost)} a month to run</span>
       <span class="rmark" data-rm="${sq.id}" hidden></span></header>
       <div class="cards" data-col="${sq.id}">${orderOf(sq.id).map((i) => cardHtml(i)).join('')}</div></section>`;
   }).join('');
@@ -571,7 +572,7 @@ function renderHeadline() {
     <div class="hl-stats">
       <div class="stat"><span>Run rate by end of June</span><b>${fmtMoney(t.june)}</b><small>a year</small></div>
       <div class="stat"><span>Run rate by end of December</span><b>${fmtMoney(t.dec)}</b><small>a year</small></div>
-      <div class="stat"><span>Return on the work</span><b>${roiText(t.returnPer)}</b><small>for every £1 spent</small></div>
+      <div class="stat"><span>Return on the work</span><b>${roiText(t.returnPer)}</b><small>for every £1 of squad time</small></div>
       <div class="stat ${bad.length ? 'bad' : 'good'}"><span>Regulatory</span><b><span aria-hidden="true">${bad.length ? '!' : '✓'}</span> ${bad.length ? fmtMoney(t.atRisk) + ' at risk' : 'All deadlines met'}</b><small>${vm.reg.length - bad.length} of ${vm.reg.length} deadlines met</small></div>
     </div>
     <div class="hl-foot">${last}<span class="catkey" aria-label="Key to categories">${Object.entries(CATEGORY_NAMES).map(([c, n]) => `<span class="cat-${c}">${CATEGORY_GLYPH[c]} ${n}</span>`).join('')}</span></div>`;

@@ -42,12 +42,12 @@ for (let i = 0; i < 52; i++) {
 // trailing = threads finished per month, July to December 2026. Baseline throughput is what they actually did,
 // except the forming squad, whose plan sits above its recent delivery on purpose.
 const squads = [
-  { id: 'broker', name: 'Broker onboarding and transition', throughput: 24, trailing: [22, 25, 23, 26, 24, 24] },
-  { id: 'quote', name: 'Quote to finance (real-time decision)', throughput: 30, trailing: [27, 29, 31, 30, 33, 30] },
-  { id: 'midterm', name: 'Mid-term changes and renewals', throughput: 22, trailing: [21, 23, 22, 20, 23, 23] },
-  { id: 'collections', name: 'Collections and customer support', throughput: 21, trailing: [22, 20, 21, 22, 19, 22] },
-  { id: 'specialist', name: 'Specialist finance (school and professional fees)', throughput: 20, trailing: [19, 21, 20, 22, 19, 19] },
-  { id: 'partner', name: 'Partner integrations (software houses and brokers)', throughput: 25, trailing: [24, 26, 25, 23, 27, 25] },
+  { id: 'broker', monthlyCost: 62000, name: 'Broker onboarding and transition', throughput: 24, trailing: [22, 25, 23, 26, 24, 24] },
+  { id: 'quote', monthlyCost: 72000, name: 'Quote to finance (real-time decision)', throughput: 30, trailing: [27, 29, 31, 30, 33, 30] },
+  { id: 'midterm', monthlyCost: 60000, name: 'Mid-term changes and renewals', throughput: 22, trailing: [21, 23, 22, 20, 23, 23] },
+  { id: 'collections', monthlyCost: 60000, name: 'Collections and customer support', throughput: 21, trailing: [22, 20, 21, 22, 19, 22] },
+  { id: 'specialist', monthlyCost: 56000, name: 'Specialist finance (school and professional fees)', throughput: 20, trailing: [19, 21, 20, 22, 19, 19] },
+  { id: 'partner', monthlyCost: 66000, name: 'Partner integrations (software houses and brokers)', throughput: 25, trailing: [24, 26, 25, 23, 27, 25] },
 ];
 
 // ---- outcomes -------------------------------------------------------------------------------------------------
@@ -122,14 +122,14 @@ const items = rows.map(([id, squad, title, size, category, priority, dependsOn, 
   changes: Object.fromEntries(Object.entries(changes).filter(([k]) => KEEP[k]).map(([k, v]) => [KEEP[k], RATE[KEEP[k]] ? +(v / RATE[KEEP[k]]).toFixed(2) : v])), ...(extra || {}),
 }));
 
+// A squad costs a fixed amount a month (people, tools), so the cost of work is the squad time it takes. Invented figures.
 // One currency: every key result has a worth in pounds a year per unit of improvement (money key results are already pounds).
 // Regulatory work carries a deadline (week of the year, 0 = week of 4 Jan) and the fine exposure it removes if it lands in time.
 const REG = { b4: [28, 250000], q4: [23, 900000], m4: [17, 300000], s2: [20, 1200000], f3: [27, 600000], p3: [18, 800000] };
 for (const it of items) if (REG[it.id]) it.regulatory = { deadlineWeek: REG[it.id][0], exposure: REG[it.id][1] };
-const costPerThread = 2000;
 
 const ownerRoles = ['Head of Agile Delivery', 'Product Director', 'Strategy and Portfolio lead', 'Squad product manager'];
 
-const data = { generated: 'seeded, invented data', squads, items, objectives, keyResults, calendar, ownerRoles, costPerThread };
+const data = { generated: 'seeded, invented data', squads, items, objectives, keyResults, calendar, ownerRoles };
 writeFileSync(OUT, JSON.stringify(data, null, 1) + '\n');
 console.log('wrote', OUT, items.length + ' items');

@@ -297,5 +297,10 @@ const kr = (extra = {}) => ({ id: 'k', objective: 1, unit: 'percent', direction:
   // leaving out a regulatory item removes its cover
   const left = run({ ...st, items: E.toggleIncluded(st.items, 'p3') });
   assert.equal(left.total.atRisk, 800000);
+  // cost follows squad time: the same work costs more when the squad is slower, and is zero-priced nowhere
+  const slow = run({ ...st, throughput: { ...st.throughput, quote: 15 } });
+  assert.ok(slow.items.q1.cost > base.items.q1.cost * 1.9 && slow.items.q1.cost < base.items.q1.cost * 2.1, 'half the pace, twice the cost');
+  assert.equal(Math.round(base.items.b1.cost), Math.round(20 / 24 * 62000));
+  assert.ok(base.total.spend > 0 && base.total.spend < d.squads.reduce((t, q) => t + q.monthlyCost * 12, 0), 'spend is the squad time used, never more than the squads cost');
   console.log('value ok');
 }

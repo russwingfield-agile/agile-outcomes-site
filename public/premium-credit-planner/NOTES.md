@@ -31,7 +31,7 @@ All data is invented. No Premium Credit logo, colours, branding or external cont
 
 ## One currency (assumptions)
 - Every key result has a `worth`: pounds a year per unit of improvement (1.1 £20k a point, 2.1 £25k a day, 3.1 £15k a point, 3.2 £12k a point; the money key results are already pounds). Invented, and there is some overlap between 1.1 and 1.2, which a real model would net off.
-- A thread costs £2,000 (`costPerThread`). Return on a piece of work is its yearly value divided by size x cost. A squad's return is the value of what it finishes in 2027 over what it spends in 2027.
+- Cost follows time, not threads: each squad costs a fixed amount a month (`monthlyCost`, invented: £56k to £72k), so a piece of work costs the squad months it needs at the squad's current pace. Return on a piece of work is its yearly value divided by that cost. A squad's return is the value of what it finishes in 2027 over the squad time it uses in 2027. Slow a squad down and the same work costs more.
 - The big number is value delivered in 2027: each item's yearly value counted from the month it finishes to December. Run rate at June and December is the sum of finished items' yearly value. None of it is cash.
 - Regulatory work carries a deadline week and the fine exposure it removes. It is shown as risk, not added to the value number. The seeded demo (bring "Price comparison connection for renewals" to the front) adds value and misses the payment security deadline.
 
