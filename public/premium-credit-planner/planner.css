@@ -461,3 +461,34 @@ body[data-layout="board"] .plan { padding-bottom: 150px; }
 @media (max-width: 1300px) { .dock { grid-template-columns: repeat(4, 1fr); } .dockl { display: none; } }
 @media (max-height: 760px) { .dock { position: static; } body[data-layout="board"] .plan { padding-bottom: 20px; } }
 @media print { .dock { position: static; box-shadow: none; } }
+
+/* ---- squads first: planning happens per squad, the key results above show what it adds up to ---- */
+.plan { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; align-items: start; padding: 10px 20px 24px; }
+body[data-layout="board"] .plan { padding-bottom: 24px; }
+.col { padding: 0 8px 8px; }
+.colhead { margin: 0 -8px 8px; padding: 8px 10px 8px; border-top: 4px solid var(--accent); border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); display: grid; gap: 3px; }
+body[data-layout="board"] .colhead { position: sticky; top: var(--pin3, 400px); z-index: 36; }
+.colhead .tv { font-size: .78rem; color: var(--muted); } .colhead .tv b { font-size: 1.3rem; color: var(--ink); line-height: 1.1; }
+.colhead .tr { font-size: .76rem; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.colhead .tp { font-size: .76rem; color: var(--muted); } .colhead .tpin { width: 3.2em; font: inherit; padding: 1px 3px; margin-right: 3px; }
+.okrs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 8px 20px 10px; background: var(--panel2); border-bottom: 1px solid var(--line); }
+.okrs[hidden] { display: none; }
+body[data-layout="board"] .okrs { position: sticky; top: var(--pin2, 270px); z-index: 38; }
+.ogroup h3 { margin: 0 0 4px; font-size: .92rem; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; line-height: 1.2; }
+.ogroup .ob { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.okr { all: unset; box-sizing: border-box; display: grid; gap: 2px; cursor: pointer; background: var(--panel); border: 1.5px solid var(--edge); border-left: 6px solid var(--accent); border-radius: 8px; padding: 5px 8px; min-width: 0; font-size: .8rem; line-height: 1.25; }
+.okr.st-late { border-left-color: #b45309; } .okr.st-never { border-left-color: #b42318; }
+.okr:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.okr.on, .okr.linked { outline: 3px solid var(--link); outline-offset: 1px; background: color-mix(in srgb, var(--link) 12%, var(--panel)); }
+.okr.dim { opacity: .5; }
+.okr .kt { font-size: .86rem; } .okr .kgoal { color: var(--muted); font-size: .74rem; } .okr .chg { color: var(--ink); }
+.okr .kstat { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; font-size: .78rem; }
+.okr .wtxt { font-size: .76rem; }
+body[data-layout="board"] .headline { padding: 8px 20px 6px; }
+.hl-num { font-size: 3.2rem; } .stat b { font-size: 1.3rem; } .stat { padding: 5px 12px; }
+.hl-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+.hl-foot .last { margin: 0; } .hl-foot .catkey { margin: 0 0 0 auto; }
+@media (max-width: 1500px) { .plan { grid-template-columns: repeat(4, minmax(0, 1fr)); } .okrs { grid-template-columns: 1fr; } }
+@media (max-height: 800px) { body[data-layout="board"] .okrs, body[data-layout="board"] .colhead { position: static; } }
+@media print { .okrs, .colhead { position: static !important; } }

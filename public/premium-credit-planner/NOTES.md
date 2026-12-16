@@ -34,3 +34,5 @@ All data is invented. No Premium Credit logo, colours, branding or external cont
 - A thread costs £2,000 (`costPerThread`). Return on a piece of work is its yearly value divided by size x cost. A squad's return is the value of what it finishes in 2027 over what it spends in 2027.
 - The big number is value delivered in 2027: each item's yearly value counted from the month it finishes to December. Run rate at June and December is the sum of finished items' yearly value. None of it is cash.
 - Regulatory work carries a deadline week and the fine exposure it removes. It is shown as risk, not added to the value number. The seeded demo (bring "Price comparison connection for renewals" to the front) adds value and misses the payment security deadline.
+
+- Planning is squad-first: eight squad columns hold each squad's work in priority order (drag a card onto another card in the same column to swap). The three objectives and six key results sit frozen above them as the scoreboard; selecting a card lights up the key results it moves and what it adds to each. The earlier outcome-led layout was dropped because planning really happens per squad and maps back to the OKRs.
