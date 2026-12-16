@@ -291,6 +291,9 @@ function valueLine(it) {
   return v.value ? `<b>worth ${fmtMoney(v.value)} a year</b> for ${fmtMoney(v.cost)} · <b>${roiText(v.roi)} return</b>` : it.regulatory ? `<b>removes ${fmtMoney(it.regulatory.exposure)} of fine exposure</b> for ${fmtMoney(v.cost)}` : `<b>no direct value</b>, costs ${fmtMoney(v.cost)}`;
 }
 function drawInspector() {
+  $('#inspector').hidden = true; // items are changed by dragging, the keyboard, or the Roadmap, not a form
+}
+function drawInspectorForm() {
   const box = $('#inspector');
   const it = ui.selected && itemById(ui.selected);
   const active = document.activeElement;
@@ -545,7 +548,7 @@ function renderHeadline() {
   const dTxt = Math.abs(d) < 500 ? 'Same as the starting plan' : `${d > 0 ? '▲' : '▼'} ${fmtMoney(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than the starting plan`;
   const bad = vm.reg.filter((x) => x.state === 'missed');
   const last = ui.last ? `<p class="last"><b>You changed:</b> ${esc(ui.last.text)}. ${ui.last.flips.length ? '<b>Key results:</b> ' + esc(ui.last.flips.join('; ')) + '.' : ''} <button type="button" class="tbtn small" data-tog="undo">Undo</button></p>`
-    : `<p class="last"><button type="button" class="tbtn small try" data-try="1">Try it: bring “${esc(itemById('p4').title)}” to the front of Partner integrations</button> <span class="muted">then watch the numbers</span></p>`;
+    : `<p class="last"><button type="button" class="tbtn small try" data-try="1">Try it: bring “${esc(itemById('p4').title)}” to the front of Partner integrations</button> <span class="muted">or drag a card onto another card from the same squad to swap their priority, and watch the numbers</span></p>`;
   const box = $('#headline');
   const was = box.dataset.val ? Number(box.dataset.val) : null;
   box.dataset.val = t.inYear;
@@ -784,21 +787,23 @@ document.addEventListener('click', (e) => {
 });
 
 // drag a bar sideways (roadmap) or a card up and down (board) to change its priority; Alt + arrows and the Earlier and Later buttons do the same without a pointer
-const clearDrag = () => { if (!drag) return; for (const n of drag.host.querySelectorAll(`[data-id="${drag.id}"]`)) { n.style.transform = ''; n.classList.remove('drag'); } document.body.classList.remove('dragging'); };
+const clearDrag = () => { if (!drag) return; for (const c of document.querySelectorAll('.card.drop')) c.classList.remove('drop'); for (const n of drag.host.querySelectorAll(`[data-id="${drag.id}"]`)) { n.style.transform = ''; n.classList.remove('drag'); } document.body.classList.remove('dragging'); };
 document.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
-  const b = e.target.closest('.lane [data-id]');
+  const b = e.target.closest('.lane [data-id], .card[data-id]');
   if (!b || b.classList.contains('ghost')) return;
-  drag = { id: b.dataset.id, x0: e.clientX, y0: e.clientY, started: false, card: b.classList.contains('card'), host: b.closest('.lane, .cards') };
+  drag = { id: b.dataset.id, x0: e.clientX, y0: e.clientY, started: false, card: b.classList.contains('card'), host: b.closest('.lane, #plan') };
 });
 document.addEventListener('pointermove', (e) => {
   if (!drag) return;
   const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
   if (!drag.started && Math.hypot(dx, dy) > 8) { drag.started = true; hideTip(); document.body.classList.add('dragging'); }
+  if (drag.started && drag.card) { const sq = itemById(drag.id).squad; for (const c of drag.host.querySelectorAll('.card')) c.classList.toggle('drop', c.dataset.id !== drag.id && itemById(c.dataset.id).squad === sq); }
   if (drag.started) for (const n of drag.host.querySelectorAll(`[data-id="${drag.id}"]`)) { n.style.transform = drag.card ? `translate(${dx}px, ${dy}px)` : `translateX(${dx}px)`; n.classList.add('drag'); }
 });
 document.addEventListener('pointerup', (e) => {
   if (!drag) return;
+  const over = drag.started && drag.card ? document.elementFromPoint(e.clientX, e.clientY) : null;
   const d = drag; clearDrag(); drag = null;
   if (!d.started) return;
   justDragged = true; setTimeout(() => { justDragged = false; }, 0);
@@ -806,8 +811,12 @@ document.addEventListener('pointerup', (e) => {
   const others = state.items.filter((i) => i.squad === it.squad && i.id !== d.id).sort((a, b) => a.priority - b.priority);
   let idx;
   if (d.card) {
-    // the new place is wherever the card was dropped among the others in its column
-    idx = others.filter((o) => { const r = d.host.querySelector(`.card[data-id="${o.id}"]`).getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; }).length;
+    // drop on another card from the same squad to take its place in that squad's priority order
+    const tgt = over && over.closest('.card');
+    for (const c of document.querySelectorAll('.card.drop')) c.classList.remove('drop');
+    if (!tgt || tgt.dataset.id === d.id || itemById(tgt.dataset.id).squad !== it.squad) { render(); return; }
+    idx = others.findIndex((o) => o.id === tgt.dataset.id);
+    if (itemById(tgt.dataset.id).priority > it.priority) idx += 1;
   } else {
     const dropX = e.clientX - d.host.getBoundingClientRect().left;
     const timed = others.filter((i) => model.sched.items[i.id].scheduled).sort((a, b) => model.sched.items[a.id].startPos - model.sched.items[b.id].startPos);
