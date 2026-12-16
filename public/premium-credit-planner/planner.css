@@ -594,3 +594,5 @@ body.dragging .col.dragcol { outline: 2px solid color-mix(in srgb, var(--link) 5
 .sechead { grid-column: 1 / -1; margin: 0; font-size: .66rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); line-height: 1.1; }
 .plansec { padding: 8px 20px 0; } .plansec[hidden] { display: none; }
 .plan { padding-top: 4px; }
+
+.tpfix { font-size: .78rem; color: var(--muted); white-space: nowrap; } .tpfix b { font-size: .95rem; color: var(--ink); }

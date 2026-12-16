@@ -532,7 +532,7 @@ function renderPlan() {
     return `<section class="col" aria-label="${esc(sq.name)}"><header class="colhead"><div class="h1row"><h3 title="${esc(sq.name)} · costs ${fmtMoney(sq.monthlyCost)} a month to run">${esc(shortSquad(sq))}</h3><div class="tv"><b>${x.value ? fmtMoney(x.value) : '—'}</b>${Math.abs(x.value - was) > 1000 ? ` <span class="was">was ${fmtMoney(was)}</span>` : ''}</div></div>
       <span class="wbar" role="img" aria-label="Value delivered ${fmtMoney(x.value)} a year"><i style="width:${(x.value / maxV) * 100}%"></i></span>
       <div class="tr"><span class="roi ${x.value ? roiBand(x.roi) : 'none'}">${x.value ? roiText(x.roi) + ' return' : 'enabling'}</span> ${fmtMoney(x.spend)} of squad time</div>
-      <div class="pace"><label class="tp"><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Threads a month for ${esc(sq.name)}. Calculated from the last six months: ${calcPace(sq)}."> threads a month</label>${paceChart(sq)}</div>
+      <div class="pace"><span class="tp tpfix" title="Calculated from the last six months delivered: ${calcPace(sq)}"><b>${state.throughput[sq.id]}</b> threads a month</span>${paceChart(sq)}</div>
       <span class="rmark" data-rm="${sq.id}" hidden></span></header>
       <div class="cards" data-col="${sq.id}">${orderOf(sq.id).map((i) => cardHtml(i)).join('')}</div></section>`;
   }).join('');

@@ -40,5 +40,5 @@ All data is invented. No Premium Credit logo, colours, branding or external cont
 - Six journey squads (the earlier core platform and data squads were dropped), with a technology health item at the bottom of each squad's list. Every key result is a plain measure (a percentage, days or a number of brokers) and carries a visible conversion rate to pounds a year, for example 1 point = £20k, 1 day = £25k, 1 broker = £10k. The headline and every card's value come from that rate, not from pound amounts typed on the work.
 - Selecting a card draws arrows from the key results it moves to the card; selecting a key result draws arrows to all the work that moves it.
 
-- Threads a month per squad is calculated from the last six months delivered (rounded mean); the small trend chart shows rising / steady / falling. The number can still be overtyped to test a what-if.
+- Threads a month per squad is calculated from the last six months delivered (rounded mean); it is shown read-only, with a rising / steady / falling trend chart.
 - KR tiles show a progress bar running from the starting value (left) to the target (right): dark = by June, light = by December. Amber/red with a "!" when late.
