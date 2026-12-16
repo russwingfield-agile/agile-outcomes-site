@@ -43,7 +43,7 @@ for (let i = 0; i < 52; i++) {
 // except the forming squad, whose plan sits above its recent delivery on purpose.
 const squadDefs = [
   { id: 'broker', monthlyCost: 62000, name: 'Broker onboarding', throughput: 24, trailing: [21, 22, 24, 25, 26, 26] },
-  { id: 'quote', monthlyCost: 72000, name: 'Quote decisions (real-time finance decision)', throughput: 30, trailing: [28, 29, 30, 31, 31, 31] },
+  { id: 'quote', monthlyCost: 72000, name: 'Quote to finance (real-time decision)', throughput: 30, trailing: [28, 29, 30, 31, 31, 31] },
   { id: 'midterm', monthlyCost: 60000, name: 'Mid-term changes', throughput: 22, trailing: [24, 23, 22, 21, 21, 21] },
   { id: 'collections', monthlyCost: 60000, name: 'Collections support', throughput: 21, trailing: [24, 23, 21, 20, 19, 19] },
   { id: 'specialist', monthlyCost: 56000, name: 'Specialist finance (school and professional fees)', throughput: 20, trailing: [20, 19, 21, 20, 19, 21] },

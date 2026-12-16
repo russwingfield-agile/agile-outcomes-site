@@ -18,7 +18,7 @@
   {
    "id": "quote",
    "monthlyCost": 72000,
-   "name": "Quote decisions (real-time finance decision)",
+   "name": "Quote to finance (real-time decision)",
    "throughput": 30,
    "trailing": [
     28,
