@@ -527,11 +527,15 @@ function renderPlan() {
       <span class="wbar" role="img" aria-label="Value delivered ${fmtMoney(x.value)}"><i style="width:${(x.value / maxV) * 100}%"></i></span>
       <div class="tr">${fmtMoney(x.spend)} spent · <b>${x.value ? roiText(x.roi) + ' return' : 'enabling work'}</b></div></div>`;
   }).join('');
+  const keepY = window.scrollY, keepH = box.offsetHeight;
+  if (keepH) box.style.minHeight = keepH + 'px';
   box.innerHTML = `<div class="objs">${cols}${regCol}</div>
     <section class="teams" aria-label="Teams: what each delivers and the return"><h3>Teams <span>What each squad delivers in 2027, what it costs, and the return. Change a squad's pace to see it move.</span></h3><div class="tgrid">${teams}</div></section>
     <section class="keep" aria-label="Enabling work"><h3>Enabling work <span>Moves no key result directly, but uses capacity and can push outcome work later.</span></h3>
     <div class="cards flat">${rest.map((i) => cardHtml(i, null)).join('')}</div></section>`;
-  if (fid) { const n = box.querySelector(`.card[data-id="${fid}"]`); if (n) n.focus(); }
+  box.style.minHeight = '';
+  window.scrollTo(0, keepY);
+  if (fid) { const n = box.querySelector(`.card[data-id="${fid}"]`); if (n) n.focus({ preventScroll: true }); }
   if (ftp) { const n = box.querySelector(`.tpin[data-tp="${ftp}"]`); if (n) n.focus(); }
 }
 
@@ -572,6 +576,7 @@ function render() {
   vm = valueModel(data, state, model);
   assignPrimary();
   const roadmap = ui.view === 'roadmap';
+  document.body.dataset.layout = ui.view;
   $('#board').hidden = !roadmap; $('#plan').hidden = roadmap; $('#strip').style.display = roadmap ? '' : 'none';
   const first = roadmap ? data.squads.flatMap((sq) => squadSequence(state.items, model.sched, sq.id)).find((i) => model.sched.items[i.id].scheduled) : state.items.find((i) => primaryKr(i)) ;
   ui.rove = ui.selected && (!roadmap || model.sched.items[ui.selected].scheduled) ? ui.selected : first && first.id;
@@ -659,6 +664,14 @@ function selectKr(id) {
   if (ui.kr) ui.selected = null;
   render();
 }
+// keep the top of the board (title, headline, objective headings) frozen while the work scrolls underneath
+function pinTop() {
+  const tb = $('#topbar'), hl = $('#headline'), root = document.documentElement.style;
+  root.setProperty('--pin1', tb.offsetHeight + 'px');
+  root.setProperty('--pin2', tb.offsetHeight + hl.offsetHeight + 'px');
+}
+new ResizeObserver(pinTop).observe($('#headline'));
+new ResizeObserver(pinTop).observe($('#topbar'));
 function setView(v) { if (ui.view !== v) { ui.view = v; render(); window.scrollTo({ top: 0 }); } }
 function focusItem(id) {
   const n = $(`.lane button[data-id="${id}"]`) || $(`.card[data-id="${id}"]`) || $(`.later-card[data-id="${id}"]`);

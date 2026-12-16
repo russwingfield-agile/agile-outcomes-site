@@ -434,3 +434,12 @@ body.dragging { user-select: none; cursor: grabbing; }
 .card.drop { outline: 2px dashed var(--link); outline-offset: 2px; }
 .card { cursor: grab; } body.dragging .card { cursor: grabbing; }
 .card.drag { pointer-events: none; touch-action: none; }
+
+/* ---- frozen top: title bar, headline numbers and objective headings stay in view on the board ---- */
+.topbar { position: sticky; top: 0; z-index: 40; background: var(--bg, var(--panel)); }
+body[data-layout="board"] .headline { position: sticky; top: var(--pin1, 73px); z-index: 39; }
+body[data-layout="board"] .obj { overflow: clip; }
+body[data-layout="board"] .ohead { position: sticky; top: var(--pin2, 270px); z-index: 38; }
+@media (max-height: 760px) { body[data-layout="board"] .headline, body[data-layout="board"] .ohead { position: static; } }
+@media print { .topbar, .headline, .ohead { position: static !important; } }
+body[data-layout="board"] .scroller { overflow: visible; }
