@@ -506,7 +506,7 @@ function renderOkrs() {
     }).join('');
     return `<section class="ogroup st-${st}" aria-label="Objective ${o.id}"><h3><span class="ob">Objective ${o.id}</span> <span class="ot" title="${esc(o.title)}">${esc(o.title)}</span> <span class="sst st-${st}"><span class="ic" aria-hidden="true">${STATUS_ICON[st]}</span>${STATUS_SHORT[st]}</span></h3><div class="tiles">${tiles}</div></section>`;
   }).join('');
-  $('#okrs').innerHTML = groups;
+  $('#okrs').innerHTML = '<h2 class="sechead">Objectives and key results</h2>' + groups;
 }
 // threads a month is calculated from what the squad delivered in the last six months; the chart shows the trend
 const calcPace = (sq) => Math.round(sq.trailing.reduce((a, b) => a + b, 0) / sq.trailing.length);
@@ -529,7 +529,7 @@ function renderPlan() {
   const roiBand = (x) => (x >= 3 ? 'hi' : x >= 1 ? 'mid' : 'lo');
   const cols = data.squads.map((sq) => {
     const x = vm.squads[sq.id], was = baselineVm.squads[sq.id].value;
-    return `<section class="col" aria-label="${esc(sq.name)}"><header class="colhead"><div class="klabel">Journey squad</div><div class="h1row"><h3 title="${esc(sq.name)} · costs ${fmtMoney(sq.monthlyCost)} a month to run">${esc(shortSquad(sq))}</h3><div class="tv"><b>${x.value ? fmtMoney(x.value) : '—'}</b>${Math.abs(x.value - was) > 1000 ? ` <span class="was">was ${fmtMoney(was)}</span>` : ''}</div></div>
+    return `<section class="col" aria-label="${esc(sq.name)}"><header class="colhead"><div class="h1row"><h3 title="${esc(sq.name)} · costs ${fmtMoney(sq.monthlyCost)} a month to run">${esc(shortSquad(sq))}</h3><div class="tv"><b>${x.value ? fmtMoney(x.value) : '—'}</b>${Math.abs(x.value - was) > 1000 ? ` <span class="was">was ${fmtMoney(was)}</span>` : ''}</div></div>
       <span class="wbar" role="img" aria-label="Value delivered ${fmtMoney(x.value)} a year"><i style="width:${(x.value / maxV) * 100}%"></i></span>
       <div class="tr"><span class="roi ${x.value ? roiBand(x.roi) : 'none'}">${x.value ? roiText(x.roi) + ' return' : 'enabling'}</span> ${fmtMoney(x.spend)} of squad time</div>
       <div class="pace"><label class="tp"><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Threads a month for ${esc(sq.name)}. Calculated from the last six months: ${calcPace(sq)}."> threads a month</label>${paceChart(sq)}</div>
@@ -636,7 +636,7 @@ function render() {
   assignPrimary();
   const roadmap = ui.view === 'roadmap';
   document.body.dataset.layout = ui.view;
-  $('#board').hidden = !roadmap; $('#plan').hidden = roadmap; $('#teams').hidden = true; $('#okrs').hidden = roadmap; $('#strip').style.display = roadmap ? '' : 'none';
+  $('#board').hidden = !roadmap; $('#plan').hidden = roadmap; $('#plansec').hidden = roadmap; $('#teams').hidden = true; $('#okrs').hidden = roadmap; $('#strip').style.display = roadmap ? '' : 'none';
   const first = roadmap ? data.squads.flatMap((sq) => squadSequence(state.items, model.sched, sq.id)).find((i) => model.sched.items[i.id].scheduled) : orderOf(data.squads[0].id)[0];
   ui.rove = ui.selected && (!roadmap || model.sched.items[ui.selected].scheduled) ? ui.selected : first && first.id;
   if (roadmap) {
