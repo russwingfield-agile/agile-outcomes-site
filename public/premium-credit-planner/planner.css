@@ -362,3 +362,32 @@ body.dragging { user-select: none; cursor: grabbing; }
 .catkey .cat-mandatory { background: var(--mandatory); border-color: var(--mandatory-edge); }
 .catkey .cat-tech { background: var(--tech); border-color: var(--tech-edge); }
 .krrow.on, .krrow.linked { background: color-mix(in srgb, var(--link) 14%, transparent); }
+
+/* ---- outcome-led board ---- */
+.plan { display: block; padding: 14px 20px 20px; }
+.objs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.obj { border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); overflow: hidden; }
+.ohead { padding: 10px 14px; border-top: 6px solid var(--accent); display: grid; gap: 2px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.obj.st-late .ohead { border-top-color: #b45309; } .obj.st-never .ohead { border-top-color: #b42318; }
+.ohead .ob { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.ohead h3 { margin: 0; font-size: 1.12rem; line-height: 1.25; }
+.ohead .sst { justify-self: start; }
+.krblock { padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+.kr-head { display: grid; gap: 3px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--panel); border: 1.5px solid var(--edge); border-left: 6px solid var(--accent); border-radius: 8px; padding: 8px 10px; cursor: pointer; margin-bottom: 8px; }
+.krblock.st-late .kr-head { border-left-color: #b45309; } .krblock.st-never .kr-head { border-left-color: #b42318; }
+.kr-head.on, .kr-head.linked { outline: 3px solid var(--link); outline-offset: 1px; }
+.kr-head .kt { font-size: .98rem; } .kgoal { font-size: .82rem; color: var(--muted); }
+.kstat { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: .84rem; }
+.krblock .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.none { font-size: .82rem; color: var(--muted); margin: 0; }
+.keep { margin-top: 16px; padding: 10px 14px 14px; border: 1px dashed var(--edge); border-radius: 12px; }
+.keep h3 { margin: 0 0 8px; font-size: .95rem; } .keep h3 span { font-weight: 400; color: var(--muted); margin-left: 8px; font-size: .84rem; }
+.cards.flat { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card { cursor: pointer; touch-action: auto; }
+.eff.main { background: var(--link); color: #fff; border-color: var(--link); font-weight: 700; }
+@media (prefers-color-scheme: dark) { .eff.main { color: #10151f; } }
+.sq { color: var(--muted); }
+.hint.last { background: color-mix(in srgb, var(--link) 14%, transparent); padding: 4px 10px; border-radius: 8px; }
+@media (max-width: 1300px) { .objs { grid-template-columns: 1fr; } .cards.flat { grid-template-columns: repeat(3, 1fr); } }
+
+.kr-head .kt { overflow: visible; white-space: normal; }

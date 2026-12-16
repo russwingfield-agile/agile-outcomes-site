@@ -290,9 +290,11 @@ function drawInspector() {
   const active = document.activeElement;
   const f = active && box.contains(active) ? active.dataset.f : null;
   if (!it) {
+    const b4 = itemById('b4');
+    const lastTxt = ui.last ? `<span class="hint last"><b>You changed:</b> ${esc(ui.last.text)}. <b>Result:</b> ${ui.last.flips.length ? esc(ui.last.flips.join('; ')) : 'no key result changes status, but the dates and values moved.'} <button type="button" class="tbtn small" data-tog="undo">Undo</button></span>` : '';
     box.innerHTML = ui.kr
-      ? `<span class="hint">Showing the work that moves key result ${ui.kr}. Select a card or bar to see its detail and change it.</span>`
-      : `<span class="hint"><b>Try it:</b> drag a card up or down to change its priority, or select it and resize it. The outcomes above update straight away. Switch to Roadmap to see it in time.</span><span class="catkey">${Object.entries(CATEGORY_NAMES).map(([c, n]) => `<span class="cat-${c}">${CATEGORY_GLYPH[c]} ${n}</span>`).join('')}</span>`;
+      ? `<span class="hint">Showing the work that moves key result ${ui.kr}. Select a work item to see its detail and change it.</span>`
+      : lastTxt || `<span class="hint"><b>How to read this:</b> each key result lists the work that delivers it, soonest first. Select a work item to see which outcomes it moves, then change it. <button type="button" class="tbtn small" data-try="1">Try it: bring “${esc(b4.title)}” (mandatory) to the front</button></span><span class="catkey">${Object.entries(CATEGORY_NAMES).map(([c, n]) => `<span class="cat-${c}">${CATEGORY_GLYPH[c]} ${n}</span>`).join('')}</span>`;
     return;
   }
   const r = model.sched.items[it.id];
@@ -431,45 +433,72 @@ function renderRealism() {
   }
 }
 
-// ---- the planning board: one column per squad, work in priority order ---------------------------------------------------
-const ZONE_LABEL = { h1: 'Lands by end of June', h2: 'After June: a sketch', later: 'Not finished in 2027', out: 'Left out of the plan' };
+// ---- the planning board: outcomes first, with the work that delivers each one -------------------------------------------
+// each piece of work sits under one key result (the one with the fewest so far), and lists its other effects on the card
+let primary = {};
+function assignPrimary() {
+  const n = {}; primary = {};
+  for (const it of state.items) {
+    const ks = Object.entries(it.changes || {}).filter(([, v]) => v).map(([k]) => k);
+    if (!ks.length) continue;
+    const k = ks.reduce((a, b) => ((n[b] || 0) < (n[a] || 0) ? b : a));
+    primary[it.id] = k; n[k] = (n[k] || 0) + 1;
+  }
+}
+const primaryKr = (it) => primary[it.id] || null;
+const kv = (k, v) => (k.unit === 'gbp' ? fmtMoney(v - k.baseline, true) : fmtValue(k, v));
 function orderOf(sqId) { return state.items.filter((i) => i.squad === sqId).sort((a, b) => a.priority - b.priority); }
 function zoneOf(it) {
   const r = model.sched.items[it.id];
   return it.included === false ? 'out' : !r.scheduled ? 'later' : r.finishWeek < SHARP ? 'h1' : 'h2';
 }
+const byFinish = (a, b) => {
+  const ra = model.sched.items[a.id], rb = model.sched.items[b.id];
+  return (a.included === false) - (b.included === false) || (!ra.scheduled) - (!rb.scheduled) || (ra.finishWeek || 0) - (rb.finishWeek || 0);
+};
+function finishLabel(it) {
+  const r = model.sched.items[it.id], z = zoneOf(it);
+  return z === 'out' ? 'Left out' : z === 'later' ? 'Not in 2027' : z === 'h2' ? 'After June · ' + MONTHS_SHORT[r.finishMonth] : 'Done ' + MONTHS_SHORT[r.finishMonth];
+}
+function cardHtml(it, kr) {
+  const r = model.sched.items[it.id], g = baselineModel.sched.items[it.id], z = zoneOf(it);
+  const links = Object.entries(it.changes || {}).filter(([, v]) => v);
+  const dep = it.dependsOn && itemById(it.dependsOn);
+  const was = g.scheduled && r.scheduled && g.finishMonth !== r.finishMonth ? `<span class="was">was ${MONTHS_SHORT[g.finishMonth]}</span>` : '';
+  const rel = ui.selected ? relatedIds(ui.selected) : null;
+  const cls = ['card', 'cat-' + it.category, 'z-' + z, ui.selected === it.id ? 'selected' : '', rel && rel.has(it.id) ? 'rel' : '', ui.kr ? ((it.changes || {})[ui.kr] ? 'rel' : 'dim') : ''].filter(Boolean).join(' ');
+  return `<button type="button" class="${cls}" data-id="${it.id}" tabindex="${ui.rove === it.id ? 0 : -1}" aria-pressed="${ui.selected === it.id}" aria-label="${esc(ariaLabel(it))}">
+    <span class="ctop"><b class="sz">${it.size}</b><span class="ctitle">${esc(it.title)}</span></span>
+    <span class="cmeta">${links.map(([id, v]) => `<span class="eff${id === kr ? ' main' : ''}">${id === kr ? '' : 'also '}${id} ${esc(signedShort(krById(id), v))}</span>`).join('')}</span>
+    <span class="cfoot"><span class="fin">${finishLabel(it)}</span>${was}<span class="sq">${esc(shortSquad(squadById(it.squad)))}</span>${dep && r.waiting.length ? `<span class="dep">⏸ waits for ${esc(dep.title)}</span>` : ''}</span></button>`;
+}
 function renderPlan() {
   const box = $('#plan');
   const a = document.activeElement;
   const fid = a && a.classList && a.classList.contains('card') ? a.dataset.id : null;
-  const ftp = a && a.classList && a.classList.contains('tpin') && box.contains(a) ? a.dataset.tp : null;
-  const focusIds = ui.kr ? new Set(state.items.filter((i) => (i.changes || {})[ui.kr]).map((i) => i.id)) : null;
-  const rel = ui.selected ? relatedIds(ui.selected) : null;
-  box.innerHTML = data.squads.map((sq) => {
-    const order = orderOf(sq.id);
-    const h1 = order.reduce((t, it) => t + model.sched.items[it.id].spend.slice(0, SHARP).reduce((x, v) => x + v, 0), 0);
-    let zone = null, html = '';
-    for (const it of order) {
-      const z = zoneOf(it), r = model.sched.items[it.id], g = baselineModel.sched.items[it.id];
-      if (z !== zone) { html += `<div class="zone z-${z}">${ZONE_LABEL[z]}</div>`; zone = z; }
-      const links = Object.entries(it.changes || {}).filter(([, v]) => v);
-      const dep = it.dependsOn && itemById(it.dependsOn);
-      const fin = r.scheduled ? MONTHS_SHORT[r.finishMonth] : z === 'out' ? 'Out' : 'Later';
-      const was = g.scheduled && r.scheduled && g.finishMonth !== r.finishMonth ? `<span class="was">was ${MONTHS_SHORT[g.finishMonth]}</span>` : '';
-      const cls = ['card', 'cat-' + it.category, 'z-' + z, it.status === 'in-play' ? 'inplay' : '', ui.selected === it.id ? 'selected' : '', rel && rel.has(it.id) ? 'rel' : '', focusIds ? (focusIds.has(it.id) ? 'rel' : 'dim') : ''].filter(Boolean).join(' ');
-      html += `<button type="button" class="${cls}" data-id="${it.id}" tabindex="${ui.rove === it.id ? 0 : -1}" aria-pressed="${ui.selected === it.id}" aria-label="${esc(ariaLabel(it))}">
-        <span class="ctop"><b class="sz">${it.size}</b><span class="ctitle"><span class="cg" aria-hidden="true">${CATEGORY_GLYPH[it.category]}</span> ${esc(it.title)}</span></span>
-        ${it.status === 'in-play' ? `<span class="prog" aria-hidden="true"><span style="width:${Math.min(100, Math.round((it.done / SIZE_THREADS[it.size]) * 100))}%"></span></span>` : ''}
-        <span class="cmeta">${links.length ? links.map(([id, v]) => `<span class="eff">${id} ${esc(signedShort(krById(id), v))}</span>`).join('') : '<span class="eff none">no outcome change</span>'}</span>
-        <span class="cfoot"><span class="fin">${fin}</span>${was}${dep ? `<span class="dep" title="Needs ${esc(dep.title)}">${r.waiting.length ? '⏸ waits for' : 'needs'} ${esc(dep.title)}</span>` : ''}</span></button>`;
-    }
-    return `<section class="col" aria-label="${esc(sq.name)}"><header class="colhead"><h3 title="${esc(sq.name)}">${esc(shortSquad(sq))}</h3>
-      <span class="tp"><label><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Throughput for ${esc(sq.name)}, threads a month"> threads a month</label></span>
-      <span class="colsub">${order.filter((i) => zoneOf(i) === 'h1').length} of ${order.length} pieces of work land by June</span><span class="rmark" data-rm="${sq.id}" hidden></span></header>
-      <div class="cards" data-col="${sq.id}">${html}</div></section>`;
+  const linked = new Set();
+  const cols = data.objectives.map((o) => {
+    const st = model.objectives[o.id];
+    const krs = data.keyResults.filter((k) => k.objective === o.id).map((k) => {
+      const s = model.status[k.id], cur = model.series[k.id];
+      const its = state.items.filter((i) => primaryKr(i) === k.id).sort(byFinish);
+      its.forEach((i) => linked.add(i.id));
+      const on = `${ui.kr === k.id ? ' on' : ''}${ui.selected && (itemById(ui.selected).changes || {})[k.id] ? ' linked' : ''}`;
+      return `<section class="krblock st-${s.state}" aria-label="Key result ${k.id}">
+        <button type="button" class="kr-head krrow${on}" data-kr="${k.id}" aria-pressed="${ui.kr === k.id}" aria-label="Key result ${k.id}, ${esc(k.title)}, from ${fmtValue(k, k.baseline)} to ${fmtValue(k, k.target)}. ${esc(statusText(k, s))}. Select to highlight its work.">
+          <span class="kt"><b>${k.id}</b> ${esc(k.title)}</span>
+          <span class="kgoal">${fmtValue(k, k.baseline)} now → ${fmtValue(k, k.target)}${k.neededBy != null ? ' by ' + MONTHS_SHORT[k.neededBy] : ''}${k.direction === 'down' ? ' (lower is better)' : ''}</span>
+          <span class="kstat"><span class="sst st-${s.state}"><span class="ic" aria-hidden="true">${STATUS_ICON[s.state]}</span>${STATUS_SHORT[s.state]}</span><span class="vv">End of June <b>${kv(k, cur[5])}</b> · December <b>${kv(k, cur[11])}</b></span></span>
+        </button>
+        <div class="cards">${its.map((i) => cardHtml(i, k.id)).join('') || '<p class="none">Nothing in the plan moves this yet.</p>'}</div></section>`;
+    }).join('');
+    return `<section class="obj st-${st}" aria-label="Objective ${o.id}"><header class="ohead"><span class="ob">Objective ${o.id}</span><h3>${esc(o.title)}</h3><span class="sst st-${st}"><span class="ic" aria-hidden="true">${STATUS_ICON[st]}</span>${STATUS_SHORT[st]}</span></header>${krs}</section>`;
   }).join('');
+  const rest = state.items.filter((i) => !linked.has(i.id)).sort(byFinish);
+  box.innerHTML = `<div class="objs">${cols}</div>
+    <section class="keep" aria-label="Work that moves no key result"><h3>Also in the plan: work that moves no key result <span>It still uses capacity, so it can push outcome work later.</span></h3>
+    <div class="cards flat">${rest.map((i) => cardHtml(i, null)).join('')}</div></section>`;
   if (fid) { const n = box.querySelector(`.card[data-id="${fid}"]`); if (n) n.focus(); }
-  if (ftp) { const n = box.querySelector(`.tpin[data-tp="${ftp}"]`); if (n) n.focus(); }
 }
 const signedShort = (k, v) => (k.unit === 'gbp' ? fmtMoney(v, true) : (v < 0 ? '−' : '+') + Math.abs(v) + (k.unit === 'percent' ? ' pts' : ' days'));
 
@@ -488,7 +517,7 @@ function drawLinks() {
     if (!a || !b) continue;
     const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
     if (!rb.width) continue;
-    const x1 = ra.right - 4 + ox, y1 = ra.top + ra.height / 2 + oy, x2 = rb.left + rb.width / 2 + ox, y2 = rb.top + oy - 1;
+    const board = ui.view === 'board', x1 = (board ? ra.left + ra.width / 2 : ra.right - 4) + ox, y1 = (board ? ra.top + ra.height / 2 : ra.top + ra.height / 2) + oy, x2 = rb.left + rb.width / 2 + ox, y2 = rb.top + oy - 1;
     const dy = Math.max(40, (y2 - y1) / 2);
     h += `<path d="M${x1},${y1} C${x1},${y1 + dy} ${x2},${y2 - dy} ${x2},${y2}" fill="none" stroke="var(--link)" stroke-width="2.5" stroke-linecap="round" opacity=".85"/><circle cx="${x1}" cy="${y1}" r="4.5" fill="var(--link)"/><circle cx="${x2}" cy="${y2}" r="4" fill="var(--link)"/>`;
   }
@@ -501,10 +530,10 @@ document.addEventListener('scroll', drawLinks, { passive: true, capture: true })
 // ---- render everything ------------------------------------------------------------------------------------------------
 function render() {
   model = computeModel(data, state);
+  assignPrimary();
   const roadmap = ui.view === 'roadmap';
-  $('#board').hidden = !roadmap; $('#plan').hidden = roadmap;
-  const seq = data.squads.map((sq) => (roadmap ? squadSequence(state.items, model.sched, sq.id) : orderOf(sq.id)));
-  const first = seq.flat().find((i) => !roadmap || model.sched.items[i.id].scheduled);
+  $('#board').hidden = !roadmap; $('#plan').hidden = roadmap; $('#strip').style.display = roadmap ? '' : 'none';
+  const first = roadmap ? data.squads.flatMap((sq) => squadSequence(state.items, model.sched, sq.id)).find((i) => model.sched.items[i.id].scheduled) : state.items.find((i) => primaryKr(i)) ;
   ui.rove = ui.selected && (!roadmap || model.sched.items[ui.selected].scheduled) ? ui.selected : first && first.id;
   if (roadmap) {
     for (const sq of data.squads) drawCapacity(sq);
@@ -513,8 +542,7 @@ function render() {
     for (const sq of data.squads) sync(refs.rows[sq.id].lane, barSpecs(sq));
   } else renderPlan();
   drawInspector();
-  renderStrip();
-  renderRealism();
+  if (roadmap) { renderStrip(); renderRealism(); }
   renderToggles();
   requestAnimationFrame(drawLinks);
   for (const inp of document.querySelectorAll('.tpin')) if (document.activeElement !== inp) inp.value = state.throughput[inp.dataset.tp];
@@ -528,20 +556,24 @@ function commit(text, next) {
   const nextState = { ...state, ...next };
   const diff = compareModels(data, model, computeModel(data, nextState), nextState.items);
   past.push({ state, text });
+  const before = model.status;
   state = nextState;
   render();
-  $('#live').textContent = announcement(data, diff, state.items);
+  const flips = data.keyResults.filter((k) => before[k.id].state !== model.status[k.id].state).map((k) => `${k.id} ${k.title}: ${STATUS_SHORT[before[k.id].state]} → ${STATUS_SHORT[model.status[k.id].state]}`);
+  ui.last = { text, flips };
+  drawInspector();
+  $('#live').textContent = announcement(data, diff, state.items) + (flips.length ? ' ' + flips.join('. ') + '.' : '');
 }
 function undo() {
   if (!past.length) return;
   const p = past.pop();
-  state = p.state;
+  state = p.state; ui.last = null;
   render();
   $('#live').textContent = 'Undone: ' + p.text + '.';
 }
 function reset() {
   if (JSON.stringify([state.items, state.throughput]) === JSON.stringify([baselineState.items, baselineState.throughput])) return;
-  past.push({ state, text: 'reset to baseline' });
+  past.push({ state, text: 'reset to baseline' }); ui.last = null;
   state = structuredClone(baselineState);
   render();
   $('#live').textContent = 'Plan reset to baseline. Undo brings the last plan back.';
@@ -597,6 +629,13 @@ function focusItem(id) {
 // ---- keyboard: arrows move the selection, Alt+arrows reprioritise ---------------------------------------------------
 function navigate(key) {
   const roadmap = ui.view === 'roadmap';
+  if (!roadmap) {
+    const cards = [...document.querySelectorAll('#plan .card')];
+    const cur = cards.findIndex((c) => c.dataset.id === ui.selected);
+    const i = Math.max(0, Math.min(cards.length - 1, cur + (key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1)));
+    const t = cards[cur < 0 ? 0 : i]; if (!t) return;
+    select(t.dataset.id, false); focusItem(t.dataset.id); return;
+  }
   const seqs = data.squads.map((sq) => (roadmap ? squadSequence(state.items, model.sched, sq.id) : orderOf(sq.id)));
   const firstOf = (arr) => arr.find((i) => !roadmap || model.sched.items[i.id].scheduled) || arr[0];
   let target = null;
@@ -686,6 +725,7 @@ document.addEventListener('change', (e) => {
 let drag = null, justDragged = false;
 document.addEventListener('click', (e) => {
   if (justDragged) return;
+  if (e.target.closest('[data-try]')) { actions.moveTo('b4', 0); return; }
   const act = e.target.closest('[data-act]');
   if (act && ui.selected) {
     const id = ui.selected, a = act.dataset.act;
@@ -712,7 +752,7 @@ document.addEventListener('click', (e) => {
 const clearDrag = () => { if (!drag) return; for (const n of drag.host.querySelectorAll(`[data-id="${drag.id}"]`)) { n.style.transform = ''; n.classList.remove('drag'); } document.body.classList.remove('dragging'); };
 document.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
-  const b = e.target.closest('.lane [data-id], .card[data-id]');
+  const b = e.target.closest('.lane [data-id]');
   if (!b || b.classList.contains('ghost')) return;
   drag = { id: b.dataset.id, x0: e.clientX, y0: e.clientY, started: false, card: b.classList.contains('card'), host: b.closest('.lane, .cards') };
 });

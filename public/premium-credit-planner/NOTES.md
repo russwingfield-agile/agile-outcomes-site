@@ -26,3 +26,5 @@ All data is invented. No Premium Credit logo, colours, branding or external cont
 - Undo restores the plan and the log together; reset can itself be undone. Log notes are edited in place and are not undo steps.
 - Printing re-lays the page at a fixed width for A3 landscape; it is the fallback if a screen share fails.
 - Drag reprioritises by drop position in time; Alt+Up/Down and the Earlier/Later buttons do the same without a pointer.
+
+- The Planning board is outcome-led: three objective columns, each key result with the work that delivers it beneath (each item sits under one key result and lists its other effects), then work that moves no key result. The Roadmap view keeps the timeline, squads and capacity.
