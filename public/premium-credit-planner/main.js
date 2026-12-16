@@ -1,7 +1,7 @@
 // Planning view, 2027. State lives in memory only; every redraw is derived from (items, throughput) by lib/engine.js.
-import { computeModel, compareModels, reprioritise, setSize, toggleIncluded, SIZES, SIZE_THREADS, squadSequence } from './lib/engine.js';
-import { MONTHS, MONTHS_SHORT, CATEGORY_NAMES, CATEGORY_GLYPH, weekOf, sizeLabel, describeChange, fmtValue, fmtMoney, statusText, STATUS_ICON, STATUS_SHORT } from './lib/format.js';
-import { announcement } from './lib/explain.js';
+import { computeModel, compareModels, reprioritise, moveTo, resize, setSize, setChange, toggleIncluded, SIZES, SIZE_THREADS, SIZE_NAMES, squadSequence } from './lib/engine.js';
+import { MONTHS, MONTHS_SHORT, CATEGORY_NAMES, CATEGORY_GLYPH, weekOf, sizeLabel, describeChange, fmtValue, fmtMoney, fmtDelta, statusText, STATUS_ICON, STATUS_SHORT } from './lib/format.js';
+import { announcement, describeDiff } from './lib/explain.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -9,7 +9,8 @@ const SHARP = 26; // the first 26 weeks (January to June) are drawn in full
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 let data, baselineState, baselineModel, state, model, starts;
-const ui = { selected: null, kr: null, ghosts: true, plotW: 1100 };
+let past = [], seq = 0;
+const ui = { selected: null, kr: null, ghosts: true, log: false, plotW: 1100, rove: null };
 const L = { rowH: 70, laneTop: 34, laneH: 31, label: 272, later: 272, sharpPx: 28, fadedPx: 14, stripRow: 30, hdr: 62 };
 const refs = { rows: {} };
 
@@ -129,7 +130,7 @@ function buildBoard() {
     const pts = sq.trailing.map((v, k) => `${(k * 12 + 2).toFixed(1)},${(18 - (v / 40) * 16).toFixed(1)}`).join(' ');
     const last = pts.split(' ').pop().split(',');
     label.innerHTML = `<span class="name" title="${esc(sq.name)}">${esc(sq.name)}</span>
-      <span class="tp"><span><b data-tp="${sq.id}">${state.throughput[sq.id]}</b> threads a month</span>
+      <span class="tp"><label><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Throughput for ${esc(sq.name)}, threads a month"> threads a month</label>
       <svg class="spark" width="64" height="20" viewBox="0 0 64 20" role="img" aria-label="Threads finished each month, July to December 2026: ${sq.trailing.join(', ')}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="${last[0]}" cy="${last[1]}" r="2.4" fill="currentColor"/></svg></span>`;
     const plot = document.createElement('div');
     plot.className = 'rowplot plot'; plot.style.gridArea = `${i + 2} / 2`;
@@ -224,7 +225,7 @@ function barSpecs(sq) {
         specs.push({
           key: `${it.id}:${si}:${pi}`, tag: primary ? 'button' : 'div', cls, style: { left: pa + 'px', width: width + 'px' },
           attrs: primary
-            ? { 'data-id': it.id, 'aria-label': ariaLabel(it), type: 'button', 'aria-pressed': ui.selected === it.id ? 'true' : 'false' }
+            ? { 'data-id': it.id, 'aria-label': ariaLabel(it), type: 'button', 'aria-pressed': ui.selected === it.id ? 'true' : 'false', tabindex: ui.rove === it.id ? 0 : -1 }
             : { 'data-id': it.id, 'aria-hidden': 'true' },
           html: showText ? `<b class="sz">${it.size}</b><span class="t">${esc(it.title)}</span>` : '',
         });
@@ -276,6 +277,10 @@ function drawLater() {
 }
 
 // ---- inspector: what it is, and the controls that reflow the plan --------------------------------------------------
+const unitLabel = (k) => (k.unit === 'gbp' ? '£k annualised' : k.unit === 'percent' ? 'points' : 'days');
+const toField = (k, v) => (k.unit === 'gbp' ? +(v / 1000).toFixed(1) : v);
+const fromField = (k, v) => (k.unit === 'gbp' ? Math.round(v * 1000) : v);
+
 function drawInspector() {
   const box = $('#inspector');
   const it = ui.selected && itemById(ui.selected);
@@ -283,8 +288,8 @@ function drawInspector() {
   const f = active && box.contains(active) ? active.dataset.f : null;
   if (!it) {
     box.innerHTML = ui.kr
-      ? `<span class="hint">Showing the work that moves key result ${ui.kr}. Select a bar to see its detail.</span>`
-      : '<span class="hint">Select a bar to see what it is, what it waits for and when it lands. Then change its size, priority or whether it is in the plan.</span>';
+      ? `<span class="hint">Showing the work that moves key result ${ui.kr}. Select a bar to see its detail and change it.</span>`
+      : '<span class="hint">Select a bar (or press an arrow key) to see what it is, what it waits for and when it lands. Then change its size, its priority, whether it is in the plan, or what it is predicted to change.</span>';
     return;
   }
   const r = model.sched.items[it.id];
@@ -292,7 +297,9 @@ function drawInspector() {
   const depTxt = dep ? ` · needs <b>${esc(dep.title)}</b> (${esc(shortSquad(squadById(dep.squad)))})` + (r.readyWeek != null && r.waiting.length ? `, ready ${weekOf(data.calendar, r.readyWeek)}` : '') : '';
   const order = state.items.filter((i) => i.squad === it.squad).sort((a, b) => a.priority - b.priority);
   const pos = order.findIndex((i) => i.id === it.id);
-  box.innerHTML = `<div class="ihead"><h2>${esc(it.title)}</h2>
+  const links = Object.entries(it.changes || {}).filter(([, v]) => v);
+  const unlinked = data.keyResults.filter((k) => !(it.changes || {})[k.id]);
+  box.innerHTML = `<div class="irow"><div class="ihead"><h2>${esc(it.title)}${it.earlyInput ? ' <span class="tag" title="Early risk, compliance and operations input needed">early risk, compliance and operations input</span>' : ''}</h2>
     <span class="meta">${esc(shortSquad(squadById(it.squad)))} · ${CATEGORY_GLYPH[it.category]} ${CATEGORY_NAMES[it.category]} · ${it.status === 'in-play' ? `in play, ${Math.min(it.done, SIZE_THREADS[it.size])} of ${SIZE_THREADS[it.size]} threads done` : 'not started'} · priority ${pos + 1} of ${order.length} · ${finishText(it)}${depTxt}</span></div>
     <div class="ctl" role="group" aria-label="Size">
       <span class="ctl-l">Size</span>${SIZES.map((s) => `<button type="button" class="seg" data-act="size" data-size="${s}" data-f="size-${s}" aria-pressed="${it.size === s}" title="${sizeLabel(s)}">${s}<small>${SIZE_THREADS[s]}</small></button>`).join('')}
@@ -302,7 +309,11 @@ function drawInspector() {
       <button type="button" class="tbtn" data-act="up" data-f="up" ${pos === 0 ? 'disabled' : ''}>Earlier</button>
       <button type="button" class="tbtn" data-act="down" data-f="down" ${pos === order.length - 1 ? 'disabled' : ''}>Later</button>
     </div>
-    <button type="button" class="tbtn" data-act="include" data-f="include">${it.included === false ? 'Include in plan' : 'Exclude from plan'}</button>`;
+    <button type="button" class="tbtn" data-act="include" data-f="include">${it.included === false ? 'Include in plan' : 'Exclude from plan'}<kbd>X</kbd></button></div>
+    <div class="irow pcs"><span class="ctl-l">Predicted change</span>
+      ${links.length ? links.map(([id, v]) => { const k = krById(id); return `<label class="pc"><b>${id}</b><input type="number" step="${k.unit === 'gbp' ? 10 : 1}" value="${toField(k, v)}" data-pc="${id}" data-f="pc-${id}" aria-label="Predicted change to key result ${id}, ${esc(k.title)}, in ${unitLabel(k)}. Enter 0 to remove."><small>${unitLabel(k)}</small></label>`; }).join('') : '<span class="meta">None: this work costs capacity but is not predicted to move a key result.</span>'}
+      ${unlinked.length ? `<select class="pcadd" data-pcadd data-f="pcadd" aria-label="Link another key result"><option value="">Link a key result…</option>${unlinked.map((k) => `<option value="${k.id}">${k.id} ${esc(k.title)}</option>`).join('')}</select>` : ''}
+    </div>`;
   if (f) { const n = box.querySelector(`[data-f="${f}"]`); if (n && !n.disabled) n.focus(); }
 }
 
@@ -319,10 +330,16 @@ function renderLegend() {
 }
 
 function renderToggles() {
-  const changed = JSON.stringify(state) !== JSON.stringify(baselineState);
-  $('#toggles').innerHTML = `
+  const changed = JSON.stringify([state.items, state.throughput]) !== JSON.stringify([baselineState.items, baselineState.throughput]);
+  const box = $('#toggles');
+  const f = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.tog : null;
+  box.innerHTML = `
+    <button type="button" class="tbtn" data-tog="undo" ${past.length ? '' : 'disabled'}>Undo<kbd>Ctrl Z</kbd></button>
     <button type="button" class="tbtn" data-tog="ghosts" aria-pressed="${ui.ghosts}">Ghosts<kbd>G</kbd></button>
-    <button type="button" class="tbtn" data-tog="reset" ${changed ? '' : 'disabled'}>Reset to baseline<kbd>R</kbd></button>`;
+    <button type="button" class="tbtn" data-tog="log" aria-pressed="${ui.log}" aria-controls="logDrawer">Decisions log <span class="count">${state.log.length}</span><kbd>L</kbd></button>
+    <button type="button" class="tbtn" data-tog="reset" ${changed ? '' : 'disabled'}>Reset<kbd>R</kbd></button>
+    <button type="button" class="tbtn" data-tog="keys" aria-haspopup="dialog">Keys<kbd>?</kbd></button>`;
+  if (f) { const n = box.querySelector(`[data-tog="${f}"]`); if (n && !n.disabled) n.focus(); }
 }
 
 // ---- outcomes: objectives and key results, linked to the work -------------------------------------------------------
@@ -409,31 +426,86 @@ function renderStrip() {
 // ---- render everything ------------------------------------------------------------------------------------------------
 function render() {
   model = computeModel(data, state);
-  for (const sq of data.squads) {
-    drawCapacity(sq);
-    sync(refs.rows[sq.id].lane, barSpecs(sq));
-  }
+  for (const sq of data.squads) drawCapacity(sq);
   drawDeps();
   drawLater();
+  const first = data.squads.map((sq) => squadSequence(state.items, model.sched, sq.id)).flat().find((i) => model.sched.items[i.id].scheduled);
+  ui.rove = ui.selected && model.sched.items[ui.selected].scheduled ? ui.selected : first && first.id;
+  for (const sq of data.squads) sync(refs.rows[sq.id].lane, barSpecs(sq));
   drawInspector();
   renderOutcomes();
   renderStrip();
   renderToggles();
+  for (const inp of document.querySelectorAll('.tpin')) if (document.activeElement !== inp) inp.value = state.throughput[inp.dataset.tp];
+  drawLog();
 }
 
 // ---- changing the plan ------------------------------------------------------------------------------------------------
-function change(fn) {
-  const before = model;
-  const prev = state.items;
-  const items = fn(prev);
-  if (items === prev) return;
-  state = { ...state, items };
+const today = () => new Date().toISOString().slice(0, 10);
+const signed = (k, v) => (v ? (k.unit === 'gbp' ? fmtMoney(v, true) : fmtDelta(k, v)) : 'none');
+
+// every change is one undo step and one draft entry in the decisions log
+function commit(text, next) {
+  const prev = state;
+  const nextState = { ...state, ...next };
+  const after = computeModel(data, nextState);
+  const diff = compareModels(data, model, after, nextState.items);
+  const entry = { id: ++seq, text, ...describeDiff(data, diff, nextState.items), note: '', owner: '', date: today() };
+  past.push(prev);
+  state = { ...nextState, log: [entry, ...prev.log] };
   render();
-  const diff = compareModels(data, before, model, state.items);
   $('#live').textContent = announcement(data, diff, state.items);
 }
-function select(id) {
-  ui.selected = ui.selected === id ? null : id;
+function undo() {
+  if (!past.length) return;
+  const undone = state.log[0];
+  state = past.pop();
+  render();
+  $('#live').textContent = 'Undone' + (undone ? ': ' + undone.text : '') + '.';
+}
+function reset() {
+  if (JSON.stringify([state.items, state.throughput]) === JSON.stringify([baselineState.items, baselineState.throughput]) && !state.log.length) return;
+  past.push(state);
+  state = structuredClone(baselineState);
+  render();
+  $('#live').textContent = 'Plan reset to baseline. Undo brings the last plan back.';
+}
+
+const actions = {
+  size(id, size) {
+    const it = itemById(id); if (it.size === size) return;
+    commit(`Resized "${it.title}" from ${SIZE_NAMES[it.size]} to ${SIZE_NAMES[size]} (${SIZE_THREADS[it.size]} to ${SIZE_THREADS[size]} threads)`, { items: setSize(state.items, id, size) });
+  },
+  resize(id, dir) { const it = itemById(id); const to = SIZES[SIZES.indexOf(it.size) + dir]; if (to) actions.size(id, to); },
+  priority(id, dir) {
+    const it = itemById(id), items = reprioritise(state.items, id, dir);
+    if (items === state.items) return;
+    const now = items.find((i) => i.id === id).priority;
+    commit(`Moved "${it.title}" ${dir < 0 ? 'earlier' : 'later'} in ${shortSquad(squadById(it.squad))} (priority ${it.priority} to ${now})`, { items });
+  },
+  moveTo(id, index) {
+    const it = itemById(id), items = moveTo(state.items, id, index);
+    const now = items.find((i) => i.id === id).priority;
+    if (now === it.priority) return;
+    commit(`Moved "${it.title}" ${now < it.priority ? 'earlier' : 'later'} in ${shortSquad(squadById(it.squad))} (priority ${it.priority} to ${now})`, { items });
+  },
+  include(id) {
+    const it = itemById(id);
+    commit(`${it.included === false ? 'Included' : 'Excluded'} "${it.title}" ${it.included === false ? 'in' : 'from'} the plan`, { items: toggleIncluded(state.items, id) });
+  },
+  throughput(sqId, n) {
+    if (n === state.throughput[sqId]) return;
+    commit(`Changed ${shortSquad(squadById(sqId))} throughput from ${state.throughput[sqId]} to ${n} threads a month`, { throughput: { ...state.throughput, [sqId]: n } });
+  },
+  change(id, krId, amount) {
+    const it = itemById(id), k = krById(krId), was = (it.changes || {})[krId] || 0;
+    if (amount === was) return;
+    commit(`Changed predicted change for "${it.title}" on key result ${krId} from ${signed(k, was)} to ${signed(k, amount)}`, { items: setChange(state.items, id, krId, amount) });
+  },
+};
+
+function select(id, toggle = true) {
+  ui.selected = toggle && ui.selected === id ? null : id;
   if (ui.selected) ui.kr = null;
   render();
 }
@@ -442,37 +514,216 @@ function selectKr(id) {
   if (ui.kr) ui.selected = null;
   render();
 }
-function reset() {
-  state = structuredClone(baselineState);
-  render();
-  $('#live').textContent = 'Plan reset to baseline.';
+function focusItem(id) {
+  const n = $(`.lane button[data-id="${id}"]`) || $(`.later-card[data-id="${id}"]`);
+  if (n) n.focus();
 }
 
+// ---- keyboard: arrows move the selection, Alt+arrows reprioritise ---------------------------------------------------
+function navigate(key) {
+  const seqs = data.squads.map((sq) => squadSequence(state.items, model.sched, sq.id));
+  const firstOf = (arr) => arr.find((i) => model.sched.items[i.id].scheduled) || arr[0];
+  let target = null;
+  if (!ui.selected) target = firstOf(seqs.find((a) => a.length) || []);
+  else {
+    const it = itemById(ui.selected);
+    const si = data.squads.findIndex((s) => s.id === it.squad);
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      const arr = seqs[si], i = arr.indexOf(it) + (key === 'ArrowRight' ? 1 : -1);
+      target = arr[Math.max(0, Math.min(arr.length - 1, i))];
+    } else {
+      const step = key === 'ArrowDown' ? 1 : -1;
+      let ti = si + step;
+      while (ti >= 0 && ti < seqs.length && !seqs[ti].length) ti += step;
+      if (ti < 0 || ti >= seqs.length) return;
+      const arr = seqs[ti], r = model.sched.items[it.id];
+      const sched = arr.filter((i) => model.sched.items[i.id].scheduled);
+      if (r.scheduled && sched.length) {
+        const mid = (r.startPos + r.finishPos) / 2;
+        const mids = (i) => { const q = model.sched.items[i.id]; return (q.startPos + q.finishPos) / 2; };
+        target = sched.reduce((best, i) => (Math.abs(mids(i) - mid) < Math.abs(mids(best) - mid) ? i : best), sched[0]);
+      } else target = arr[arr.length - 1];
+    }
+  }
+  if (!target) return;
+  select(target.id, false);
+  focusItem(target.id);
+}
+
+function openKeys() {
+  const d = $('#keys');
+  const rows = [['← → ↑ ↓', 'Move the selection (left and right within a squad, up and down between squads)'], ['Alt + ↑ / ↓', 'Raise or lower the selected item in its squad\'s priority'], ['[  ]', 'Make the selected item smaller or bigger'], ['X', 'Include or exclude the selected item'], ['G', 'Show or hide ghost outlines of the baseline plan'], ['I', 'Investment view: colour by category'], ['V', 'Table view'], ['L', 'Decisions log'], ['Ctrl + Z', 'Undo'], ['R', 'Reset to baseline'], ['Esc', 'Close a panel, or clear the selection'], ['?', 'This list']];
+  d.innerHTML = `<h2>Keyboard</h2><table>${rows.map(([k, t]) => `<tr><th scope="row"><kbd>${esc(k)}</kbd></th><td>${esc(t)}</td></tr>`).join('')}</table><form method="dialog"><button class="tbtn" autofocus>Close</button></form>`;
+  if (!d.open) d.showModal();
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input, textarea, select') ) { if (e.key === 'Escape') e.target.blur(); return; }
+  if ($('#keys').open) return;
+  const k = e.key;
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
+  if (e.ctrlKey || e.metaKey) return;
+  if (e.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) {
+    if (!ui.selected) return;
+    e.preventDefault(); const id = ui.selected;
+    actions.priority(id, k === 'ArrowUp' ? -1 : 1); focusItem(id); return;
+  }
+  if (e.altKey) return;
+  if (k.startsWith('Arrow')) { if (e.target !== document.body && !e.target.closest('.board')) return; e.preventDefault(); navigate(k); return; }
+  const lower = k.toLowerCase();
+  if (lower === 'g') { ui.ghosts = !ui.ghosts; render(); }
+  else if (lower === 'r') reset();
+  else if (lower === 'l') toggleLog();
+  else if (k === '?') openKeys();
+  else if (k === '[' && ui.selected) { const id = ui.selected; actions.resize(id, -1); focusItem(id); }
+  else if (k === ']' && ui.selected) { const id = ui.selected; actions.resize(id, 1); focusItem(id); }
+  else if (lower === 'x' && ui.selected) { const id = ui.selected; actions.include(id); focusItem(id); }
+  else if (k === 'Escape') {
+    const p = $('#legendPop');
+    if (p && !p.hidden) { p.hidden = true; $('#legendInfo').setAttribute('aria-expanded', 'false'); $('#legendInfo').focus(); }
+    else if (ui.log) toggleLog();
+    else if (ui.selected || ui.kr) { ui.selected = null; ui.kr = null; render(); }
+  }
+});
+
+// ---- decisions log ---------------------------------------------------------------------------------------------------
+let logTrigger = null;
+function toggleLog() {
+  ui.log = !ui.log;
+  const dr = $('#logDrawer');
+  if (ui.log) { logTrigger = document.activeElement; dr._sig = null; }
+  render();
+  if (ui.log) $('#logClose').focus(); else if (logTrigger && logTrigger.isConnected) logTrigger.focus(); else $('[data-tog="log"]').focus();
+}
+function logText() {
+  const lines = ['Decisions log: Planning view, 2027 (illustrative data)', ''];
+  [...state.log].reverse().forEach((e, i) => {
+    lines.push(`${i + 1}. ${e.text}`);
+    lines.push(`   Date: ${e.date}   Owner: ${e.owner || 'not set'}`);
+    if (e.moved.length) lines.push('   Items moved: ' + e.moved.join('; '));
+    if (e.statuses.length) lines.push('   Key results: ' + e.statuses.join('; '));
+    if (e.value.length) lines.push('   Value: ' + e.value.join('; '));
+    if (!e.moved.length && !e.statuses.length && !e.value.length) lines.push('   No finish moved by a week or more.');
+    lines.push('   Decision: ' + (e.note.trim() || 'not recorded'));
+    lines.push('');
+  });
+  return lines.join('\n');
+}
+function drawLog() {
+  const dr = $('#logDrawer');
+  dr.hidden = !ui.log;
+  if (!ui.log) return;
+  const sig = state.log.map((e) => e.id).join(',');
+  if (dr._sig === sig) return;
+  dr._sig = sig;
+  dr.innerHTML = `<div class="dhead"><h2 id="logTitle">Decisions log</h2>
+      <button type="button" class="tbtn" id="logCopy" ${state.log.length ? '' : 'disabled'}>Copy as text</button>
+      <button type="button" class="tbtn" id="logClose" aria-label="Close the decisions log">Close</button></div>
+    <p class="dsub">Every change to the plan is drafted here with what moved because of it. Add the decision, an owner and a date, then copy it into the minutes.</p>
+    ${state.log.length ? `<ol class="entries" reversed>${state.log.map((e) => `<li class="entry" data-eid="${e.id}">
+      <p class="etext">${esc(e.text)}</p>
+      ${e.moved.length || e.statuses.length || e.value.length ? `<ul class="what">${[...e.moved.map((t) => ['Item', t]), ...e.statuses.map((t) => ['Key result', t]), ...e.value.map((t) => ['Value', t])].map(([a, t]) => `<li><b>${a}:</b> ${esc(t)}</li>`).join('')}</ul>` : '<p class="muted">No finish moved by a week or more.</p>'}
+      <label class="fld">Decision note<textarea rows="2" data-e="note" placeholder="What was decided, and why">${esc(e.note)}</textarea></label>
+      <div class="two"><label class="fld">Owner<select data-e="owner"><option value="">Choose a role</option>${data.ownerRoles.map((r) => `<option${e.owner === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
+      <label class="fld">Date<input type="date" data-e="date" value="${e.date}"></label></div>
+      <button type="button" class="tbtn small" data-e="remove">Remove this entry</button></li>`).join('')}</ol>` : '<p class="muted">Nothing yet. Move, resize or exclude some work, or edit a throughput or a predicted change.</p>'}`;
+}
+document.addEventListener('input', (e) => {
+  const li = e.target.closest('.entry'); const fld = e.target.dataset && e.target.dataset.e;
+  if (!li || !fld || fld === 'remove') return;
+  const en = state.log.find((x) => x.id === +li.dataset.eid); if (en) en[fld] = e.target.value;
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.matches && t.matches('.entry [data-e]')) { const en = state.log.find((x) => x.id === +t.closest('.entry').dataset.eid); if (en) en[t.dataset.e] = t.value; return; }
+  if (t.classList.contains('tpin')) {
+    const n = Math.round(Number(t.value));
+    if (!Number.isFinite(n) || n < 1 || n > 99) { t.value = state.throughput[t.dataset.tp]; return; }
+    actions.throughput(t.dataset.tp, n); return;
+  }
+  if (t.dataset.pc && ui.selected) {
+    const k = krById(t.dataset.pc), v = Number(t.value);
+    if (t.value === '' || !Number.isFinite(v)) { render(); return; }
+    actions.change(ui.selected, k.id, fromField(k, v)); return;
+  }
+  if (t.dataset.pcadd !== undefined && ui.selected && t.value) {
+    const k = krById(t.value);
+    actions.change(ui.selected, k.id, k.unit === 'gbp' ? 50000 : k.direction === 'down' ? -1 : 1);
+    const n = $(`[data-pc="${k.id}"]`); if (n) n.focus();
+  }
+});
+
+// ---- clicks and dragging ---------------------------------------------------------------------------------------------
+let drag = null, justDragged = false;
 document.addEventListener('click', (e) => {
+  if (justDragged) return;
   const act = e.target.closest('[data-act]');
   if (act && ui.selected) {
-    const id = ui.selected;
-    if (act.dataset.act === 'size') change((items) => setSize(items, id, act.dataset.size));
-    if (act.dataset.act === 'up') change((items) => reprioritise(items, id, -1));
-    if (act.dataset.act === 'down') change((items) => reprioritise(items, id, 1));
-    if (act.dataset.act === 'include') change((items) => toggleIncluded(items, id));
+    const id = ui.selected, a = act.dataset.act;
+    if (a === 'size') actions.size(id, act.dataset.size);
+    if (a === 'up') actions.priority(id, -1);
+    if (a === 'down') actions.priority(id, 1);
+    if (a === 'include') actions.include(id);
     return;
   }
+  if (e.target.id === 'logClose') { toggleLog(); return; }
+  if (e.target.id === 'logCopy') {
+    const text = logText();
+    const done = () => { $('#live').textContent = 'Decisions log copied as plain text.'; e.target.textContent = 'Copied'; setTimeout(() => { e.target.textContent = 'Copy as text'; }, 1800); };
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done, () => {
+      const ta = Object.assign(document.createElement('textarea'), { value: text }); document.body.append(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (_) { /* nothing more to do */ } ta.remove();
+    });
+    return;
+  }
+  const rm = e.target.closest('[data-e="remove"]');
+  if (rm) { const id = +rm.closest('.entry').dataset.eid; state = { ...state, log: state.log.filter((x) => x.id !== id) }; render(); $('#live').textContent = 'Log entry removed. The change to the plan stays.'; return; }
   const tog = e.target.closest('[data-tog]');
-  if (tog) { if (tog.dataset.tog === 'ghosts') { ui.ghosts = !ui.ghosts; render(); } if (tog.dataset.tog === 'reset') reset(); return; }
+  if (tog) {
+    const t = tog.dataset.tog;
+    if (t === 'ghosts') { ui.ghosts = !ui.ghosts; render(); }
+    if (t === 'reset') reset();
+    if (t === 'undo') undo();
+    if (t === 'log') toggleLog();
+    if (t === 'keys') openKeys();
+    return;
+  }
   const krBtn = e.target.closest('[data-kr]');
   if (krBtn) { selectKr(krBtn.dataset.kr); return; }
   const t = e.target.closest('[data-id]');
   if (t && (t.closest('.lane') || t.closest('.later'))) { select(t.dataset.id); return; }
   if (!e.target.closest('.legend')) { const p = $('#legendPop'); if (p && !p.hidden) { p.hidden = true; $('#legendInfo').setAttribute('aria-expanded', 'false'); } }
-  if (e.target.closest('.rowplot, .board') && !e.target.closest('button') && (ui.selected || ui.kr)) { ui.selected = null; ui.kr = null; render(); }
+  if (e.target.closest('.rowplot, .board') && !e.target.closest('button, input') && (ui.selected || ui.kr)) { ui.selected = null; ui.kr = null; render(); }
 });
-document.addEventListener('keydown', (e) => {
-  if (e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase();
-  if (k === 'g') { ui.ghosts = !ui.ghosts; render(); }
-  if (k === 'r') reset();
+
+// drag a bar sideways to change its priority; the same thing is available from the keyboard (Alt + arrows) and the Earlier and Later buttons
+document.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const b = e.target.closest('.lane [data-id]');
+  if (!b || b.classList.contains('ghost')) return;
+  drag = { id: b.dataset.id, x0: e.clientX, started: false, lane: b.closest('.lane') };
 });
+document.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x0;
+  if (!drag.started && Math.abs(dx) > 8) { drag.started = true; hideTip(); document.body.classList.add('dragging'); }
+  if (drag.started) for (const n of drag.lane.querySelectorAll(`[data-id="${drag.id}"]`)) { n.style.transform = `translateX(${dx}px)`; n.classList.add('drag'); }
+});
+document.addEventListener('pointerup', (e) => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  document.body.classList.remove('dragging');
+  for (const n of d.lane.querySelectorAll(`[data-id="${d.id}"]`)) { n.style.transform = ''; n.classList.remove('drag'); }
+  if (!d.started) return;
+  justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+  const dropX = e.clientX - d.lane.getBoundingClientRect().left;
+  const it = itemById(d.id);
+  const others = state.items.filter((i) => i.squad === it.squad && i.id !== d.id).sort((a, b) => a.priority - b.priority);
+  const timed = others.filter((i) => model.sched.items[i.id].scheduled).sort((a, b) => model.sched.items[a.id].startPos - model.sched.items[b.id].startPos);
+  const before = timed.find((i) => { const r = model.sched.items[i.id]; return xOf((r.startPos + r.finishPos) / 2) > dropX; });
+  const idx = before ? others.indexOf(before) : (timed.length ? others.indexOf(timed[timed.length - 1]) + 1 : others.length);
+  actions.moveTo(d.id, idx);
+});
+document.addEventListener('pointercancel', () => { if (drag) { for (const n of drag.lane.querySelectorAll(`[data-id="${drag.id}"]`)) { n.style.transform = ''; n.classList.remove('drag'); } drag = null; document.body.classList.remove('dragging'); } });
 
 const tip = $('#tip');
 function showTip(e) {
@@ -497,7 +748,7 @@ addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setT
 // ---- start -----------------------------------------------------------------------------------------------------------
 async function start() {
   data = await (await fetch('data.json')).json();
-  baselineState = { items: structuredClone(data.items), throughput: Object.fromEntries(data.squads.map((s) => [s.id, s.throughput])) };
+  baselineState = { items: structuredClone(data.items), throughput: Object.fromEntries(data.squads.map((s) => [s.id, s.throughput])), log: [] };
   state = structuredClone(baselineState);
   baselineModel = computeModel(data, baselineState);
   model = baselineModel;
