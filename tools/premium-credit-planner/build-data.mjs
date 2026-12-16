@@ -61,12 +61,12 @@ const objectives = [
 ];
 // neededBy is a month index, 0 = January. Two key results each: one measure, and for two objectives one money figure.
 const keyResults = [
-  { id: '1.1', objective: 1, title: 'Quotes decided in real time', unit: 'percent', direction: 'up', baseline: 62, target: 90, neededBy: 8 },
+  { id: '1.1', objective: 1, title: 'Quotes decided in real time', unit: 'percent', direction: 'up', baseline: 62, target: 90, neededBy: 8, worth: 20000 },
   { id: '1.2', objective: 1, title: 'Annualised finance revenue from in-journey decisions', unit: 'gbp', direction: 'up', baseline: 6200000, target: 9400000, neededBy: 11 },
-  { id: '2.1', objective: 2, title: 'Days to onboard a broker', unit: 'days', direction: 'down', baseline: 21, target: 7, neededBy: 5 },
+  { id: '2.1', objective: 2, title: 'Days to onboard a broker', unit: 'days', direction: 'down', baseline: 21, target: 7, neededBy: 5, worth: 25000 },
   { id: '2.2', objective: 2, title: 'Annualised revenue from new and retained brokers', unit: 'gbp', direction: 'up', baseline: 3100000, target: 3700000, neededBy: 8 },
-  { id: '3.1', objective: 3, title: 'Mid-term changes completed online', unit: 'percent', direction: 'up', baseline: 48, target: 78, neededBy: 6 },
-  { id: '3.2', objective: 3, title: 'Customers in difficulty contacted within three days', unit: 'percent', direction: 'up', baseline: 52, target: 85, neededBy: 6 },
+  { id: '3.1', objective: 3, title: 'Mid-term changes completed online', unit: 'percent', direction: 'up', baseline: 48, target: 78, neededBy: 6, worth: 15000 },
+  { id: '3.2', objective: 3, title: 'Customers in difficulty contacted within three days', unit: 'percent', direction: 'up', baseline: 52, target: 85, neededBy: 6, worth: 12000 },
 ];
 // earlier drafts had more key results; anything not listed here carries no predicted change (the honest trade-off)
 const KEEP = { '1.1': '1.1', '1.3': '1.2', '2.1': '2.1', '2.2': '2.2', '3.1': '3.1', '3.2': '3.2' };
@@ -127,8 +127,14 @@ const items = rows.map(([id, squad, title, size, category, priority, dependsOn, 
   changes: Object.fromEntries(Object.entries(changes).filter(([k]) => KEEP[k]).map(([k, v]) => [KEEP[k], v])), ...(extra || {}),
 }));
 
+// One currency: every key result has a worth in pounds a year per unit of improvement (money key results are already pounds).
+// Regulatory work carries a deadline (week of the year, 0 = week of 4 Jan) and the fine exposure it removes if it lands in time.
+const REG = { b4: [28, 250000], q4: [23, 900000], m4: [8, 300000], s2: [20, 1200000], f3: [27, 600000], p3: [18, 800000], c5: [26, 700000], d5: [43, 500000] };
+for (const it of items) if (REG[it.id]) it.regulatory = { deadlineWeek: REG[it.id][0], exposure: REG[it.id][1] };
+const costPerThread = 2000;
+
 const ownerRoles = ['Head of Agile Delivery', 'Product Director', 'Strategy and Portfolio lead', 'Squad product manager'];
 
-const data = { generated: 'seeded, invented data', squads, items, objectives, keyResults, calendar, ownerRoles };
+const data = { generated: 'seeded, invented data', squads, items, objectives, keyResults, calendar, ownerRoles, costPerThread };
 writeFileSync(OUT, JSON.stringify(data, null, 1) + '\n');
 console.log('wrote', OUT, items.length + ' items');

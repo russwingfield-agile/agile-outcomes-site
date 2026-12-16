@@ -190,7 +190,11 @@
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {}
+   "changes": {},
+   "regulatory": {
+    "deadlineWeek": 28,
+    "exposure": 250000
+   }
   },
   {
    "id": "q1",
@@ -250,7 +254,11 @@
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {}
+   "changes": {},
+   "regulatory": {
+    "deadlineWeek": 23,
+    "exposure": 900000
+   }
   },
   {
    "id": "q5",
@@ -324,7 +332,11 @@
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {}
+   "changes": {},
+   "regulatory": {
+    "deadlineWeek": 8,
+    "exposure": 300000
+   }
   },
   {
    "id": "m5",
@@ -370,7 +382,11 @@
    "status": "not-started",
    "included": true,
    "changes": {},
-   "earlyInput": true
+   "earlyInput": true,
+   "regulatory": {
+    "deadlineWeek": 20,
+    "exposure": 1200000
+   }
   },
   {
    "id": "s3",
@@ -461,7 +477,11 @@
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {}
+   "changes": {},
+   "regulatory": {
+    "deadlineWeek": 27,
+    "exposure": 600000
+   }
   },
   {
    "id": "f4",
@@ -522,7 +542,11 @@
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {}
+   "changes": {},
+   "regulatory": {
+    "deadlineWeek": 18,
+    "exposure": 800000
+   }
   },
   {
    "id": "p4",
@@ -603,7 +627,11 @@
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {}
+   "changes": {},
+   "regulatory": {
+    "deadlineWeek": 26,
+    "exposure": 700000
+   }
   },
   {
    "id": "d1",
@@ -670,7 +698,11 @@
    "done": 0,
    "status": "not-started",
    "included": true,
-   "changes": {}
+   "changes": {},
+   "regulatory": {
+    "deadlineWeek": 43,
+    "exposure": 500000
+   }
   }
  ],
  "objectives": [
@@ -696,7 +728,8 @@
    "direction": "up",
    "baseline": 62,
    "target": 90,
-   "neededBy": 8
+   "neededBy": 8,
+   "worth": 20000
   },
   {
    "id": "1.2",
@@ -716,7 +749,8 @@
    "direction": "down",
    "baseline": 21,
    "target": 7,
-   "neededBy": 5
+   "neededBy": 5,
+   "worth": 25000
   },
   {
    "id": "2.2",
@@ -736,7 +770,8 @@
    "direction": "up",
    "baseline": 48,
    "target": 78,
-   "neededBy": 6
+   "neededBy": 6,
+   "worth": 15000
   },
   {
    "id": "3.2",
@@ -746,7 +781,8 @@
    "direction": "up",
    "baseline": 52,
    "target": 85,
-   "neededBy": 6
+   "neededBy": 6,
+   "worth": 12000
   }
  ],
  "calendar": [
@@ -1308,5 +1344,6 @@
   "Product Director",
   "Strategy and Portfolio lead",
   "Squad product manager"
- ]
+ ],
+ "costPerThread": 2000
 }

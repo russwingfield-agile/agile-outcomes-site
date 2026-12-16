@@ -2,13 +2,14 @@
 import { computeModel, compareModels, reprioritise, moveTo, resize, setSize, setChange, toggleIncluded, SIZES, SIZE_THREADS, SIZE_NAMES, squadSequence } from './lib/engine.js';
 import { MONTHS, MONTHS_SHORT, CATEGORY_NAMES, CATEGORY_GLYPH, weekOf, sizeLabel, describeChange, fmtValue, fmtMoney, fmtDelta, statusText, STATUS_ICON, STATUS_SHORT } from './lib/format.js';
 import { announcement, describeDiff } from './lib/explain.js';
+import { valueModel, itemValue } from './lib/value.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SHARP = 26; // the first 26 weeks (January to June) are drawn in full
 const SVGNS = 'http://www.w3.org/2000/svg';
 
-let data, baselineState, baselineModel, state, model, starts;
+let data, baselineState, baselineModel, state, model, starts, vm, baselineVm;
 let past = [];
 const ui = { view: 'board', selected: null, kr: null, ghosts: true, printing: false, plotW: 1100, rove: null };
 const L = { rowH: 70, laneTop: 34, laneH: 31, label: 272, later: 272, sharpPx: 28, fadedPx: 14, stripRow: 30, hdr: 62 };
@@ -284,19 +285,18 @@ const unitLabel = (k) => (k.unit === 'gbp' ? '£k annualised' : k.unit === 'perc
 const toField = (k, v) => (k.unit === 'gbp' ? +(v / 1000).toFixed(1) : v);
 const fromField = (k, v) => (k.unit === 'gbp' ? Math.round(v * 1000) : v);
 
+const roiText = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10) + '×';
+function valueLine(it) {
+  const v = vm.items[it.id];
+  return v.value ? `<b>worth ${fmtMoney(v.value)} a year</b> for ${fmtMoney(v.cost)} · <b>${roiText(v.roi)} return</b>` : it.regulatory ? `<b>removes ${fmtMoney(it.regulatory.exposure)} of fine exposure</b> for ${fmtMoney(v.cost)}` : `<b>no direct value</b>, costs ${fmtMoney(v.cost)}`;
+}
 function drawInspector() {
   const box = $('#inspector');
   const it = ui.selected && itemById(ui.selected);
   const active = document.activeElement;
   const f = active && box.contains(active) ? active.dataset.f : null;
-  if (!it) {
-    const b4 = itemById('b4');
-    const lastTxt = ui.last ? `<span class="hint last"><b>You changed:</b> ${esc(ui.last.text)}. <b>Result:</b> ${ui.last.flips.length ? esc(ui.last.flips.join('; ')) : 'no key result changes status, but the dates and values moved.'} <button type="button" class="tbtn small" data-tog="undo">Undo</button></span>` : '';
-    box.innerHTML = ui.kr
-      ? `<span class="hint">Showing the work that moves key result ${ui.kr}. Select a work item to see its detail and change it.</span>`
-      : lastTxt || `<span class="hint"><b>How to read this:</b> each key result lists the work that delivers it, soonest first. Select a work item to see which outcomes it moves, then change it. <button type="button" class="tbtn small" data-try="1">Try it: bring “${esc(b4.title)}” (mandatory) to the front</button></span><span class="catkey">${Object.entries(CATEGORY_NAMES).map(([c, n]) => `<span class="cat-${c}">${CATEGORY_GLYPH[c]} ${n}</span>`).join('')}</span>`;
-    return;
-  }
+  box.hidden = !it;
+  if (!it) { box.innerHTML = ''; return; }
   const r = model.sched.items[it.id];
   const dep = it.dependsOn && itemById(it.dependsOn);
   const depTxt = dep ? ` · needs <b>${esc(dep.title)}</b> (${esc(shortSquad(squadById(dep.squad)))})` + (r.readyWeek != null && r.waiting.length ? `, ready ${weekOf(data.calendar, r.readyWeek)}` : '') : '';
@@ -305,7 +305,7 @@ function drawInspector() {
   const links = Object.entries(it.changes || {}).filter(([, v]) => v);
   const unlinked = data.keyResults.filter((k) => !(it.changes || {})[k.id]);
   box.innerHTML = `<div class="irow"><div class="ihead"><h2>${esc(it.title)}${it.earlyInput ? ' <span class="tag" title="Early risk, compliance and operations input needed">early risk, compliance and operations input</span>' : ''}</h2>
-    <span class="meta">${esc(shortSquad(squadById(it.squad)))} · ${CATEGORY_GLYPH[it.category]} ${CATEGORY_NAMES[it.category]} · ${it.status === 'in-play' ? `in play, ${Math.min(it.done, SIZE_THREADS[it.size])} of ${SIZE_THREADS[it.size]} threads done` : 'not started'} · priority ${pos + 1} of ${order.length} · ${finishText(it)}${depTxt}</span></div>
+    <span class="meta">${esc(shortSquad(squadById(it.squad)))} · ${valueLine(it)} · ${CATEGORY_GLYPH[it.category]} ${CATEGORY_NAMES[it.category]} · ${it.status === 'in-play' ? `in play, ${Math.min(it.done, SIZE_THREADS[it.size])} of ${SIZE_THREADS[it.size]} threads done` : 'not started'} · priority ${pos + 1} of ${order.length} · ${finishText(it)}${depTxt}</span></div>
     <div class="ctl" role="group" aria-label="Size">
       <span class="ctl-l">Size</span>${SIZES.map((s) => `<button type="button" class="seg" data-act="size" data-size="${s}" data-f="size-${s}" aria-pressed="${it.size === s}" title="${sizeLabel(s)}">${s}<small>${SIZE_THREADS[s]}</small></button>`).join('')}
     </div>
@@ -433,12 +433,12 @@ function renderRealism() {
   }
 }
 
-// ---- the planning board: outcomes first, with the work that delivers each one -------------------------------------------
-// each piece of work sits under one key result (the one with the fewest so far), and lists its other effects on the card
+// ---- the planning board: outcomes first, then the work that delivers them, then the teams ---------------------------------
 let primary = {};
 function assignPrimary() {
   const n = {}; primary = {};
   for (const it of state.items) {
+    if (it.regulatory) continue;
     const ks = Object.entries(it.changes || {}).filter(([, v]) => v).map(([k]) => k);
     if (!ks.length) continue;
     const k = ks.reduce((a, b) => ((n[b] || 0) < (n[a] || 0) ? b : a));
@@ -460,51 +460,112 @@ function finishLabel(it) {
   const r = model.sched.items[it.id], z = zoneOf(it);
   return z === 'out' ? 'Left out' : z === 'later' ? 'Not in 2027' : z === 'h2' ? 'After June · ' + MONTHS_SHORT[r.finishMonth] : 'Done ' + MONTHS_SHORT[r.finishMonth];
 }
+function regStatus(it) {
+  const x = vm.reg.find((r) => r.id === it.id);
+  const when = weekOf(data.calendar, it.regulatory.deadlineWeek).replace('week of ', '');
+  return x.state === 'met'
+    ? `<span class="reg ok"><span aria-hidden="true">✓</span> Deadline ${when}: met</span>`
+    : `<span class="reg bad"><span aria-hidden="true">!</span> Deadline ${when}: ${x.lateWeeks == null ? 'not done' : x.lateWeeks + ' week' + (x.lateWeeks === 1 ? '' : 's') + ' late'}. ${fmtMoney(x.exposure)} exposure</span>`;
+}
 function cardHtml(it, kr) {
-  const r = model.sched.items[it.id], g = baselineModel.sched.items[it.id], z = zoneOf(it);
-  const links = Object.entries(it.changes || {}).filter(([, v]) => v);
+  const r = model.sched.items[it.id], g = baselineModel.sched.items[it.id], z = zoneOf(it), v = vm.items[it.id];
+  const links = Object.entries(it.changes || {}).filter(([, x]) => x);
   const dep = it.dependsOn && itemById(it.dependsOn);
   const was = g.scheduled && r.scheduled && g.finishMonth !== r.finishMonth ? `<span class="was">was ${MONTHS_SHORT[g.finishMonth]}</span>` : '';
   const rel = ui.selected ? relatedIds(ui.selected) : null;
-  const cls = ['card', 'cat-' + it.category, 'z-' + z, ui.selected === it.id ? 'selected' : '', rel && rel.has(it.id) ? 'rel' : '', ui.kr ? ((it.changes || {})[ui.kr] ? 'rel' : 'dim') : ''].filter(Boolean).join(' ');
+  const cls = ['card', 'cat-' + it.category, 'z-' + z, ui.selected === it.id ? 'selected' : '', rel && rel.has(it.id) ? 'rel' : ''].filter(Boolean).join(' ');
+  const money = v.value ? `<span class="val"><b>${fmtMoney(v.value)}</b> a year · <b>${roiText(v.roi)}</b> return</span>` : it.regulatory ? `<span class="val"><b>${fmtMoney(it.regulatory.exposure)}</b> fine exposure removed</span>` : `<span class="val none">no direct value</span>`;
   return `<button type="button" class="${cls}" data-id="${it.id}" tabindex="${ui.rove === it.id ? 0 : -1}" aria-pressed="${ui.selected === it.id}" aria-label="${esc(ariaLabel(it))}">
     <span class="ctop"><b class="sz">${it.size}</b><span class="ctitle">${esc(it.title)}</span></span>
-    <span class="cmeta">${links.map(([id, v]) => `<span class="eff${id === kr ? ' main' : ''}">${id === kr ? '' : 'also '}${id} ${esc(signedShort(krById(id), v))}</span>`).join('')}</span>
+    ${money}
+    ${links.length > 1 || (links.length && kr !== links[0][0]) ? `<span class="cmeta">${links.map(([id, x]) => `<span class="eff${id === kr ? ' main' : ''}">${id} ${esc(signedShort(krById(id), x))}</span>`).join('')}</span>` : ''}
+    ${it.regulatory ? regStatus(it) : ''}
     <span class="cfoot"><span class="fin">${finishLabel(it)}</span>${was}<span class="sq">${esc(shortSquad(squadById(it.squad)))}</span>${dep && r.waiting.length ? `<span class="dep">⏸ waits for ${esc(dep.title)}</span>` : ''}</span></button>`;
 }
 function renderPlan() {
   const box = $('#plan');
   const a = document.activeElement;
   const fid = a && a.classList && a.classList.contains('card') ? a.dataset.id : null;
+  const ftp = a && a.classList && a.classList.contains('tpin') && box.contains(a) ? a.dataset.tp : null;
   const linked = new Set();
+  const maxKr = Math.max(...Object.values(vm.byKr).map((x) => Math.max(x.target, x.planned)));
   const cols = data.objectives.map((o) => {
     const st = model.objectives[o.id];
     const krs = data.keyResults.filter((k) => k.objective === o.id).map((k) => {
-      const s = model.status[k.id], cur = model.series[k.id];
+      const s = model.status[k.id], cur = model.series[k.id], w = vm.byKr[k.id];
       const its = state.items.filter((i) => primaryKr(i) === k.id).sort(byFinish);
       its.forEach((i) => linked.add(i.id));
-      const on = `${ui.kr === k.id ? ' on' : ''}${ui.selected && (itemById(ui.selected).changes || {})[k.id] ? ' linked' : ''}`;
+      const on = ui.selected && (itemById(ui.selected).changes || {})[k.id] ? ' linked' : '';
       return `<section class="krblock st-${s.state}" aria-label="Key result ${k.id}">
-        <button type="button" class="kr-head krrow${on}" data-kr="${k.id}" aria-pressed="${ui.kr === k.id}" aria-label="Key result ${k.id}, ${esc(k.title)}, from ${fmtValue(k, k.baseline)} to ${fmtValue(k, k.target)}. ${esc(statusText(k, s))}. Select to highlight its work.">
+        <div class="kr-head${on}">
           <span class="kt"><b>${k.id}</b> ${esc(k.title)}</span>
           <span class="kgoal">${fmtValue(k, k.baseline)} now → ${fmtValue(k, k.target)}${k.neededBy != null ? ' by ' + MONTHS_SHORT[k.neededBy] : ''}${k.direction === 'down' ? ' (lower is better)' : ''}</span>
           <span class="kstat"><span class="sst st-${s.state}"><span class="ic" aria-hidden="true">${STATUS_ICON[s.state]}</span>${STATUS_SHORT[s.state]}</span><span class="vv">End of June <b>${kv(k, cur[5])}</b> · December <b>${kv(k, cur[11])}</b></span></span>
-        </button>
+          <span class="worth" role="img" aria-label="Worth ${fmtMoney(w.planned)} a year in this plan, against ${fmtMoney(w.target)} at target"><span class="wbar"><i style="width:${Math.min(100, (w.planned / maxKr) * 100)}%"></i><u style="left:${(w.target / maxKr) * 100}%"></u></span><span class="wtxt"><b>${fmtMoney(w.planned)}</b> a year <small>target ${fmtMoney(w.target)}</small></span></span>
+        </div>
         <div class="cards">${its.map((i) => cardHtml(i, k.id)).join('') || '<p class="none">Nothing in the plan moves this yet.</p>'}</div></section>`;
     }).join('');
     return `<section class="obj st-${st}" aria-label="Objective ${o.id}"><header class="ohead"><span class="ob">Objective ${o.id}</span><h3>${esc(o.title)}</h3><span class="sst st-${st}"><span class="ic" aria-hidden="true">${STATUS_ICON[st]}</span>${STATUS_SHORT[st]}</span></header>${krs}</section>`;
   }).join('');
+  const regs = state.items.filter((i) => i.regulatory).sort((a, b) => a.regulatory.deadlineWeek - b.regulatory.deadlineWeek);
+  regs.forEach((i) => linked.add(i.id));
+  const tot = vm.total, bad = vm.reg.filter((x) => x.state === 'missed').length;
+  const regCol = `<section class="obj reg-col ${bad ? 'st-late' : 'st-on-time'}" aria-label="Regulatory"><header class="ohead"><span class="ob">Regulatory</span><h3>Meet every regulatory deadline and avoid fines</h3>
+    <span class="sst ${bad ? 'st-late' : 'st-on-time'}"><span class="ic" aria-hidden="true">${bad ? '!' : '✓'}</span>${bad ? `${bad} of ${vm.reg.length} deadlines missed` : `All ${vm.reg.length} deadlines met`}</span></header>
+    <div class="krblock"><div class="cards one">${regs.map((i) => cardHtml(i, null)).join('')}</div></div></section>`;
   const rest = state.items.filter((i) => !linked.has(i.id)).sort(byFinish);
-  box.innerHTML = `<div class="objs">${cols}</div>
-    <section class="keep" aria-label="Work that moves no key result"><h3>Also in the plan: work that moves no key result <span>It still uses capacity, so it can push outcome work later.</span></h3>
+  const best = Math.max(...data.squads.map((sq) => vm.squads[sq.id].roi), 1), maxV = Math.max(...data.squads.map((sq) => vm.squads[sq.id].value), 1);
+  const teams = data.squads.map((sq) => {
+    const x = vm.squads[sq.id], was = baselineVm.squads[sq.id].value;
+    return `<div class="team"><h4 title="${esc(sq.name)}">${esc(shortSquad(sq))}</h4>
+      <label class="tp"><input class="tpin" type="number" min="1" max="99" step="1" inputmode="numeric" data-tp="${sq.id}" value="${state.throughput[sq.id]}" aria-label="Throughput for ${esc(sq.name)}, threads a month"> threads a month</label>
+      <div class="tv"><b>${x.value ? fmtMoney(x.value) : '—'}</b> a year delivered${Math.abs(x.value - was) > 1000 ? ` <span class="was">was ${fmtMoney(was)}</span>` : ''}</div>
+      <span class="wbar" role="img" aria-label="Value delivered ${fmtMoney(x.value)}"><i style="width:${(x.value / maxV) * 100}%"></i></span>
+      <div class="tr">${fmtMoney(x.spend)} spent · <b>${x.value ? roiText(x.roi) + ' return' : 'enabling work'}</b></div></div>`;
+  }).join('');
+  box.innerHTML = `<div class="objs">${cols}${regCol}</div>
+    <section class="teams" aria-label="Teams: what each delivers and the return"><h3>Teams <span>What each squad delivers in 2027, what it costs, and the return. Change a squad's pace to see it move.</span></h3><div class="tgrid">${teams}</div></section>
+    <section class="keep" aria-label="Enabling work"><h3>Enabling work <span>Moves no key result directly, but uses capacity and can push outcome work later.</span></h3>
     <div class="cards flat">${rest.map((i) => cardHtml(i, null)).join('')}</div></section>`;
   if (fid) { const n = box.querySelector(`.card[data-id="${fid}"]`); if (n) n.focus(); }
+  if (ftp) { const n = box.querySelector(`.tpin[data-tp="${ftp}"]`); if (n) n.focus(); }
+}
+
+// ---- the headline: one number that moves when the plan moves ----------------------------------------------------------
+const shown = { inYear: null };
+function tween(el, from, to) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || from == null || from === to) { el.textContent = fmtMoney(to); return; }
+  const t0 = performance.now();
+  const step = (t) => { const p = Math.min(1, (t - t0) / 450); el.textContent = fmtMoney(from + (to - from) * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function renderHeadline() {
+  const t = vm.total, b = baselineVm.total;
+  const d = t.inYear - b.inYear;
+  const dTxt = Math.abs(d) < 500 ? 'Same as the starting plan' : `${d > 0 ? '▲' : '▼'} ${fmtMoney(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than the starting plan`;
+  const bad = vm.reg.filter((x) => x.state === 'missed');
+  const last = ui.last ? `<p class="last"><b>You changed:</b> ${esc(ui.last.text)}. ${ui.last.flips.length ? '<b>Key results:</b> ' + esc(ui.last.flips.join('; ')) + '.' : ''} <button type="button" class="tbtn small" data-tog="undo">Undo</button></p>`
+    : `<p class="last"><button type="button" class="tbtn small try" data-try="1">Try it: bring “${esc(itemById('p4').title)}” to the front of Partner integrations</button> <span class="muted">then watch the numbers</span></p>`;
+  const box = $('#headline');
+  const was = box.dataset.val ? Number(box.dataset.val) : null;
+  box.dataset.val = t.inYear;
+  box.innerHTML = `<div class="hl-main"><span class="hl-label">Value delivered in 2027</span><b class="hl-num" id="hlNum">${fmtMoney(was == null ? t.inYear : was)}</b><span class="hl-delta ${d > 500 ? 'up' : d < -500 ? 'down' : ''}">${dTxt}</span></div>
+    <div class="hl-stats">
+      <div class="stat"><span>Run rate by end of June</span><b>${fmtMoney(t.june)}</b><small>a year</small></div>
+      <div class="stat"><span>Run rate by end of December</span><b>${fmtMoney(t.dec)}</b><small>a year</small></div>
+      <div class="stat"><span>Return on the work</span><b>${roiText(t.returnPer)}</b><small>for every £1 spent</small></div>
+      <div class="stat ${bad.length ? 'bad' : 'good'}"><span>Regulatory</span><b><span aria-hidden="true">${bad.length ? '!' : '✓'}</span> ${bad.length ? fmtMoney(t.atRisk) + ' at risk' : 'All deadlines met'}</b><small>${vm.reg.length - bad.length} of ${vm.reg.length} deadlines met</small></div>
+    </div>
+    ${last}
+    <span class="catkey" aria-label="Key to categories">${Object.entries(CATEGORY_NAMES).map(([c, n]) => `<span class="cat-${c}">${CATEGORY_GLYPH[c]} ${n}</span>`).join('')}</span>`;
+  tween($('#hlNum'), was, t.inYear);
 }
 const signedShort = (k, v) => (k.unit === 'gbp' ? fmtMoney(v, true) : (v < 0 ? '−' : '+') + Math.abs(v) + (k.unit === 'percent' ? ' pts' : ' days'));
 
 // ---- render everything ------------------------------------------------------------------------------------------------
 function render() {
   model = computeModel(data, state);
+  vm = valueModel(data, state, model);
   assignPrimary();
   const roadmap = ui.view === 'roadmap';
   $('#board').hidden = !roadmap; $('#plan').hidden = roadmap; $('#strip').style.display = roadmap ? '' : 'none';
@@ -517,6 +578,7 @@ function render() {
     for (const sq of data.squads) sync(refs.rows[sq.id].lane, barSpecs(sq));
   } else renderPlan();
   drawInspector();
+  renderHeadline();
   if (roadmap) { renderStrip(); renderRealism(); }
   renderToggles();
   for (const inp of document.querySelectorAll('.tpin')) if (document.activeElement !== inp) inp.value = state.throughput[inp.dataset.tp];
@@ -530,12 +592,11 @@ function commit(text, next) {
   const nextState = { ...state, ...next };
   const diff = compareModels(data, model, computeModel(data, nextState), nextState.items);
   past.push({ state, text });
-  const before = model.status;
+  const before = model.status, after = computeModel(data, nextState).status;
+  ui.last = { text, flips: data.keyResults.filter((k) => before[k.id].state !== after[k.id].state).map((k) => `${k.id} ${k.title}: ${STATUS_SHORT[before[k.id].state]} → ${STATUS_SHORT[after[k.id].state]}`) };
   state = nextState;
   render();
-  const flips = data.keyResults.filter((k) => before[k.id].state !== model.status[k.id].state).map((k) => `${k.id} ${k.title}: ${STATUS_SHORT[before[k.id].state]} → ${STATUS_SHORT[model.status[k.id].state]}`);
-  ui.last = { text, flips };
-  drawInspector();
+  const flips = ui.last.flips;
   $('#live').textContent = announcement(data, diff, state.items) + (flips.length ? ' ' + flips.join('. ') + '.' : '');
 }
 function undo() {
@@ -699,7 +760,7 @@ document.addEventListener('change', (e) => {
 let drag = null, justDragged = false;
 document.addEventListener('click', (e) => {
   if (justDragged) return;
-  if (e.target.closest('[data-try]')) { actions.moveTo('b4', 0); return; }
+  if (e.target.closest('[data-try]')) { actions.moveTo('p4', 0); return; }
   const act = e.target.closest('[data-act]');
   if (act && ui.selected) {
     const id = ui.selected, a = act.dataset.act;
@@ -785,6 +846,7 @@ async function start() {
   baselineState = { items: structuredClone(data.items), throughput: Object.fromEntries(data.squads.map((s) => [s.id, s.throughput])) };
   state = structuredClone(baselineState);
   baselineModel = computeModel(data, baselineState);
+  baselineVm = valueModel(data, baselineState, baselineModel);
   model = baselineModel;
   renderLegend();
   layout();

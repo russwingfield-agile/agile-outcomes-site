@@ -273,3 +273,29 @@ const kr = (extra = {}) => ({ id: 'k', objective: 1, unit: 'percent', direction:
   assert.equal(data.items.find((i) => i.id === 'b4').priority, 4);
   console.log('seeded trade-offs ok');
 }
+
+// ---- value: one currency, regulatory deadlines ----
+{
+  const { valueModel, itemValue, krTargetValue } = await import('../public/premium-credit-planner/lib/value.js');
+  const E = await import('../public/premium-credit-planner/lib/engine.js');
+  const fs = await import('node:fs');
+  const d = JSON.parse(fs.readFileSync(new URL('../public/premium-credit-planner/data.json', import.meta.url)));
+  const st = { items: d.items, throughput: Object.fromEntries(d.squads.map((q) => [q.id, q.throughput])) };
+  const run = (x) => valueModel(d, x, E.computeModel(d, x));
+  // worth converts every key result to pounds a year; lower-is-better days count as a gain
+  assert.equal(itemValue(d, { changes: { '2.1': -5 } }).total, 125000);
+  assert.equal(itemValue(d, { changes: { '1.2': 600000, '1.1': 6 } }).total, 720000);
+  assert.equal(krTargetValue(d.keyResults.find((k) => k.id === '2.1')), 14 * 25000);
+  const base = run(st);
+  assert.ok(base.total.inYear > 0 && base.total.dec >= base.total.june);
+  assert.equal(base.reg.filter((x) => x.state === 'missed').length, 0);
+  // reordering changes the headline number, and the seeded trade-off misses a regulatory deadline
+  const moved = run({ ...st, items: E.moveTo(st.items, 'p4', 0) });
+  assert.ok(moved.total.inYear > base.total.inYear);
+  assert.deepEqual(moved.reg.filter((x) => x.state === 'missed').map((x) => x.id), ['p3']);
+  assert.equal(moved.total.atRisk, 800000);
+  // leaving out a regulatory item removes its cover
+  const left = run({ ...st, items: E.toggleIncluded(st.items, 'p3') });
+  assert.equal(left.total.atRisk, 800000);
+  console.log('value ok');
+}

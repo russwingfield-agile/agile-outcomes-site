@@ -389,3 +389,44 @@ body.dragging { user-select: none; cursor: grabbing; }
 @media (max-width: 1300px) { .objs { grid-template-columns: 1fr; } .cards.flat { grid-template-columns: repeat(3, 1fr); } }
 
 .kr-head .kt { overflow: visible; white-space: normal; }
+
+/* ---- headline, value, regulatory, teams ---- */
+.headline { display: grid; grid-template-columns: auto 1fr; gap: 6px 32px; align-items: center; padding: 14px 20px 10px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.hl-main { display: grid; gap: 0; }
+.hl-label { font-size: .9rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.hl-num { font-size: 4.2rem; line-height: 1; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+.hl-delta { font-size: .95rem; color: var(--muted); font-weight: 600; }
+.hl-delta.up { color: #1a7f45; } .hl-delta.down { color: #b42318; }
+@media (prefers-color-scheme: dark) { .hl-delta.up { color: #6fd39a; } .hl-delta.down { color: #ff8f85; } }
+.hl-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stat { display: grid; gap: 1px; padding: 8px 12px; border: 1.5px solid var(--edge); border-radius: 10px; background: var(--panel2); }
+.stat span { font-size: .8rem; color: var(--muted); font-weight: 600; } .stat b { font-size: 1.6rem; line-height: 1.15; } .stat small { color: var(--muted); }
+.stat.good { border-color: #1a7f45; } .stat.bad { border-color: #b42318; background: color-mix(in srgb, #b42318 10%, var(--panel2)); }
+.stat.good b { color: #1a7f45; } .stat.bad b { color: #b42318; }
+@media (prefers-color-scheme: dark) { .stat.good b { color: #6fd39a; } .stat.bad b { color: #ff8f85; } .stat.good { border-color: #6fd39a; } .stat.bad { border-color: #ff8f85; } }
+.headline .last { grid-column: 1 / -1; margin: 2px 0 0; font-size: .95rem; }
+.headline .catkey { grid-column: 1 / -1; margin: 0; }
+.try { font-weight: 700; border-color: var(--link); }
+.muted { color: var(--muted); }
+.objs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.krblock .cards { grid-template-columns: 1fr; }
+.krblock .cards.one { grid-template-columns: 1fr; }
+.worth { display: grid; gap: 2px; margin-top: 2px; }
+.wbar { position: relative; display: block; height: 9px; background: var(--line); border-radius: 5px; }
+.wbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 5px; transition: width .45s; }
+.wbar u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.wtxt { font-size: .82rem; } .wtxt small { color: var(--muted); margin-left: 6px; }
+.val { font-size: .8rem; } .val.none { color: var(--muted); }
+.reg { font-size: .8rem; font-weight: 700; } .reg.ok { color: #1a7f45; } .reg.bad { color: #b42318; }
+@media (prefers-color-scheme: dark) { .reg.ok { color: #6fd39a; } .reg.bad { color: #ff8f85; } }
+.card .reg.ok, .card .reg.bad { background: var(--panel); border-radius: 4px; padding: 1px 4px; }
+.teams { margin-top: 16px; padding: 10px 14px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); }
+.teams h3, .keep h3 { margin: 0 0 8px; font-size: 1rem; } .teams h3 span { font-weight: 400; color: var(--muted); font-size: .84rem; margin-left: 8px; }
+.tgrid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+.team { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 8px 10px; display: grid; gap: 4px; align-content: start; }
+.team h4 { margin: 0; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team .tp { font-size: .78rem; color: var(--muted); } .team .tpin { width: 3.2em; font: inherit; padding: 1px 3px; margin-right: 3px; }
+.tv { font-size: .86rem; } .tr { font-size: .8rem; color: var(--muted); } .tr b { color: var(--ink); }
+.cards.flat { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1500px) { .objs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tgrid { grid-template-columns: repeat(4, 1fr); } .hl-stats { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 900px) { .headline { grid-template-columns: 1fr; } .objs { grid-template-columns: 1fr; } }
