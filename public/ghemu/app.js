@@ -550,7 +550,7 @@
         d.path.setAttribute('fill', f.fill);
         d.glyph.setAttribute('fill', f.text); d.glyph.textContent = f.glyph;
         d.g.style.opacity = (st.activeWave != null && q.wave !== st.activeWave) ? 0.2 : 1;
-        d.ring.setAttribute('opacity', q.dragged ? 1 : 0);
+        d.ring.setAttribute('opacity', 0);
         d.g.setAttribute('aria-label', q.squad + ', group ' + q.group + ', complexity ' + pct(q.cx) + ', criticality ' + q.criticality + ', wave ' + q.wave + (q.dragged ? ' (moved by ' + q.dragger + ')' : ''));
         d.g.setAttribute('aria-pressed', st.pinned === q.squad ? 'true' : 'false');
         var show = labelled.has(q.squad) || st.pinned === q.squad;
