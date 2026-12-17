@@ -608,3 +608,5 @@ body.dragging .col.dragcol { outline: 2px solid color-mix(in srgb, var(--link) 5
   .okr .kt { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; }
   .okr .kgoal { white-space: normal; }
 }
+
+.eff.unb { font-weight: 700; border: 1px dashed currentColor; background: transparent; }

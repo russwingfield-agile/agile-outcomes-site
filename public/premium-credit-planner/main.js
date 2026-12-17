@@ -478,6 +478,8 @@ function cardHtml(it) {
   const r = model.sched.items[it.id], g = baselineModel.sched.items[it.id], z = zoneOf(it), v = vm.items[it.id];
   const links = Object.entries(it.changes || {}).filter(([, x]) => x);
   const dep = it.dependsOn && itemById(it.dependsOn);
+  const unb = state.items.filter((i) => i.dependsOn === it.id);
+  const unbTag = unb.length ? `<span class="eff unb" title="Unblocks: ${esc(unb.map((i) => i.title).join('; '))}">▸ unblocks ${unb.length}</span>` : '';
   const was = g.scheduled && r.scheduled && g.finishMonth !== r.finishMonth ? `<span class="was">was ${MONTHS_SHORT[g.finishMonth]}</span>` : '';
   const cls = ['card', 'cat-' + it.category, 'z-' + z, ui.selected === it.id ? 'selected' : '', ui.landed === it.id ? 'landed' : '', ui.kr ? ((it.changes || {})[ui.kr] ? 'rel' : 'dim') : ''].filter(Boolean).join(' ');
   const x = it.regulatory && vm.reg.find((q) => q.id === it.id);
@@ -486,7 +488,7 @@ function cardHtml(it) {
   return `<button type="button" class="${cls}" data-id="${it.id}" tabindex="${ui.rove === it.id ? 0 : -1}" aria-pressed="${ui.selected === it.id}" aria-label="${esc(ariaLabel(it))}" ${dep && r.waiting.length ? `title="Waits for ${esc(dep.title)}"` : ''}>
     <span class="ctop"><b class="sz">${it.size}</b><span class="ctitle">${esc(it.title)}</span><span class="grip" aria-hidden="true">⠿</span></span>
     <span class="crow">${left}<span class="fin">${dep && r.waiting.length ? '<span class="waits-tag">waits</span>' : ''}${finishLabel(it)}${was}</span></span>
-    ${links.length ? `<span class="cmeta">${links.map(([id, q]) => `<span class="eff">${id} ${esc(signedShort(krById(id), q))}</span>`).join('')}</span>` : ''}</button>`;
+    ${links.length || unb.length ? `<span class="cmeta">${unbTag}${links.map(([id, q]) => `<span class="eff">${id} ${esc(signedShort(krById(id), q))}</span>`).join('')}</span>` : ''}</button>`;
 }
 // the outcomes: what the squads' plans add up to. Select a card and the key results it moves light up.
 function renderOkrs() {
