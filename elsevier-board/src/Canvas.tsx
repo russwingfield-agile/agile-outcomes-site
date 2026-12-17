@@ -10,7 +10,7 @@ import { wrap } from './art'
 
 export interface CanvasApi { fit(): void; zoomBy(f: number): void }
 interface Props {
-  data: Data; lens: Lens; outcomeFilter: string | null; selection: Selection
+  data: Data; lens: Lens; outcomeFilter: string | null; selection: Selection; plan: Record<string, string>
   inset: { left: number; right: number; bottom: number }
   reduced: boolean; dark: boolean
   onSelect: (s: Selection) => void; onOutcome: (id: string | null) => void
@@ -18,7 +18,7 @@ interface Props {
 const lodOf = (k: number): 0 | 1 | 2 => (k < 0.5 ? 0 : k < 1.5 ? 1 : 2)
 
 export const Canvas = forwardRef<CanvasApi, Props>(function Canvas(p, ref) {
-  const { data, lens, outcomeFilter, selection, inset, reduced, dark } = p
+  const { data, lens, outcomeFilter, selection, plan, inset, reduced, dark } = p
   const wrapRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const gRef = useRef<SVGGElement>(null)
@@ -191,7 +191,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas(p, ref) {
                 {members.map((s) => {
                   const dim = !!outcomeFilter && s.outcomeId !== outcomeFilter
                   return <Tile key={s.id} s={s} lens={lens} lod={lod} dark={dark} dim={dim} reduced={reduced}
-                    selected={selSquad?.id === s.id} aria={ariaSquad(s)}
+                    selected={selSquad?.id === s.id} aria={ariaSquad(s) + (s.id in plan ? ', in the baseline plan' : '')} planned={s.id in plan}
                     onSelect={onSelectSquad} onTip={(id, el, via) => (via === 'pointer' || id ? showTip(id, el) : showTip(null, null))} />
                 })}
               </g>
@@ -214,7 +214,7 @@ function clusterLook(box: Box, squads: Squad[], lens: Lens, data: Data, dark: bo
 // lower layer: the blob, the shade edge, the score chip and the deepest-red count
 function ClusterBlob({ box, squads, lens, data, dark, canvasBg }: { box: Box; squads: Squad[]; lens: Lens; data: Data; dark: boolean; canvasBg: string }) {
   const { st, shade, tint, chipInk } = clusterLook(box, squads, lens, data, dark, canvasBg)
-  const label = clusterLabel(squads, lens) ?? '', long = lens === 'adoption', small = box.w < 400, cw = long ? Math.round(label.length * (small ? 7 : 8.2) + (small ? 18 : 22)) : 70
+  const label = clusterLabel(squads, lens) ?? '', long = lens === 'adoption' || lens === 'tech', small = box.w < 400, cw = long ? Math.round(label.length * (small ? 7 : 8.2) + (small ? 18 : 22)) : 70
   return (
     <g pointerEvents="none">
       <path d={box.blob} fill={tint} stroke={dark ? '#ecebe5' : '#47443c'} strokeWidth={8.5} strokeLinejoin="round" />

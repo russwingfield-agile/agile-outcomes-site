@@ -55,11 +55,12 @@ export function clusterStat(squads: Squad[], lens: Lens): ClusterStat {
   return { score: v.length ? Math.round(mean(v)) : null, measured: v.length, total: squads.length }
 }
 
-// what a cluster shows as its number: the plain average score, on Outcomes the average % of work on outcome, on Delivery the average cycle time in days, on Adoption the typical step
+// what a cluster shows as its number: the plain average score, on Outcomes the average % of work on outcome, on Delivery the average cycle time in days, on Adoption the typical step, on Tech health the average open security alerts per squad
 export function clusterLabel(squads: Squad[], lens: Lens): string | null {
   const st = clusterStat(squads, lens)
   if (st.score === null) return null
   if (lens === 'outcomes') return st.score + '%'
+  if (lens === 'tech') return mean(squads.filter((s) => scoreOf(s, 'tech') !== null).map((s) => s.tech.alerts)).toFixed(1) + ' avg'
   if (lens === 'adoption') {
     const steps = squads.filter((s) => scoreOf(s, 'adoption') !== null).map((s) => s.adoption.step)
     return ['Not started', 'Trying', 'Practising', 'Embedded'][Math.max(1, Math.min(3, Math.round(mean(steps))))]
@@ -69,21 +70,24 @@ export function clusterLabel(squads: Squad[], lens: Lens): string | null {
 }
 
 // ------------------------------------------------------------------ words
-export const LENS_NAME: Record<Lens, string> = { outcomes: 'Outcomes', delivery: 'Delivery', adoption: 'Adoption' }
+export const LENS_NAME: Record<Lens, string> = { outcomes: 'Outcomes', delivery: 'Delivery', adoption: 'Adoption', tech: 'Tech health' }
 export const LENS_QUESTION: Record<Lens, string> = {
   outcomes: 'Is the work aimed at an outcome?',
   delivery: 'Is work flowing to production?',
   adoption: 'Are squads using the practices being rolled out?',
+  tech: 'Is the code base in good health?',
 }
 export const LENS_SOURCE: Record<Lens, string> = {
   outcomes: 'Jira: share of finished work linked to an outcome, last six weeks.',
   delivery: 'Jira and GitHub: cycle time from started to live, how often it ships, how much planned work finishes. Average of the three, last six weeks.',
+  tech: 'GitHub and Jira: open high or critical security alerts, share of builds that pass, how old open pull requests are, bugs open for over 30 days. Average of the four, last six weeks.',
   adoption: 'GitHub and Jira: how far each squad has got with spec-driven development, GitHub EMU and AI tooling (counted from repos and Copilot use), plus how tidy its Jira is. How I would track it, not something I have run.',
 }
 export const LENS_LEGEND: Record<Lens, string> = {
   outcomes: 'Share of finished work linked to the squad’s outcome',
   delivery: 'Delivery score, 0 to 100',
   adoption: 'Adoption score, 0 to 100',
+  tech: 'Tech health score, 0 to 100',
 }
 export const STATE_NAME: Record<State, string> = { measured: 'measured', nodata: 'too little data', notstarted: 'not started', nooutcome: 'no outcome linked yet' }
 
@@ -93,7 +97,7 @@ export function ariaSquad(s: Squad): string {
     if (st !== 'measured') return `${label} ${STATE_NAME[st]}`
     return `${label} ${s.headline[lens].short} ${s.headline[lens].sub}, ${band(s.scores[lens]!).plain}, ${trendWord(trendOf(s.trends[lens]))}`
   }
-  return `${s.name}, ${w('outcomes', 'outcomes')}, ${w('delivery', 'delivery')}`
+  return `${s.name}, ${w('outcomes', 'outcomes')}, ${w('delivery', 'delivery')}, ${w('tech', 'tech health')}`
 }
 
 export function explain(s: Squad, lens: Lens): string {
@@ -101,6 +105,7 @@ export function explain(s: Squad, lens: Lens): string {
   if (st === 'nodata') return s.note ? `Hatched grey: ${s.note}` : 'Hatched grey: too little data for a six-week trend, so no colour rather than a wrong one.'
   if (st === 'notstarted') return 'Pale dots: this practice rollout has not started here. Rollout is early, so not started is grey, not red, and left out of the cluster average.'
   if (st === 'nooutcome') return 'Plain outline: no outcome is linked to this squad yet. It sits in the "No clear outcome yet" corner, which is a finding in itself.'
+  if (lens === 'tech') { const t = s.tech; return `Average of four, over six weeks: ${t.alerts} open high or critical security alerts, ${t.ciPassPct}% of builds pass, open pull requests ${t.prAgeDays} days old, ${t.oldBugs} bugs open over 30 days. Score ${s.scores.tech}.` }
   if (lens === 'adoption') { const a = s.adoption, w = ['not started', 'trying', 'practising', 'embedded']; return `70% from three practices (spec-driven development ${w[a.sdd]}, GitHub EMU ${w[a.emu]}, AI tooling ${w[a.aiFluency]}) and 30% from Jira tidiness (${a.jiraTidiness} out of 100). Score ${s.scores.adoption}.` }
   if (lens === 'outcomes') return `${s.scores.outcomes}% of the squad's finished Jira work is linked to its outcome, averaged over six weeks.`
   const f = s.flow
@@ -109,6 +114,6 @@ export function explain(s: Squad, lens: Lens): string {
 export function explainCluster(b: Box, squads: Squad[], lens: Lens): string {
   const c = clusterStat(squads, lens)
   if (c.score === null) return `${b.name}: no squad here is measured on this lens yet, so there is no shade.`
-  return `${b.name}${lens === 'delivery' ? `: average cycle time ${clusterLabel(squads, lens)} from started to live, coloured by the average delivery score ${c.score}` : lens === 'adoption' ? `: typically ${clusterLabel(squads, lens)?.toLowerCase()}, coloured by the average adoption score ${c.score}` : ` average ${c.score}%`}. Plain averages of ${c.measured} measured squads.${c.total > c.measured ? ` ${c.total - c.measured} grey squad${c.total - c.measured > 1 ? 's' : ''} left out.` : ''}`
+  return `${b.name}${lens === 'delivery' ? `: average cycle time ${clusterLabel(squads, lens)} from started to live, coloured by the average delivery score ${c.score}` : lens === 'adoption' ? `: typically ${clusterLabel(squads, lens)?.toLowerCase()}, coloured by the average adoption score ${c.score}` : lens === 'tech' ? `: ${clusterLabel(squads, lens)?.replace(' avg', '')} open security alerts per squad on average, coloured by the average tech health score ${c.score}` : ` average ${c.score}%`}. Plain averages of ${c.measured} measured squads.${c.total > c.measured ? ` ${c.total - c.measured} grey squad${c.total - c.measured > 1 ? 's' : ''} left out.` : ''}`
 }
 export const outcomeById = (d: Data, id: string | null) => d.outcomes.find((o) => o.id === id) ?? null
