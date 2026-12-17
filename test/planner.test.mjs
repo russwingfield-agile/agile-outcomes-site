@@ -294,6 +294,9 @@ const kr = (extra = {}) => ({ id: 'k', objective: 1, unit: 'percent', direction:
   assert.ok(moved.total.inYear > base.total.inYear);
   assert.deepEqual(moved.reg.filter((x) => x.state === 'missed').map((x) => x.id), ['p3']);
   assert.equal(moved.total.atRisk, 800000);
+  // the fine comes off the headline: gross value rises a little, net value falls
+  assert.equal(base.total.net, base.total.inYear);
+  assert.ok(moved.total.net < base.total.net && moved.total.net === moved.total.inYear - 800000);
   // leaving out a regulatory item removes its cover
   const left = run({ ...st, items: E.toggleIncluded(st.items, 'p3') });
   assert.equal(left.total.atRisk, 800000);
@@ -304,3 +307,4 @@ const kr = (extra = {}) => ({ id: 'k', objective: 1, unit: 'percent', direction:
   assert.ok(base.total.spend > 0 && base.total.spend < d.squads.reduce((t, q) => t + q.monthlyCost * 12, 0), 'spend is the squad time used, never more than the squads cost');
   console.log('value ok');
 }
+

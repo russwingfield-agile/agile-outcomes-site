@@ -55,5 +55,5 @@ export function valueModel(data, state, model) {
   }
   const atRisk = reg.filter((x) => x.state === 'missed').reduce((t, x) => t + x.exposure, 0);
   const covered = reg.filter((x) => x.state === 'met').reduce((t, x) => t + x.exposure, 0);
-  return { items, byKr, squads, reg, total: { inYear, june, dec, spend, returnPer: spend ? dec / spend : 0, atRisk, covered, valueAtStake } };
+  return { items, byKr, squads, reg, total: { net: inYear - atRisk, inYear, june, dec, spend, returnPer: spend ? dec / spend : 0, atRisk, covered, valueAtStake } };
 }

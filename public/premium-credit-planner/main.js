@@ -570,7 +570,7 @@ function tween(el, from, to) {
 }
 function renderHeadline() {
   const t = vm.total, b = baselineVm.total;
-  const d = t.inYear - b.inYear;
+  const d = t.net - b.net;
   const dTxt = Math.abs(d) < 500 ? 'Same as the starting plan' : `${d > 0 ? '▲' : '▼'} ${fmtMoney(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than the starting plan`;
   const bad = vm.reg.filter((x) => x.state === 'missed');
   const msg = ui.dragging ? `<b>Moving</b> “${esc(ui.dragging)}”: the numbers show the result if you drop it here.`
@@ -579,8 +579,8 @@ function renderHeadline() {
   toast.hidden = !msg || ui.view !== 'board'; toast.innerHTML = msg;
   const box = $('#headline');
   const was = box.dataset.val ? Number(box.dataset.val) : null;
-  box.dataset.val = t.inYear;
-  box.innerHTML = `<div class="hl-main"><span class="hl-label">Value delivered in 2027</span><b class="hl-num" id="hlNum">${fmtMoney(was == null ? t.inYear : was)}</b><span class="hl-delta ${d > 500 ? 'up' : d < -500 ? 'down' : ''}">${dTxt}</span></div>
+  box.dataset.val = t.net;
+  box.innerHTML = `<div class="hl-main"><span class="hl-label">${bad.length ? 'Net value in 2027, after fines' : 'Value delivered in 2027'}</span><b class="hl-num" id="hlNum">${fmtMoney(was == null ? t.net : was)}</b><span class="hl-delta ${d > 500 ? 'up' : d < -500 ? 'down' : ''}">${dTxt}${bad.length ? ` · ${fmtMoney(t.atRisk)} of fines` : ''}</span></div>
     <div class="hl-stats">
       <div class="stat"><span>Run rate, end of June</span><b>${fmtMoney(t.june)}</b><small>a year</small></div>
       <div class="stat"><span>Run rate, end of December</span><b>${fmtMoney(t.dec)}</b><small>a year</small></div>
@@ -588,7 +588,7 @@ function renderHeadline() {
       <div class="stat ${bad.length ? 'bad' : 'good'}"><span>Regulatory</span><b><span aria-hidden="true">${bad.length ? '!' : '✓'}</span> ${bad.length ? fmtMoney(t.atRisk) + ' at risk' : 'All deadlines met'}</b><small>${vm.reg.length - bad.length} of ${vm.reg.length} met</small></div>
     </div>`;
   $('#catkey').innerHTML = Object.entries(CATEGORY_NAMES).map(([c, n]) => `<span class="cat-${c}">${CATEGORY_GLYPH[c]} ${n}</span>`).join('');
-  tween($('#hlNum'), was, t.inYear);
+  tween($('#hlNum'), was, t.net);
 }
 const signedShort = (k, v) => (k.unit === 'gbp' ? fmtMoney(v, true) : (v < 0 ? '−' : '+') + Math.abs(v) + (k.unit === 'percent' ? ' pts' : k.unit === 'brokers' ? ' brokers' : ' days'));
 
