@@ -610,3 +610,6 @@ body.dragging .col.dragcol { outline: 2px solid color-mix(in srgb, var(--link) 5
 }
 
 .eff.unb { font-weight: 700; border: 1px dashed currentColor; background: transparent; }
+
+#arrows .apill rect { fill: var(--panel, #fff); stroke: var(--link); stroke-width: 1.5; }
+#arrows .apill text { fill: var(--ink); font: 700 11px/1 system-ui, sans-serif; }

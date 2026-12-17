@@ -42,3 +42,4 @@ All data is invented. No Premium Credit logo, colours, branding or external cont
 
 - Threads a month per squad is calculated from the last six months delivered (rounded mean); it is shown read-only, with a rising / steady / falling trend chart.
 - KR tiles show a progress bar running from the starting value (left) to the target (right): dark = by June, light = by December. Amber/red with a "!" when late.
+- Squads are planned independently: there are no dependencies between squads (one within-squad dependency remains). Selecting a card draws a smooth line from each KR it moves, with the effect (for example "+4 pts on 1.1") on the line; the effect chips were removed from the cards.

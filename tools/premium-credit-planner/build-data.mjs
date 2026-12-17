@@ -75,20 +75,20 @@ const KEEP = { '1.1': '1.1', '1.3': '1.2', '2.1': '2.1', '2.2': '2.2', '3.1': '3
 const K = 1000;
 const rows = [
   ['b1', 'broker', 'Digital broker application and e-signature', 'M', 'okr', 1, null, 12, { '2.1': -5, '2.2': 120 * K }],
-  ['b2', 'broker', 'Automated broker identity and credit checks', 'L', 'okr', 2, 'p2', 0, { '2.1': -4, '2.2': 180 * K }],
+  ['b2', 'broker', 'Automated broker identity and credit checks', 'L', 'okr', 2, null, 0, { '2.1': -4, '2.2': 180 * K }],
   ['b3', 'broker', 'Move legacy broker accounts to the new portal', 'XL', 'strategic', 3, null, 0, { '2.1': -3, '2.2': 260 * K }],
   ['b4', 'broker', 'Broker register cleanse and directory sync', 'XS', 'mandatory', 4, null, 0, {}],
   ['b5', 'broker', 'Retire legacy broker batch jobs', 'S', 'tech', 5, null, 0, {}],
 
   ['q1', 'quote', 'Real-time decision engine v2', 'L', 'okr', 1, null, 25, { '1.1': 6, '1.3': 600 * K }],
-  ['q2', 'quote', 'Instant finance decision at renewal', 'M', 'okr', 2, 'p1', 0, { '1.1': 4, '1.2': 10, '1.3': 350 * K }],
+  ['q2', 'quote', 'Instant finance decision at renewal', 'M', 'okr', 2, null, 0, { '1.1': 4, '1.2': 10, '1.3': 350 * K }],
   ['q3', 'quote', 'Pre-approved offers for repeat customers', 'XL', 'okr', 3, null, 0, { '1.2': 12, '1.3': 450 * K }],
   ['q4', 'quote', 'Affordability rules update (regulatory)', 'M', 'mandatory', 4, null, 0, {}],
   ['q5', 'quote', 'Quote journey redesign, phase two', 'XL', 'strategic', 5, null, 0, { '1.1': 8, '1.2': 8, '1.3': 500 * K }],
   ['q6', 'quote', 'Decision service resilience and performance', 'M', 'tech', 6, null, 0, {}],
 
   ['m1', 'midterm', 'Self-serve payment date change', 'M', 'okr', 1, null, 8, { '3.1': 6, '3.3': 90 * K }],
-  ['m2', 'midterm', 'Online mid-term amendments', 'L', 'okr', 2, 'p1', 0, { '3.1': 12, '3.3': 200 * K }],
+  ['m2', 'midterm', 'Online mid-term amendments', 'L', 'okr', 2, null, 0, { '3.1': 12, '3.3': 200 * K }],
   ['m3', 'midterm', 'Renewal invitation redesign', 'S', 'strategic', 3, null, 0, { '1.2': 5, '3.1': 3 }],
   ['m4', 'midterm', 'Annual statements and notices rebuild', 'S', 'mandatory', 4, null, 0, {}],
   ['m5', 'midterm', 'Cancellation and refund automation', 'L', 'okr', 5, null, 0, { '3.1': 9, '3.3': 260 * K }, { earlyInput: true }],

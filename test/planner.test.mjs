@@ -161,7 +161,7 @@ const run = (items, { squads = [squad('a')], throughput = { a: 4.33 * 10 }, cale
   assert.ok(deep >= 2 && deep <= 4, 'two or three run past the faded midpoint, got ' + deep);
   assert.ok(later >= 1, 'something sits in the Later lane');
   const deps = data.items.filter((i) => i.dependsOn && data.items.find((d) => d.id === i.dependsOn).squad !== i.squad);
-  assert.ok(deps.length >= 2 && deps.length <= 5, 'a few cross-squad dependencies');
+  assert.equal(deps.length, 0, 'no cross-squad dependencies: squads are planned independently');
   console.log('seed ok');
 }
 

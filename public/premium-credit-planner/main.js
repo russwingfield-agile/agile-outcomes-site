@@ -488,7 +488,7 @@ function cardHtml(it) {
   return `<button type="button" class="${cls}" data-id="${it.id}" tabindex="${ui.rove === it.id ? 0 : -1}" aria-pressed="${ui.selected === it.id}" aria-label="${esc(ariaLabel(it))}" ${dep && r.waiting.length ? `title="Waits for ${esc(dep.title)}"` : ''}>
     <span class="ctop"><b class="sz">${it.size}</b><span class="ctitle">${esc(it.title)}</span><span class="grip" aria-hidden="true">⠿</span></span>
     <span class="crow">${left}<span class="fin">${dep && r.waiting.length ? '<span class="waits-tag">waits</span>' : ''}${finishLabel(it)}${was}</span></span>
-    ${links.length || unb.length ? `<span class="cmeta">${unbTag}${links.map(([id, q]) => `<span class="eff">${id} ${esc(signedShort(krById(id), q))}</span>`).join('')}</span>` : ''}</button>`;
+    ${unb.length ? `<span class="cmeta">${unbTag}</span>` : ''}</button>`;
 }
 // the outcomes: what the squads' plans add up to. Select a card and the key results it moves light up.
 function renderOkrs() {
@@ -595,6 +595,10 @@ function renderHeadline() {
 const signedShort = (k, v) => (k.unit === 'gbp' ? fmtMoney(v, true) : (v < 0 ? '−' : '+') + Math.abs(v) + (k.unit === 'percent' ? ' pts' : k.unit === 'brokers' ? ' brokers' : ' days'));
 
 // ---- arrows from a key result to the work that moves it ------------------------------------------------------------------
+function pill(x, y, text) {
+  const w = text.length * 6.4 + 14;
+  return `<g class="apill"><rect x="${x - w / 2}" y="${y - 10}" width="${w}" height="20" rx="10"/><text x="${x}" y="${y + 4}" text-anchor="middle">${esc(text)}</text></g>`;
+}
 function drawArrows() {
   let svg = $('#arrows');
   if (!svg) {
@@ -618,13 +622,21 @@ function drawArrows() {
     const n = used[id] = (used[id] || 0) + 1;
     const cy = rb.top + Math.min(rb.height / 2, 22) + (n - 1) * 7;
     if (cy < floor || cy > innerHeight - 8) continue;
-    const sx = ra.left + ra.width / 2, sy = ra.bottom;
-    const gx = rb.left - 13, my = $('#okrs').getBoundingClientRect().bottom + 5 + (n - 1) * 3, r = 7;
-    const dir = gx > sx ? 1 : -1, run = Math.abs(gx - sx);
-    // down out of the tile, along the channel under the scoreboard, down the gutter beside the squad, then into the card
-    const path = run < 2 * r ? `M${sx},${sy} V${cy} H${rb.left - 1}`
-      : `M${sx},${sy} V${my - r} Q${sx},${my} ${sx + dir * r},${my} H${gx - dir * r} Q${gx},${my} ${gx},${my + r} V${cy - r} Q${gx},${cy} ${gx + r},${cy} H${rb.left - 1}`;
-    h += `<path d="${path}" fill="none" stroke="var(--link)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)" opacity=".92"/><circle cx="${sx}" cy="${sy}" r="3.5" fill="var(--link)"/>`;
+    const sx = ra.left + ra.width / 2 + (n - 1) * 6, sy = ra.bottom;
+    let path, mx, my2;
+    if (sx < rb.left - 4 || sx > rb.right + 4) {
+      // smooth curve across the board, arriving horizontally at the nearest side of the card
+      const left = sx < rb.left, ex = left ? rb.left - 1 : rb.right + 1, dx = Math.abs(ex - sx), dy = Math.max(30, cy - sy);
+      const c1 = Math.min(dy * 0.9, 160), c2 = Math.min(Math.max(dx * 0.45, 40), 220);
+      const x2 = left ? ex - c2 : ex + c2;
+      path = `M${sx},${sy} C${sx},${sy + c1} ${x2},${cy} ${ex},${cy}`;
+      mx = 0.125 * sx + 0.375 * sx + 0.375 * x2 + 0.125 * ex; my2 = 0.125 * sy + 0.375 * (sy + c1) + 0.375 * cy + 0.125 * cy;
+    } else {
+      const ex = Math.max(rb.left + 14, Math.min(rb.right - 14, sx)), ey = rb.top - 1;
+      path = `M${sx},${sy} C${sx},${sy + (ey - sy) * 0.5} ${ex},${ey - (ey - sy) * 0.5} ${ex},${ey}`;
+      mx = (sx + ex) / 2; my2 = (sy + ey) / 2;
+    }
+    h += `<path d="${path}" fill="none" stroke="var(--link)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)" opacity=".92"/><circle cx="${sx}" cy="${sy}" r="3.5" fill="var(--link)"/>${ui.selected ? pill(sx, sy + 14, signedShort(krById(k), (itemById(id).changes || {})[k]) + ' on ' + k) : ''}`;
   }
   g.innerHTML = h;
 }
