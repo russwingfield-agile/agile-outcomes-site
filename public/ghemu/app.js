@@ -697,98 +697,25 @@
     root.appendChild(side);
   }
 
-  /* ---------- station 8: report, ladder, delivery strip ---------- */
+  /* ---------- station 7: weekly report and decisions ---------- */
   function buildReport() {
     var root = $('#report'); root.innerHTML = '';
-    var rows = D.report, st = { sel: null, confirm: {}, block: {}, rung: 0 };
-    rows.forEach(function (r) { if (r.differs && st.sel == null) st.sel = r.squad; });
     var table = h('table', { class: 'rep' });
-    var head = h('tr', {}, ['Squad', 'Stage', 'Changed since last week', 'Data check', 'Squad says', 'Blocker'].map(function (t) { return h('th', { scope: 'col' }, t); }));
-    table.appendChild(h('thead', {}, head));
+    table.appendChild(h('thead', {}, h('tr', {}, ['Squad', 'Stage', 'What the data says'].map(function (t) { return h('th', { scope: 'col' }, t); }))));
     var tb = h('tbody'); table.appendChild(tb);
-    var blockrow = h('div', { class: 'blockrow' });
-    var ladder = h('div', { class: 'ladder' });
-    var health = h('div', { class: 'health' });
-    root.appendChild(table); root.appendChild(blockrow); root.appendChild(ladder); root.appendChild(health);
-
-    function drawRows() {
-      tb.innerHTML = '';
-      rows.forEach(function (r) {
-        var diff = !!r.differs;
-        var tr = h('tr', { class: (diff ? 'differs' : '') + (st.sel === r.squad ? ' sel' : ''), 'data-squad': r.squad });
-        tr.appendChild(h('td', { class: 'name', title: r.squad }, sn(r.squad)));
-        tr.appendChild(h('td', {}, r.stage));
-        tr.appendChild(h('td', { title: r.changed }, r.changed));
-        tr.appendChild(h('td', {}, diff ? h('span', { class: 'flagw' }, '⚠ differs') : h('span', { class: 'okw' }, '✓ matches')));
-        var cf = st.confirm[r.squad];
-        var bc = h('button', { type: 'button', class: 'btn small', 'aria-pressed': cf === 'c' ? 'true' : 'false', 'aria-label': 'Confirm ' + r.squad }, cf === 'c' ? '✓ Confirm' : 'Confirm');
-        var bx = h('button', { type: 'button', class: 'btn small', 'aria-pressed': cf === 'x' ? 'true' : 'false', 'aria-label': 'Correct ' + r.squad }, cf === 'x' ? '✎ Correct' : 'Correct');
-        bc.addEventListener('click', function (e) { e.stopPropagation(); st.confirm[r.squad] = cf === 'c' ? null : 'c'; drawRows(); });
-        bx.addEventListener('click', function (e) { e.stopPropagation(); st.confirm[r.squad] = cf === 'x' ? null : 'x'; drawRows(); });
-        tr.appendChild(h('td', { class: 'ctl' }, h('div', {}, bc, bx)));
-        var bl = h('button', { type: 'button', class: 'btn small', 'aria-pressed': st.block[r.squad] ? 'true' : 'false', 'aria-label': 'Blocker flag for ' + r.squad }, st.block[r.squad] ? '⚑ Blocked' : 'Flag');
-        bl.addEventListener('click', function (e) { e.stopPropagation(); st.block[r.squad] = !st.block[r.squad]; drawRows(); });
-        tr.appendChild(h('td', { class: 'ctl' }, h('div', {}, bl)));
-        if (diff) {
-          tr.tabIndex = 0; tr.setAttribute('role', 'button'); tr.setAttribute('aria-label', r.squad + ' differs. Open the escalation ladder.');
-          tr.addEventListener('click', function () { st.sel = r.squad; st.rung = 0; drawRows(); }); // eslint-disable-line
-          tr.addEventListener('keydown', function (e) { if (e.key === 'Enter') { st.sel = r.squad; st.rung = 0; drawRows(); } });
-        }
-        tb.appendChild(tr);
-      });
-      var blocked = rows.filter(function (r) { return st.block[r.squad]; }).map(function (r) { return r.squad; });
-      blockrow.innerHTML = '';
-      blockrow.appendChild(h('span', {}, h('b', {}, 'Blockers: ' + blocked.length), blocked.length ? ' (' + blocked.map(sn).join(', ') + '). Each goes to a named leader, with a date.' : '. Flag one: it goes to a named leader, with a date.'));
-      drawLadder();
-    }
-    function drawLadder() {
-      ladder.innerHTML = '';
-      ladder.appendChild(h('h3', {}, 'Escalation ladder'));
-      var r = rows.filter(function (x) { return x.squad === st.sel; })[0];
-      ladder.appendChild(h('div', { class: 'issue' }, r ? [h('b', {}, sn(r.squad) + ': '), r.differs] : ''));
-      D.ladder.forEach(function (rg, i) {
-        var b = h('button', { type: 'button', class: 'rung', 'aria-pressed': r && st.rung === i ? 'true' : 'false' }, rg.who, h('small', {}, 'within ' + rg.days + ' working days'));
-        b.addEventListener('click', function () { st.rung = i; drawLadder(); });
-        ladder.appendChild(b);
-      });
-    }
-    function drawHealth() {
-      var cfg = D.delivery, slip = {};
-      health.innerHTML = '';
-      health.appendChild(h('h3', {}, 'Delivery health', h('small', {}, 'Same dashboard, used as a safety net.')));
-      var cards = h('div', { class: 'hcards' });
-      health.appendChild(cards);
-      cfg.squads.forEach(function (sq) { cards.appendChild(h('div')); });
-      function line(vals, base, bad, w, hgt) {
-        var all = vals.concat([base * 0.7, base * 1.5]), lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = 6;
-        var X = function (i) { return pad + i * (w - 2 * pad) / (vals.length - 1); }, Y = function (v) { return hgt - pad - (v - lo) / (hi - lo || 1) * (hgt - 2 * pad); };
-        var pts = vals.map(function (v, i) { return X(i) + ',' + Y(v); }).join(' ');
-        return s('svg', { viewBox: '0 0 ' + w + ' ' + hgt, 'aria-hidden': 'true', preserveAspectRatio: 'none' },
-          s('line', { x1: 0, x2: w, y1: Y(base), y2: Y(base), stroke: '#46525e', 'stroke-width': 2, 'stroke-dasharray': '6 5' }),
-          s('polyline', { points: pts, fill: 'none', stroke: bad ? '#b3261e' : '#0b6b6b', 'stroke-width': 4, 'stroke-linejoin': 'round' }),
-          s('circle', { cx: X(vals.length - 1), cy: Y(vals[vals.length - 1]), r: 6, fill: bad ? '#b3261e' : '#0b6b6b' }));
-      }
-      function paint() {
-        $$('.hcards > *', health).forEach(function (el, idx) {
-          var sq = cfg.squads[idx], dep = sq.deploys.slice(), led = sq.lead_days.slice();
-          var base = function (a) { var b = a.slice(0, a.length - cfg.weeks_running); return b.reduce(function (x, y) { return x + y; }, 0) / b.length; };
-          var bd = base(dep), bl = base(led);
-          if (slip[sq.squad]) { for (var j = dep.length - cfg.weeks_running; j < dep.length; j++) { dep[j] = bd * cfg.slip.deploys; led[j] = bl * cfg.slip.lead_days; } }
-          var worseD = dep.slice(-cfg.weeks_running).every(function (v) { return v < bd * (1 - cfg.threshold_pct / 100); });
-          var worseL = led.slice(-cfg.weeks_running).every(function (v) { return v > bl * (1 + cfg.threshold_pct / 100); });
-          var bad = worseD || worseL;
-          var b = h('button', { type: 'button', class: 'hc' + (bad ? ' bad' : ''), 'aria-pressed': slip[sq.squad] ? 'true' : 'false', 'aria-label': sq.squad + (bad ? ', slipping for ' + cfg.weeks_running + ' weeks' : ', steady') + '. Click to ' + (slip[sq.squad] ? 'clear' : 'simulate') + ' a slip.' },
-            h('div', { class: 'nm', title: sq.squad }, sn(sq.squad), h('span', {}, bad ? '⚑ Slipping ' + cfg.weeks_running + ' wks' : '')),
-            h('div', { class: 'pair' },
-              h('div', { class: worseD ? 'w' : '' }, 'Deploys', line(dep, bd, worseD, 180, 72)),
-              h('div', { class: worseL ? 'w' : '' }, 'Lead time', line(led, bl, worseL, 180, 72))));
-          b.addEventListener('click', function () { slip[sq.squad] = !slip[sq.squad]; paint(); });
-          el.replaceWith(b);
-        });
-      }
-      paint();
-    }
-    drawRows(); drawHealth();
+    D.report.forEach(function (r, i) {
+      var diff = !!r.differs;
+      tb.appendChild(h('tr', { class: 'anim' + (diff ? ' differs' : ''), style: '--d:' + (0.2 + i * 0.12) + 's' },
+        h('td', { class: 'name', title: r.squad }, sn(r.squad)),
+        h('td', {}, r.stage),
+        h('td', {}, diff ? h('span', { class: 'flagw' }, '\u26a0 ' + r.differs) : h('span', { class: 'okw' }, '\u2713 Matches'))));
+    });
+    root.appendChild(table);
+    var lad = h('div', { class: 'ladder anim', style: '--d:1.4s' }, h('h3', {}, 'When it differs, a named leader decides'));
+    D.ladder.forEach(function (rg, i) {
+      lad.appendChild(h('div', { class: 'rung' }, h('b', {}, rg.who), h('small', {}, 'within ' + rg.days + ' working days')));
+    });
+    root.appendChild(lad);
   }
 
   /* ---------- station 10: three weeks ---------- */

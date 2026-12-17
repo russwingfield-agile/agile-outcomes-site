@@ -135,7 +135,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .four-lines b{flex:none;width:112px;height:112px;border-radius:50%;background:var(--accent);color:#fff;font:700 64px/112px var(--serif);text-align:center}
 
 /* 8 */
-.s8{position:absolute;left:0;right:0;top:150px;bottom:0}
+.s8{position:absolute;left:0;right:0;top:250px;bottom:0}
 table.rep{position:absolute;left:90px;top:0;width:1190px;border-collapse:collapse;font-size:28px}
 .rep th{text-align:left;font-weight:700;color:var(--ink2);padding:0 10px;height:48px;border-bottom:3px solid var(--ink);white-space:nowrap}
 .rep td{padding:0 10px;height:57px;border-bottom:2px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
@@ -261,3 +261,15 @@ html.js #viewport.zoomed-out .station .bar.anim{transform:none}
 .panel [hidden]{display:none}
 .s6 .side .rec{border-left:6px solid var(--accent);padding-left:20px}
 .s6 .side .recl{color:var(--accent-d);font-weight:700}
+
+/* station 7, simplified */
+table.rep{width:1130px;font-size:32px}
+.rep td{height:68px;max-width:none;white-space:normal;overflow:visible;line-height:1.15}
+.rep th{font-size:30px}
+.rep tr.differs{cursor:default}
+.ladder{left:1290px;width:540px}
+.ladder h3{font-size:36px;color:var(--accent-d);margin-bottom:18px}
+.rung{padding:14px 22px;margin-bottom:34px}
+.rung b{font:700 34px var(--sans);color:var(--ink);display:block}
+.rung small{color:var(--ink2)}
+.rung:not(:last-child)::before{bottom:-35px;height:30px;left:50px}

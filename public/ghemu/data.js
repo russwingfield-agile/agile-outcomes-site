@@ -69,7 +69,7 @@ window.GHEMU_DATA = {
 
   /* Station 8, weekly landscape report. "differs" rows show the squad's own word against the automated data. */
   "report": [
-    { "squad": "SciVal Research Performance", "short": "Performance",  "stage": "Rehearsed", "changed": "Personal token found", "differs": "Says ready. Data: a personal token still runs its pipeline." },
+    { "squad": "SciVal Research Performance", "short": "Performance",  "stage": "Rehearsed", "changed": "Personal token found", "differs": "Says ready. Data: a personal token runs its pipeline." },
     { "squad": "SSRN Submissions", "short": "Submissions",  "stage": "Mapped",    "changed": "No change",                         "differs": null },
     { "squad": "Pure Data Import", "short": "Data Import",  "stage": "Mapped",    "changed": "2 runners confirmed",             "differs": null },
     { "squad": "ScienceDirect Article Reader", "short": "Reader",    "stage": "Mapped",    "changed": "2 new service accounts",       "differs": "Says one service account. Data: four." },
