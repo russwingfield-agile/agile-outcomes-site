@@ -378,7 +378,7 @@
   var QUAD = null;
   function buildQuadrant() {
     var root = $('#quad'); root.innerHTML = '';
-    var st = { weights: JSON.parse(JSON.stringify(D.weights)), cap: 12, cohorts: true, mode: 'wave', split: new Set(D.split_cohorts || []), week: 0, activeWave: null, pinned: null, hover: null, timer: null };
+    var st = { weights: JSON.parse(JSON.stringify(D.weights)), cap: 99, cohorts: false, mode: 'wave', split: new Set(D.split_cohorts || []), week: 0, activeWave: null, pinned: null, hover: null, timer: null };
     QUAD = st;
     var PX = 90, PY = 150, PW = 1050, PH = 740, X0 = 72, X1 = 1040, Y0 = 14, Y1 = 650;
     var Z = D.zones;
@@ -426,7 +426,7 @@
       var t = r * 1.25; return 'M0,' + (-t) + ' L' + (t * 1.05) + ',' + (t * 0.8) + ' L' + (-t * 1.05) + ',' + (t * 0.8) + 'Z';
     }
     SQUADS.forEach(function (q) {
-      var shape = GROUP_SHAPE[q.group] || 'circle';
+      var shape = 'circle';
       var path = s('path', { class: 'shape', d: shapePath(shape, R), stroke: '#16212b', 'stroke-width': 2.5 });
       var ring = s('circle', { r: R + 9, fill: 'none', stroke: '#16212b', 'stroke-width': 3, 'stroke-dasharray': '5 5', opacity: 0 });
       var glyph = s('text', { 'text-anchor': 'middle', 'font-size': Math.max(15, Math.min(28, R * 1.2)), 'font-weight': 700, dy: shape === 'triangle' ? 12 : 9, 'pointer-events': 'none' });
@@ -455,8 +455,7 @@
     var ZNAME = { 1: 'Hardest, safest', 2: 'Easy, low risk', 3: 'Easy, critical', 4: 'Hard, critical' };
     var tabOrder = h('button', { type: 'button', class: 'btn', 'aria-pressed': 'true' }, 'Order of work');
     var tabRules = h('button', { type: 'button', class: 'btn', 'aria-pressed': 'false' }, 'Complexity rules');
-    panel.appendChild(h('div', { class: 'btns', style: 'margin-bottom:12px' }, tabOrder, tabRules));
-    var viewOrder = h('div'), viewRules = h('div', { hidden: true });
+    var viewOrder = h('div'), viewRules = h('div', { hidden: true });  // rules view kept in code, not shown
     panel.appendChild(viewOrder); panel.appendChild(viewRules);
     function showView(v) {
       viewOrder.hidden = v !== 'order'; viewRules.hidden = v !== 'rules';
@@ -465,7 +464,6 @@
     tabOrder.addEventListener('click', function () { showView('order'); });
     tabRules.addEventListener('click', function () { showView('rules'); });
 
-    viewOrder.appendChild(h('p', { class: 'hint' }, 'Click a zone, on the chart or here, to see who goes when.'));
     var zoneBtns = {};
     function toggleZone(z) { st.activeWave = st.activeWave === z ? null : z; render(); }
     [1, 2, 3, 4].forEach(function (z) {
@@ -484,21 +482,13 @@
       viewRules.appendChild(h('div', { class: 'srow' }, h('label', { for: id }, k[1]), inp, out));
     });
 
-    var bottom = h('div', { style: 'position:absolute;left:0;top:560px;width:660px' });
+    var bottom = h('div', { style: 'position:absolute;left:0;top:600px;width:660px' });
     panel.appendChild(bottom);
-    bottom.appendChild(h('span', { class: 'lab' }, 'Colour by'));
     var modeBtns = {};
-    var seg = h('div', { class: 'btns' });
-    [['wave', 'Wave'], ['group', 'Group']].forEach(function (m) {
-      var b = h('button', { type: 'button', class: 'btn', 'aria-pressed': m[0] === st.mode ? 'true' : 'false' }, m[1]);
-      b.addEventListener('click', function () { st.mode = m[0]; render(); });
-      modeBtns[m[0]] = b; seg.appendChild(b);
-    });
-    bottom.appendChild(seg);
     var row2 = h('div', { class: 'btns', style: 'margin-top:14px' });
     var resetBtn = h('button', { type: 'button', class: 'btn' }, 'Reset');
     resetBtn.addEventListener('click', function () { buildQuadrant(); buildPace(); });
-    var cohBtn = h('button', { type: 'button', class: 'btn', 'aria-pressed': 'true' }, 'Cohorts');
+    var cohBtn = h('button', { type: 'button', class: 'btn', 'aria-pressed': 'false' }, 'Cohorts');
     cohBtn.addEventListener('click', function () { st.cohorts = !st.cohorts; render(true); });
     row2.appendChild(resetBtn); row2.appendChild(cohBtn);
     bottom.appendChild(row2);
@@ -574,7 +564,7 @@
       });
       // links
       gLink.innerHTML = '';
-      LINKS.forEach(function (l) {
+      if (st.cohorts) LINKS.forEach(function (l) {
         var a = posCache[l[0]], b = posCache[l[1]];
         gLink.appendChild(s('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#16212b', 'stroke-opacity': 0.45, 'stroke-width': 2.5 }));
       });
@@ -593,10 +583,10 @@
           var toggle = function (e) { e.stopPropagation(); var any = c.members[0]; var has = c.split; c.members.forEach(function (m) { st.split.delete(m); }); if (!has) st.split.add(any); render(); };
           t.addEventListener('click', toggle);
           t.addEventListener('keydown', function (e) { if (e.key === 'Enter') toggle(e); });
-          gCoh.appendChild(t);
+          // C labels hidden for simplicity
         });
-        inks.forEach(function (dd) { gBlob.appendChild(s('path', { d: dd, fill: '#0b6b6b', stroke: '#0b6b6b', 'stroke-width': 2 * R + 14, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', opacity: 0.55 })); });
-        papers.forEach(function (dd) { gBlob.appendChild(s('path', { d: dd, fill: '#e3efec', stroke: '#e3efec', 'stroke-width': 2 * R + 6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })); });
+        if (false) inks.forEach(function (dd) { gBlob.appendChild(s('path', { d: dd, fill: '#0b6b6b', stroke: '#0b6b6b', 'stroke-width': 2 * R + 14, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', opacity: 0.55 })); });
+        if (false) papers.forEach(function (dd) { gBlob.appendChild(s('path', { d: dd, fill: '#e3efec', stroke: '#e3efec', 'stroke-width': 2 * R + 6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })); });
       }
       placeLabels(cohLabels);
       // band
@@ -645,22 +635,17 @@
     function drawLegend() {
       legend.innerHTML = '';
       var row = h('div', { class: 'row' });
-      if (st.mode === 'group') {
-        Object.keys(GROUP_NAMES).forEach(function (g) {
-          var cnt = SQUADS.filter(function (q) { return q.group === g; }).length;
-          var sw = s('svg', { width: 40, height: 40, viewBox: '-20 -20 40 40', 'aria-hidden': 'true' }, s('path', { d: shapePath(GROUP_SHAPE[g], 14), fill: GROUP_COL[g], stroke: '#16212b', 'stroke-width': 2 }));
-          row.appendChild(h('span', { class: 'it' }, sw, g + ' · ' + cnt + ' squads'));
-        });
+      if (false) {
       } else if (st.mode === 'wave') {
         for (var w = 1; w <= computeInfo.waves; w++) {
           var cnt2 = SQUADS.filter(function (q) { return q.wave === w; }).length;
           var col = mix('#a9d6d0', '#0a3f40', (w - 1) / Math.max(computeInfo.waves - 1, 1));
-          row.appendChild(h('span', { class: 'it' }, h('b', { style: 'display:inline-block;min-width:34px;height:34px;border-radius:50%;text-align:center;line-height:34px;background:' + col + ';color:' + textOn(col) }, w), cnt2 + ' squads'));
+          row.appendChild(h('span', { class: 'it' }, h('b', { style: 'display:inline-block;min-width:34px;height:34px;border-radius:50%;text-align:center;line-height:34px;background:' + col + ';color:' + textOn(col) }, w), cnt2 + (cnt2 === 1 ? ' squad' : ' squads')));
         }
       }
       legend.appendChild(row);
       if (st.cohorts) {
-        legend.appendChild(h('div', { class: 'flag' }, 'Squads that share repos move together, in the wave of the latest. Click C1 to C4 to split.'));
+        legend.appendChild(h('div', { class: 'flag' }, 'Lines join squads that share repos. They move together, in the wave of the latest.'));
         var shown = 0;
         COHORTS.forEach(function (c) {
           if (c.dragLines && shown < 2) {
@@ -669,7 +654,6 @@
           }
         });
       } else {
-        legend.appendChild(h('div', { class: 'flag' }, 'Cohorts off: order follows the zones only.'));
       }
     }
     function showCard() { drawCard(); }
@@ -789,7 +773,7 @@
       ladder.innerHTML = '';
       ladder.appendChild(h('h3', {}, 'Escalation ladder'));
       var r = rows.filter(function (x) { return x.squad === st.sel; })[0];
-      ladder.appendChild(h('div', { class: 'issue' }, r ? [h('b', {}, sn(r.squad) + ': '), r.differs] : 'Click an amber row.'));
+      ladder.appendChild(h('div', { class: 'issue' }, r ? [h('b', {}, sn(r.squad) + ': '), r.differs] : ''));
       D.ladder.forEach(function (rg, i) {
         var b = h('button', { type: 'button', class: 'rung', 'aria-pressed': r && st.rung === i ? 'true' : 'false' }, rg.who, h('small', {}, 'within ' + rg.days + ' working days'));
         b.addEventListener('click', function () { st.rung = i; drawLadder(); });
@@ -799,7 +783,7 @@
     function drawHealth() {
       var cfg = D.delivery, slip = {};
       health.innerHTML = '';
-      health.appendChild(h('h3', {}, 'Delivery health', h('small', {}, 'Same dashboard, used as a safety net. Click a squad to try a slip.')));
+      health.appendChild(h('h3', {}, 'Delivery health', h('small', {}, 'Same dashboard, used as a safety net.')));
       var cards = h('div', { class: 'hcards' });
       health.appendChild(cards);
       cfg.squads.forEach(function (sq) { cards.appendChild(h('div')); });
