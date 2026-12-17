@@ -310,36 +310,6 @@ for (const r of rows) {
   })
 }
 
-// tech health lens: a second pass on its own seeded stream, so adding it never moves the other lenses' numbers.
-// Four plain measures, all from GitHub and Jira: open high/critical security alerts (Dependabot), CI pass rate (GitHub Actions),
-// median age of open pull requests, and bugs open for over 30 days (Jira). Score = average of the four part scores.
-const hashStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) } return h >>> 0 }
-for (const s of squads) {
-  const r = mulberry32(SEED + hashStr(s.id))
-  const nrm = () => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) }
-  const base = s.scores.delivery ?? 58
-  const tBase = clamp(R(base * 0.6 + 24 + nrm() * 12), 6, 96)
-  const [pa, pc, pr, pb] = [0, 1, 2, 3].map(() => clamp(R(tBase + nrm() * 8)))
-  const inv = (x) => (100 - x) / 100
-  const alerts = R(0.5 + 15 * Math.pow(inv(pa), 1.4))
-  const ciPassPct = R(99 - 38 * inv(pc))
-  const prAgeDays = Math.max(1, R(1 + 11 * inv(pr)))
-  const oldBugs = R(22 * inv(pb) * inv(pb) + inv(pb) * 4)
-  const score = R((pa + pc + pr + pb) / 4)
-  const nodata = s.state.delivery === 'nodata'
-  s.state.tech = nodata ? 'nodata' : 'measured'
-  s.scores.tech = nodata ? null : score
-  const drift = R(nrm() * 5)
-  const raw = Array.from({ length: 6 }, (_, i) => score + drift * ((i - 2.5) / 5) + nrm() * 2.2)
-  const m = raw.reduce((a, b) => a + b, 0) / 6
-  const adj = raw.map((v) => clamp(R(v + (score - m))))
-  let diff = score * 6 - adj.reduce((a, b) => a + b, 0)
-  for (let i = 0; diff !== 0 && i < 60; i++) { const k = i % 6; const step = Math.sign(diff); const nv = clamp(adj[k] + step); if (nv !== adj[k]) { adj[k] = nv; diff -= step } }
-  s.trends.tech = nodata ? [] : adj
-  s.headline.tech = { short: `${alerts} ${alerts === 1 ? 'alert' : 'alerts'}`, sub: 'open security alerts', long: `${alerts} open high or critical security alerts, ${ciPassPct}% of builds pass, open pull requests are ${prAgeDays} days old, ${oldBugs} bugs open over 30 days` }
-  s.tech = { alerts, ciPassPct, prAgeDays, oldBugs }
-}
-
 const byId = Object.fromEntries(squads.map((s) => [s.id, s]))
 
 const data = {

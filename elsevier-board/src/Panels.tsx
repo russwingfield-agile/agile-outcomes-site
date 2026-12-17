@@ -11,7 +11,7 @@ function Chip({ score, state, label }: { score: number | null; state: string; la
   return <span className="chip" style={{ background: c, color: textOn(c) }}>{label ?? band(score).plain}</span>
 }
 
-export function SquadPanel({ s, data, lens, onClose, reduced, narrow, planNote, onPlan }: { s: Squad; data: Data; lens: Lens; onClose: () => void; reduced: boolean; narrow: boolean; planNote: string | undefined; onPlan: (note: string | null) => void }) {
+export function SquadPanel({ s, data, lens, onClose, reduced, narrow }: { s: Squad; data: Data; lens: Lens; onClose: () => void; reduced: boolean; narrow: boolean }) {
   const head = useRef<HTMLHeadingElement>(null)
   useEffect(() => { head.current?.focus() }, [s.id])
   const cluster = data.clusters.find((c) => c.id === s.clusterId) ?? data.zones.find((z) => z.id === s.zone)
@@ -35,7 +35,7 @@ export function SquadPanel({ s, data, lens, onClose, reduced, narrow, planNote, 
       </section>
 
       <section aria-labelledby="two">
-        <h3 id="two"><span className="num">2</span> The four numbers</h3>
+        <h3 id="two"><span className="num">2</span> The three numbers</h3>
         <div className="lens-grid">
           {LENSES.map((l) => {
             const st = stateOf(s, l), sc = scoreOf(s, l), tr = trendOf(s.trends[l])
@@ -51,7 +51,7 @@ export function SquadPanel({ s, data, lens, onClose, reduced, narrow, planNote, 
             )
           })}
         </div>
-        <details open={lens === 'adoption' || lens === 'tech'}>
+        <details open={lens === 'adoption'}>
           <summary>Where each number comes from</summary>
           {LENSES.map((l) => <p key={l}><b>{LENS_NAME[l]}</b> ({LENS_QUESTION[l]}) {LENS_SOURCE[l]}</p>)}
           <p className="muted">{explain(s, lens)}</p>
@@ -65,16 +65,6 @@ export function SquadPanel({ s, data, lens, onClose, reduced, narrow, planNote, 
           <dt>Ships every</dt><dd>{f.releaseEveryDays} days</dd>
           <dt>Planned work finished</dt><dd>{f.plannedFinishedPct}%</dd>
           <dt>Throughput</dt><dd>{f.throughputPerWeek} items a week</dd>
-        </dl>
-      </section>
-
-      <section aria-labelledby="th">
-        <h3 id="th">Tech health detail</h3>
-        <dl>
-          <dt>Open security alerts</dt><dd>{s.tech.alerts} high or critical</dd>
-          <dt>Builds passing</dt><dd>{s.tech.ciPassPct}%</dd>
-          <dt>Open pull requests</dt><dd>{s.tech.prAgeDays} days old (median)</dd>
-          <dt>Bugs open over 30 days</dt><dd>{s.tech.oldBugs}</dd>
         </dl>
       </section>
 
@@ -92,19 +82,6 @@ export function SquadPanel({ s, data, lens, onClose, reduced, narrow, planNote, 
         <h3 id="do"><span className="num">3</span> What I would do about it</h3>
         <p className="big">{s.suggestedAction}</p>
         <p className="muted">A nudge, not an instruction: the squad and its lead decide.</p>
-      </section>
-
-      <section aria-labelledby="pl">
-        <h3 id="pl">Baseline plan</h3>
-        {planNote === undefined ? (
-          <button className="tog" onClick={() => onPlan('')}>Add this squad to the baseline plan</button>
-        ) : (
-          <>
-            <label className="plan-label" htmlFor="plan-note">Note for the plan (what we agree to baseline, and who with)</label>
-            <textarea id="plan-note" className="plan-note" rows={3} value={planNote} onChange={(e) => onPlan(e.target.value)} />
-            <button className="tog" onClick={() => onPlan(null)}>Remove from the plan</button>
-          </>
-        )}
       </section>
     </motion.aside>
   )

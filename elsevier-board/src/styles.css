@@ -170,6 +170,3 @@ tbody th { font-weight: 700; }
   .legend-bar { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .sticky, .badge, .flag-box { transform: none; } }
-.plan-ctl { display: flex; gap: 6px; }
-.plan-label { display: block; font-size: 14px; margin: 6px 0 4px; }
-.plan-note { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border: 2px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); margin-bottom: 8px; }
