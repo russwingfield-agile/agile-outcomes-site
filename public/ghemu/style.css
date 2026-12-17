@@ -259,3 +259,5 @@ html.js #viewport.zoomed-out .station .bar.anim{transform:none}
 .zbtn .zc{font-weight:400;color:var(--ink2);font-size:28px}
 .zbtn[aria-pressed=true]{background:var(--accent-l);border-color:var(--accent-d)}
 .panel [hidden]{display:none}
+.s6 .side .rec{border-left:6px solid var(--accent);padding-left:20px}
+.s6 .side .recl{color:var(--accent-d);font-weight:700}

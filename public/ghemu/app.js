@@ -714,10 +714,9 @@
     var style = h('style', {}, '.spoke{stroke-dasharray:1;transition:stroke-dashoffset .6s ease var(--d,0s)}.js .station:not(.active) .spoke{stroke-dashoffset:1}@media print{.js .station:not(.active) .spoke{stroke-dashoffset:0!important}}');
     root.appendChild(style);
     var side = h('div', { class: 'side anim', style: '--d:2.6s' },
-      h('h3', {}, 'What the team does'),
-      h('p', {}, 'Does the first migrations. Learns the traps. Then coaches the squads, who keep their own knowledge.'),
-      h('h3', {}, 'The capacity ask'),
-      h('p', {}, 'A rough range per squad, a few days each, agreed up front.'));
+      h('h3', {}, 'Two ways to run it'),
+      h('p', {}, h('b', {}, 'A. The team does it all. '), 'The enablement team does every migration. Squads give little time, but the team is large.'),
+      h('p', { class: 'rec' }, h('b', {}, 'B. The team leads, squads do it. '), 'The team does the first few, writes detailed runbooks, then supports each squad as they do their own. ', h('span', { class: 'recl' }, 'Recommended.')));
     root.appendChild(side);
   }
 
