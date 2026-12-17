@@ -61,10 +61,12 @@
     ['self_hosted_runners', 'Self-hosted runners'], ['integrations', 'Integrations']
   ];
   var SQUADS = D.squads.map(function (q) { var c = {}; for (var k in q) c[k] = q[k]; c.shared_repos = (q.shares_repos_with || []).length; return c; });
+  var SHORT = {}; D.squads.forEach(function (q) { SHORT[q.squad] = q.short || q.squad; });
+  function sn(n) { return SHORT[n] || n; }
   var CODES = (function () { // one unique letter per squad for the small chips (hover gives the full name)
     var used = {}, out = {};
     SQUADS.forEach(function (q) {
-      var letters = q.squad.toUpperCase().replace(/[^A-Z]/g, '').split('').concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
+      var letters = sn(q.squad).toUpperCase().replace(/[^A-Z]/g, '').split('').concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
       for (var i = 0; i < letters.length; i++) { if (!used[letters[i]]) { used[letters[i]] = 1; out[q.squad] = letters[i]; break; } }
     });
     return out;
@@ -429,7 +431,7 @@
       g.addEventListener('click', function (e) { e.stopPropagation(); st.pinned = st.pinned === q.squad ? null : q.squad; showCard(); });
       g.addEventListener('keydown', function (e) { if ((e.key === 'Enter') && !e.ctrlKey) { e.preventDefault(); st.pinned = st.pinned === q.squad ? null : q.squad; showCard(); } });
       gDots.appendChild(g);
-      var lab = s('text', { 'font-size': 28, 'font-weight': 700, fill: '#16212b', stroke: '#f6f3ec', 'stroke-width': 6, 'paint-order': 'stroke', 'pointer-events': 'none', opacity: 0 }, q.squad);
+      var lab = s('text', { 'font-size': 28, 'font-weight': 700, fill: '#16212b', stroke: '#f6f3ec', 'stroke-width': 6, 'paint-order': 'stroke', 'pointer-events': 'none', opacity: 0 }, sn(q.squad));
       gLab.appendChild(lab);
       dots[q.squad] = { g: g, glyph: glyph, path: path, ring: ring, lab: lab, x: 0, y: 0, lastWave: null };
     });
@@ -639,7 +641,7 @@
       }
       cohLabels.forEach(function (l) { put(l.el, l.text, l.anchors.map(function (n) { return posCache[n]; })); });
       var shown = SQUADS.filter(function (q) { return dots[q.squad].show; }).sort(function (a, b) { return (st.pinned === a.squad ? 1 : 0) - (st.pinned === b.squad ? 1 : 0); });
-      shown.forEach(function (q) { put(dots[q.squad].lab, q.squad, [posCache[q.squad]]); });
+      shown.forEach(function (q) { put(dots[q.squad].lab, sn(q.squad), [posCache[q.squad]]); });
     }
 
     function drawLegend() {
@@ -670,7 +672,7 @@
         COHORTS.forEach(function (c) {
           if (c.dragLines && shown < 2) {
             shown++;
-            legend.appendChild(h('div', { class: 'flag' }, h('b', {}, c.dragLines.by), ' drags ' + c.dragLines.moved.join(', ') + ' to wave ' + (BYNAME[c.dragLines.moved[0]].wave) + '.'));
+            legend.appendChild(h('div', { class: 'flag' }, h('b', {}, sn(c.dragLines.by)), ' drags ' + c.dragLines.moved.map(sn).join(', ') + ' to wave ' + (BYNAME[c.dragLines.moved[0]].wave) + '.'));
           }
         });
       } else {
@@ -767,7 +769,7 @@
       rows.forEach(function (r) {
         var diff = !!r.differs;
         var tr = h('tr', { class: (diff ? 'differs' : '') + (st.sel === r.squad ? ' sel' : ''), 'data-squad': r.squad });
-        tr.appendChild(h('td', { class: 'name' }, r.squad));
+        tr.appendChild(h('td', { class: 'name', title: r.squad }, sn(r.squad)));
         tr.appendChild(h('td', {}, r.stage));
         tr.appendChild(h('td', { title: r.changed }, r.changed));
         tr.appendChild(h('td', {}, diff ? h('span', { class: 'flagw' }, '⚠ differs') : h('span', { class: 'okw' }, '✓ matches')));
@@ -789,14 +791,14 @@
       });
       var blocked = rows.filter(function (r) { return st.block[r.squad]; }).map(function (r) { return r.squad; });
       blockrow.innerHTML = '';
-      blockrow.appendChild(h('span', {}, h('b', {}, 'Blockers: ' + blocked.length), blocked.length ? ' (' + blocked.join(', ') + '). Each goes to a named leader, with a date.' : '. Flag one: it goes to a named leader, with a date.'));
+      blockrow.appendChild(h('span', {}, h('b', {}, 'Blockers: ' + blocked.length), blocked.length ? ' (' + blocked.map(sn).join(', ') + '). Each goes to a named leader, with a date.' : '. Flag one: it goes to a named leader, with a date.'));
       drawLadder();
     }
     function drawLadder() {
       ladder.innerHTML = '';
       ladder.appendChild(h('h3', {}, 'Escalation ladder'));
       var r = rows.filter(function (x) { return x.squad === st.sel; })[0];
-      ladder.appendChild(h('div', { class: 'issue' }, r ? [h('b', {}, r.squad + ': '), r.differs] : 'Click an amber row.'));
+      ladder.appendChild(h('div', { class: 'issue' }, r ? [h('b', {}, sn(r.squad) + ': '), r.differs] : 'Click an amber row.'));
       D.ladder.forEach(function (rg, i) {
         var b = h('button', { type: 'button', class: 'rung', 'aria-pressed': r && st.rung === i ? 'true' : 'false' }, rg.who, h('small', {}, 'within ' + rg.days + ' working days'));
         b.addEventListener('click', function () { st.rung = i; drawLadder(); });
@@ -829,7 +831,7 @@
           var worseL = led.slice(-cfg.weeks_running).every(function (v) { return v > bl * (1 + cfg.threshold_pct / 100); });
           var bad = worseD || worseL;
           var b = h('button', { type: 'button', class: 'hc' + (bad ? ' bad' : ''), 'aria-pressed': slip[sq.squad] ? 'true' : 'false', 'aria-label': sq.squad + (bad ? ', slipping for ' + cfg.weeks_running + ' weeks' : ', steady') + '. Click to ' + (slip[sq.squad] ? 'clear' : 'simulate') + ' a slip.' },
-            h('div', { class: 'nm' }, sq.squad, h('span', {}, bad ? '⚑ Slipping ' + cfg.weeks_running + ' wks' : '')),
+            h('div', { class: 'nm', title: sq.squad }, sn(sq.squad), h('span', {}, bad ? '⚑ Slipping ' + cfg.weeks_running + ' wks' : '')),
             h('div', { class: 'pair' },
               h('div', { class: worseD ? 'w' : '' }, 'Deploys', line(dep, bd, worseD, 180, 72)),
               h('div', { class: worseL ? 'w' : '' }, 'Lead time', line(led, bl, worseL, 180, 72))));
