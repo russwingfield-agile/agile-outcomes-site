@@ -1,0 +1,133 @@
+/* All sample data for the GHEMU page lives here. Everything is invented and labelled "illustrative" on the page.
+   This is plain JSON assigned to one variable (a .json file cannot be fetched when the page is opened from disk).
+   Change names and numbers freely. Keep the squad keys, and keep "shares_repos_with" symmetrical where you can. */
+window.GHEMU_DATA = {
+  "meta": { "label": "Illustrative data" },
+
+  "groups": { "A": "Group A", "B": "Group B", "C": "Group C", "D": "Group D" },
+
+  /* Complexity = weighted average of each input, scaled 0 to 100 against the largest squad for that input. */
+  "weights": { "repos": 2, "workflows": 2, "service_accounts": 3, "external_collaborators": 3, "shared_repos": 2, "self_hosted_runners": 2, "integrations": 2 },
+
+  /* Zone lines: complexity at or above "complexity_line" is complex; criticality at or above "critical_from" is critical. */
+  "zones": { "complexity_line": 50, "critical_from": 3 },
+
+  /* Cohorts leaders have chosen to split (named by any member). A split cohort does not move together. */
+  "split_cohorts": ["Summit"],
+
+  /* Squads that always carry a name label on the quadrant (all squads show a name on hover or click). */
+  "labelled": ["Orchid", "Summit", "Zephyr", "Cairn", "Granite", "Ion", "Atlas", "Beacon", "Delta"],
+
+  "squads": [
+    { "squad": "Atlas",    "group": "A", "repos": 14, "workflows": 22, "service_accounts": 3, "external_collaborators": 2, "self_hosted_runners": 1, "integrations": 5,  "criticality": 4, "shares_repos_with": ["Beacon", "Cairn"] },
+    { "squad": "Beacon",   "group": "A", "repos": 9,  "workflows": 12, "service_accounts": 1, "external_collaborators": 0, "self_hosted_runners": 0, "integrations": 3,  "criticality": 4, "shares_repos_with": ["Atlas"] },
+    { "squad": "Cairn",    "group": "A", "repos": 22, "workflows": 40, "service_accounts": 6, "external_collaborators": 4, "self_hosted_runners": 1, "integrations": 9,  "criticality": 5, "shares_repos_with": ["Atlas", "Delta"] },
+    { "squad": "Delta",    "group": "A", "repos": 5,  "workflows": 6,  "service_accounts": 0, "external_collaborators": 0, "self_hosted_runners": 0, "integrations": 1,  "criticality": 2, "shares_repos_with": ["Cairn"] },
+    { "squad": "Ember",    "group": "A", "repos": 3,  "workflows": 3,  "service_accounts": 0, "external_collaborators": 0, "self_hosted_runners": 0, "integrations": 0,  "criticality": 1, "shares_repos_with": [] },
+    { "squad": "Fjord",    "group": "A", "repos": 11, "workflows": 18, "service_accounts": 2, "external_collaborators": 1, "self_hosted_runners": 0, "integrations": 4,  "criticality": 3, "shares_repos_with": [] },
+    { "squad": "Granite",  "group": "B", "repos": 30, "workflows": 55, "service_accounts": 8, "external_collaborators": 3, "self_hosted_runners": 1, "integrations": 12, "criticality": 5, "shares_repos_with": ["Harbor", "Ion"] },
+    { "squad": "Harbor",   "group": "B", "repos": 12, "workflows": 20, "service_accounts": 4, "external_collaborators": 0, "self_hosted_runners": 1, "integrations": 6,  "criticality": 4, "shares_repos_with": ["Granite"] },
+    { "squad": "Ion",      "group": "B", "repos": 18, "workflows": 30, "service_accounts": 5, "external_collaborators": 1, "self_hosted_runners": 0, "integrations": 7,  "criticality": 5, "shares_repos_with": ["Granite", "Juniper"] },
+    { "squad": "Juniper",  "group": "B", "repos": 7,  "workflows": 9,  "service_accounts": 1, "external_collaborators": 0, "self_hosted_runners": 0, "integrations": 2,  "criticality": 3, "shares_repos_with": ["Ion"] },
+    { "squad": "Keystone", "group": "B", "repos": 4,  "workflows": 5,  "service_accounts": 0, "external_collaborators": 0, "self_hosted_runners": 0, "integrations": 1,  "criticality": 2, "shares_repos_with": [] },
+    { "squad": "Lumen",    "group": "B", "repos": 16, "workflows": 26, "service_accounts": 3, "external_collaborators": 2, "self_hosted_runners": 1, "integrations": 8,  "criticality": 3, "shares_repos_with": [] },
+    { "squad": "Meridian", "group": "C", "repos": 10, "workflows": 15, "service_accounts": 2, "external_collaborators": 0, "self_hosted_runners": 0, "integrations": 3,  "criticality": 5, "shares_repos_with": ["Nimbus"] },
+    { "squad": "Nimbus",   "group": "C", "repos": 6,  "workflows": 8,  "service_accounts": 1, "external_collaborators": 0, "self_hosted_runners": 0, "integrations": 2,  "criticality": 5, "shares_repos_with": ["Meridian"] },
+    { "squad": "Orchid",   "group": "C", "repos": 25, "workflows": 38, "service_accounts": 7, "external_collaborators": 5, "self_hosted_runners": 0, "integrations": 10, "criticality": 2, "shares_repos_with": [] },
+    { "squad": "Prism",    "group": "C", "repos": 8,  "workflows": 11, "service_accounts": 1, "external_collaborators": 1, "self_hosted_runners": 0, "integrations": 3,  "criticality": 3, "shares_repos_with": [] },
+    { "squad": "Quill",    "group": "C", "repos": 2,  "workflows": 2,  "service_accounts": 0, "external_collaborators": 0, "self_hosted_runners": 0, "integrations": 0,  "criticality": 1, "shares_repos_with": [] },
+    { "squad": "Ridge",    "group": "C", "repos": 13, "workflows": 21, "service_accounts": 3, "external_collaborators": 2, "self_hosted_runners": 1, "integrations": 5,  "criticality": 4, "shares_repos_with": [] },
+    { "squad": "Summit",   "group": "D", "repos": 20, "workflows": 33, "service_accounts": 5, "external_collaborators": 3, "self_hosted_runners": 0, "integrations": 9,  "criticality": 2, "shares_repos_with": ["Tide"] },
+    { "squad": "Tide",     "group": "D", "repos": 15, "workflows": 24, "service_accounts": 4, "external_collaborators": 2, "self_hosted_runners": 1, "integrations": 6,  "criticality": 3, "shares_repos_with": ["Summit", "Umbra"] },
+    { "squad": "Umbra",    "group": "D", "repos": 9,  "workflows": 14, "service_accounts": 2, "external_collaborators": 0, "self_hosted_runners": 0, "integrations": 3,  "criticality": 4, "shares_repos_with": ["Tide"] },
+    { "squad": "Vertex",   "group": "D", "repos": 6,  "workflows": 7,  "service_accounts": 1, "external_collaborators": 0, "self_hosted_runners": 0, "integrations": 1,  "criticality": 2, "shares_repos_with": [] },
+    { "squad": "Willow",   "group": "D", "repos": 3,  "workflows": 4,  "service_accounts": 0, "external_collaborators": 0, "self_hosted_runners": 0, "integrations": 0,  "criticality": 3, "shares_repos_with": [] },
+    { "squad": "Zephyr",   "group": "D", "repos": 28, "workflows": 48, "service_accounts": 9, "external_collaborators": 6, "self_hosted_runners": 2, "integrations": 11, "criticality": 2, "shares_repos_with": [] }
+  ],
+
+  /* Station 11 (and the status colours on station 5). "cutover" lists squads moving into cutover in each week, in order of work. */
+  "schedules": {
+    "steady": {
+      "name": "Steady waves",
+      "short": "Steady waves",
+      "cutover": { "4": 2, "5": 1, "7": 4, "8": 2, "10": 3, "11": 2, "12": 2, "14": 3, "15": 3, "16": 2 },
+      "rehearse_weeks_before": 2,
+      "prep_weeks": 3, "prep_label": "Plan",
+      "retired_week": 17,
+      "last_week": 18
+    },
+    "push": {
+      "name": "Prep month, then one-week cutover",
+      "short": "Prep month + one week",
+      "cutover": { "5": 18, "6": 3, "7": 2, "8": 1 },
+      "rehearse_weeks_before": 2,
+      "prep_weeks": 4, "prep_label": "Prep",
+      "retired_week": 9,
+      "last_week": 18
+    }
+  },
+
+  /* Station 8, weekly landscape report. "differs" rows show the squad's own word against the automated data. */
+  "report": [
+    { "squad": "Orchid",  "stage": "Rehearsed", "changed": "Personal token found", "differs": "Says ready. Data: a personal token still runs its pipeline." },
+    { "squad": "Summit",  "stage": "Mapped",    "changed": "No change",                         "differs": null },
+    { "squad": "Zephyr",  "stage": "Mapped",    "changed": "2 runners confirmed",             "differs": null },
+    { "squad": "Tide",    "stage": "Mapped",    "changed": "2 new service accounts",       "differs": "Says one service account. Data: four." },
+    { "squad": "Ridge",   "stage": "Mapped",    "changed": "No change",                         "differs": "Says no external collaborators. Data: two." },
+    { "squad": "Ember",   "stage": "Rehearsed", "changed": "Rehearsal passed",                  "differs": null },
+    { "squad": "Quill",   "stage": "Rehearsed", "changed": "Rehearsal passed",                  "differs": null },
+    { "squad": "Keystone","stage": "Mapped",    "changed": "1 repo archived",                 "differs": null }
+  ],
+  "ladder": [
+    { "who": "Squad contact",        "days": 2 },
+    { "who": "Delivery group lead",  "days": 5 },
+    { "who": "Steering group",       "days": 10 }
+  ],
+
+  /* Station 8, delivery safety net. Six weekly points per squad, oldest first. The last two are the ones checked. */
+  "delivery": {
+    "threshold_pct": 20,
+    "weeks_running": 2,
+    "squads": [
+      { "squad": "Orchid",  "deploys": [8, 9, 8, 9, 8, 9],       "lead_days": [3.0, 2.8, 3.1, 3.0, 2.9, 3.0] },
+      { "squad": "Summit",  "deploys": [6, 6, 7, 6, 6, 6],       "lead_days": [4.0, 4.2, 3.9, 4.1, 4.0, 4.2] },
+      { "squad": "Zephyr",  "deploys": [10, 11, 10, 10, 6, 6],   "lead_days": [2.5, 2.6, 2.5, 2.4, 3.4, 3.6] },
+      { "squad": "Tide",    "deploys": [5, 5, 6, 5, 5, 5],       "lead_days": [5.0, 5.2, 4.8, 5.1, 5.0, 4.9] }
+    ],
+    "slip": { "deploys": 0.6, "lead_days": 1.4 }
+  },
+
+  /* Station 10, three weeks of working days (1 to 15). */
+  "weeks123": {
+    "lanes": [
+      { "lane": "Landscape", "items": [
+        { "from": 1, "to": 3,  "text": "Security agrees script" },
+        { "from": 4, "to": 8,  "text": "Owners run it" },
+        { "from": 9, "to": 13, "text": "Merge, squads confirm" } ] },
+      { "lane": "People and decisions", "items": [
+        { "from": 1, "to": 5,  "text": "Owners and dates named" },
+        { "from": 6, "to": 12, "text": "Draft rules, order, capacity" },
+        { "from": 13, "to": 15, "text": "Leaders sign off" } ] },
+      { "lane": "Rehearsal", "items": [
+        { "from": 7, "to": 12, "text": "Dry run, one safe squad" },
+        { "from": 13, "to": 15, "text": "Lessons into plan" } ] }
+    ],
+    "decision": { "day": 15, "text": "Agreed plan" }
+  },
+
+  /* Presenter aids. Seconds per station, and one-line notes shown with N. */
+  "timing": [30, 60, 90, 90, 150, 90, 30, 120, 60, 60, 90],
+  "notes": [
+    "The approach in one sentence. Pause after it.",
+    "Value is risk and control, not features. Be honest: squads gain little day to day, so make the cost small, predictable, agreed.",
+    "Say the assumptions with confidence. One-way door, so find unknowns early. Name the two week-one confirmations aloud.",
+    "Automated discovery first, human confirmation second. Security agrees the script before anyone runs it.",
+    "Move one slider. Toggle cohorts: Cairn drags Atlas, Beacon, Delta. Press Play. Leaders agree the rules, so the order is a decision.",
+    "A few carved-out people migrate first, learn the traps, then coach. Squads keep their own knowledge.",
+    "Four lines. Do not dwell. Understanding without alarm.",
+    "Squads confirm, they do not fill in forms. Click an amber row for the ladder. Safety net: same dashboard, used as a safety net.",
+    "Same data, different zoom. Engineers who miss the notice: reach them directly.",
+    "Weeks 1 to 3 end with leaders signing off rules, order and capacity.",
+    "Show both ends, recommend one. The push is a leaders' choice on appetite for concentrated disruption. Then the three asks."
+  ]
+};

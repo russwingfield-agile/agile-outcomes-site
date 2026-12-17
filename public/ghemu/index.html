@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Moving to GitHub Enterprise Managed Users: how we would run it</title>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = 'js';</script>
+</head>
+<body>
+
+<a class="skip" href="#s1">Skip to the first station</a>
+
+<main id="viewport" aria-label="Presentation canvas. Right arrow for the next station, left arrow for the previous, Escape for the overview.">
+<div id="world">
+<svg id="path" aria-hidden="true" focusable="false"></svg>
+
+<!-- 1 -->
+<section class="station" id="s1" aria-labelledby="h1" tabindex="-1">
+  <div class="open">
+    <p class="eyebrow">Moving to GitHub Enterprise Managed Users</p>
+    <h1 id="h1">We don’t plan on a guess.<br><span>We build the landscape, then plan on the landscape.</span></h1>
+    <p class="foot">Illustrative figures throughout. No real company data.</p>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="station" id="s2" aria-labelledby="h2-2" tabindex="-1">
+  <header class="sh"><span class="tag">02</span><h2 id="h2-2">Why we are doing this</h2></header>
+  <p class="sub">The value is risk and control, not new features.</p>
+  <div class="three">
+    <div class="card anim" style="--d:.1s"><b class="big">1</b><p>Today, nobody can say who has access to what.</p></div>
+    <div class="card anim" style="--d:.5s"><b class="big">2</b><p>More work done by agents makes that gap costlier.</p></div>
+    <div class="card anim" style="--d:.9s"><b class="big">3</b><p>This migration closes it, and builds the landscape that keeps it closed.</p></div>
+  </div>
+  <p class="foot anim" style="--d:1.4s">For squads the day-to-day gain is modest. Our job is to make the cost small, predictable and agreed.</p>
+</section>
+
+<!-- 3 -->
+<section class="station" id="s3" aria-labelledby="h2-3" tabindex="-1">
+  <header class="sh"><span class="tag">03</span><h2 id="h2-3">What we are moving, and what we assume</h2></header>
+  <div class="four">
+    <div class="tile anim" style="--d:.05s"><h3>Identities</h3><p>Who each person is, and how they sign in.</p></div>
+    <div class="tile anim" style="--d:.2s"><h3>Orgs and repos</h3><p>The code and its history.</p></div>
+    <div class="tile anim" style="--d:.35s"><h3>Everything attached</h3><p>Workflows, secrets, apps, tokens.</p></div>
+    <div class="tile anim" style="--d:.5s"><h3>The exceptions</h3><p>Service accounts, external collaborators.</p></div>
+  </div>
+  <div class="s3cols">
+    <div class="col">
+      <h3>Our working picture</h3>
+      <ul class="plain">
+        <li class="anim" style="--d:.7s">On GitHub.com, personal accounts, several orgs grown team by team.</li>
+        <li class="anim" style="--d:.8s">Target: a new, company-controlled enterprise with managed accounts.</li>
+        <li class="anim" style="--d:.9s">A consolidation as much as a migration: one identity source.</li>
+        <li class="anim" style="--d:1s">Central identity and the GitHub team are the critical path.</li>
+        <li class="anim" style="--d:1.1s">Pipelines, runners and route to production stay as they are.</li>
+      </ul>
+    </div>
+    <div class="col narrow">
+      <h3>Confirm in week one</h3>
+      <ol class="plain">
+        <li class="anim" style="--d:1.2s">The exact starting setup.</li>
+        <li class="anim" style="--d:1.3s">Dates from central identity and the GitHub team.</li>
+      </ol>
+      <h3>Done means</h3>
+      <ul class="plain">
+        <li class="anim" style="--d:1.4s"><b>Squad:</b> builds, deploys and reaches production as before. Signed off by the squad.</li>
+        <li class="anim" style="--d:1.5s"><b>Programme:</b> the old orgs are retired, not just copied.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="chip door anim" style="--d:1.6s">A one-way door, as far as we know. So we find the unknowns early.</p>
+</section>
+
+<!-- 4 -->
+<section class="station" id="s4" aria-labelledby="h2-4" tabindex="-1">
+  <header class="sh"><span class="tag">04</span><h2 id="h2-4">Build the landscape</h2></header>
+  <p class="sub">Discover first. Confirm second.</p>
+  <div class="flow" id="flow"></div>
+  <p class="foot anim" style="--d:2.6s">Read-only. Security agrees the script before anyone runs it.</p>
+</section>
+
+<!-- 5 -->
+<section class="station" id="s5" aria-labelledby="h2-5" tabindex="-1">
+  <header class="sh"><span class="tag">05</span><h2 id="h2-5">The landscape on a page</h2><span class="ill">Illustrative data</span></header>
+  <div class="q" id="quad"></div>
+</section>
+
+<!-- 6 -->
+<section class="station" id="s6" aria-labelledby="h2-6" tabindex="-1">
+  <header class="sh"><span class="tag">06</span><h2 id="h2-6">How we organise delivery</h2></header>
+  <div class="s6" id="hub"></div>
+</section>
+
+<!-- 7 -->
+<section class="station" id="s7" aria-labelledby="h2-7" tabindex="-1">
+  <header class="sh"><span class="tag">07</span><h2 id="h2-7">Cutover, in four lines</h2></header>
+  <ol class="four-lines">
+    <li class="anim" style="--d:.1s"><b>1</b><span>Prepare everything beforehand.</span></li>
+    <li class="anim" style="--d:.5s"><b>2</b><span>Rehearse it.</span></li>
+    <li class="anim" style="--d:.9s"><b>3</b><span>Freeze, briefly.</span></li>
+    <li class="anim" style="--d:1.3s"><b>4</b><span>Verify. Then make the old repo read-only.</span></li>
+  </ol>
+  <p class="foot anim" style="--d:1.8s">One-way, so we rehearse first.</p>
+</section>
+
+<!-- 8 -->
+<section class="station" id="s8" aria-labelledby="h2-8" tabindex="-1">
+  <header class="sh"><span class="tag">08</span><h2 id="h2-8">Reporting and decisions</h2><span class="ill">Illustrative data</span></header>
+  <div class="s8" id="report"></div>
+</section>
+
+<!-- 9 -->
+<section class="station" id="s9" aria-labelledby="h2-9" tabindex="-1">
+  <header class="sh"><span class="tag">09</span><h2 id="h2-9">Communicating progress</h2></header>
+  <p class="sub">Same data, different zoom.</p>
+  <table class="aud">
+    <thead><tr><th scope="col">Who</th><th scope="col">What they hear</th><th scope="col">How often</th><th scope="col">Detail</th></tr></thead>
+    <tbody>
+      <tr class="anim" style="--d:.1s"><th scope="row">Squads</th><td>Their own picture: what changed, what is next, who to ask.</td><td>Weekly</td><td><span class="meter" data-n="4"><i></i><i></i><i></i><i></i></span> High</td></tr>
+      <tr class="anim" style="--d:.4s"><th scope="row">Group leaders</th><td>Their squads against the order. Blockers that need them.</td><td>Weekly</td><td><span class="meter" data-n="3"><i></i><i></i><i></i><i></i></span> Medium</td></tr>
+      <tr class="anim" style="--d:.7s"><th scope="row">Central teams</th><td>Requests and dates: the queue, week by week.</td><td>Weekly</td><td><span class="meter" data-n="2"><i></i><i></i><i></i><i></i></span> Narrow</td></tr>
+      <tr class="anim" style="--d:1s"><th scope="row">Senior leaders</th><td>One page: progress, risks, decisions needed.</td><td>Fortnightly</td><td><span class="meter" data-n="1"><i></i><i></i><i></i><i></i></span> Low</td></tr>
+    </tbody>
+  </table>
+  <p class="foot anim" style="--d:1.5s">Engineers who miss a notice are a known failure. We reach them directly.</p>
+</section>
+
+<!-- 10 -->
+<section class="station" id="s10" aria-labelledby="h2-10" tabindex="-1">
+  <header class="sh"><span class="tag">10</span><h2 id="h2-10">The first three weeks</h2></header>
+  <div class="s10" id="weeks"></div>
+</section>
+
+<!-- 11 -->
+<section class="station" id="s11" aria-labelledby="h2-11" tabindex="-1">
+  <header class="sh"><span class="tag">11</span><h2 id="h2-11">Pace, and the ask</h2><span class="ill">Illustrative schedule</span></header>
+  <div class="s11" id="pace"></div>
+</section>
+
+</div>
+</main>
+
+<nav id="rail" aria-label="Stations"></nav>
+
+<div id="timer" class="aid" hidden role="status" aria-live="off"></div>
+<div id="notes" class="aid" hidden></div>
+<div id="keys-help" class="aid" hidden>
+  <b>Keys</b> → space next · ← back · 1–11 jump · Esc overview · Home start · T timer · N notes · R reset timer · H this help
+</div>
+
+<noscript><p class="noscript">This page needs JavaScript for the live models. The printable version still works: use Print.</p></noscript>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

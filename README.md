@@ -36,3 +36,14 @@ Visitors drop in a CSV export from Jira, Linear or Azure DevOps and get the same
 - Findings come from `signals.js`, the same text the live demos fall back to. No model is involved.
 - `public/lib/sample.js` simulates a fictional team and writes it as a Jira-style or Linear-style export, with dates relative to today. The page uses it for the example buttons and the download links. Jira-style files have repeated column names, multi-line descriptions and Jira's date format on purpose.
 - Test: `node test/csv.test.mjs`.
+
+## GHEMU migration presentation (`/ghemu/`)
+
+A single pannable page Russ presents from a screen share: eleven stations on one canvas and four live models. Static files only, no network calls at runtime (fonts bundled in `public/ghemu/fonts/`). Opens from a file on disk or any web host. It carries `noindex`, but anything under `public/` is published on deploy, so remove the folder from `public/` if it should not go live.
+
+- `public/ghemu/index.html`, `style.css`, `app.js`: the page. `data.js`: all sample data (squads, weights, zones, schedules, report rows, notes, timings) as one editable JSON object. A `.json` file cannot be fetched from `file://`, hence `data.js`.
+- Keys: `→` / space / `PgDn` next, `←` / `PgUp` back, `1`–`11` jump, `Esc` overview (and back), `Home`, `End`, `T` timer, `N` notes, `R` reset timer, `H` key help. Drag to pan, wheel or pinch to zoom, click a station in the overview to fly in. `#5` in the address opens station 5.
+- Station 5 is the quadrant: weight sliders re-plot dots, links and cohorts follow shared repos, a cohort moves in the wave of its latest member unless leaders split it (click `C1`..`C4`), Play sweeps the waves (or steps the weeks in Status colour mode).
+- Station 8: the weekly report with `differs` rows, the escalation ladder and delivery-health sparklines (click a squad to simulate a slip). Station 11: old orgs to new enterprise, two schedules, peak load and finish week.
+- Reduced motion is respected. `Ctrl+P` prints one station per landscape page with the models reset to their default state.
+- Defaults chosen so the story holds: complexity line 50, critical from 3, the Summit cohort split by leaders (otherwise Summit is dragged later by Tide and Umbra). Change both in `data.js`.
