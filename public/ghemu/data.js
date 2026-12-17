@@ -116,7 +116,7 @@ window.GHEMU_DATA = {
   },
 
   /* Presenter aids. Seconds per station, and one-line notes shown with N. */
-  "timing": [30, 60, 90, 90, 150, 90, 30, 120, 60, 60, 90],
+  "timing": [30, 60, 90, 90, 150, 90, 120, 60, 60, 90],
   "notes": [
     "The approach in one sentence. Pause after it.",
     "Value is risk and control, not features. Be honest: squads gain little day to day, so make the cost small, predictable, agreed.",
@@ -124,7 +124,6 @@ window.GHEMU_DATA = {
     "Automated discovery first, human confirmation second. Security agrees the script before anyone runs it.",
     "Click zone 1, then 2, 3, 4: that is the order. Toggle cohorts: Search drags Query Builder, Filters, Alerts. Leaders agree the rules, so the order is a decision.",
     "A few carved-out people migrate first, learn the traps, then coach. Squads keep their own knowledge.",
-    "Four lines. Do not dwell. Understanding without alarm.",
     "Squads confirm, they do not fill in forms. Click an amber row for the ladder. Safety net: same dashboard, used as a safety net.",
     "Same data, different zoom. Engineers who miss the notice: reach them directly.",
     "Weeks 1 to 3 end with leaders signing off rules, order and capacity.",

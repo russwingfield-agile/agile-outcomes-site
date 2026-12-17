@@ -1,4 +1,4 @@
-/* GHEMU presentation: one pannable canvas, eleven stations, four live models.
+/* GHEMU presentation: one pannable canvas, ten stations, four live models.
    No network calls, no dependencies. Data comes from data.js. */
 (function () {
   'use strict';
