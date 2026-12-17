@@ -10,6 +10,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const SHARP = 26; // the first 26 weeks (January to June) are drawn in full
 const SVGNS = 'http://www.w3.org/2000/svg';
 
+let savedPlan = false;
+const STORE = 'pc-planner-saved-plan-v1';
 let data, baselineState, baselineModel, state, model, starts, vm, baselineVm;
 let past = [];
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -351,7 +353,9 @@ function renderToggles() {
       <button type="button" class="vbtn" data-view="roadmap" aria-pressed="${ui.view === 'roadmap'}">Roadmap</button>
     </div>
     <button type="button" class="tbtn" data-tog="undo" ${past.length ? '' : 'disabled'}>Undo</button>
-    <button type="button" class="tbtn" data-tog="reset" ${changed ? '' : 'disabled'}>Reset</button>`;
+    <button type="button" class="tbtn" data-tog="reset" ${changed ? '' : 'disabled'}>Reset</button>
+    <button type="button" class="tbtn save" data-tog="save" ${changed ? '' : 'disabled'} title="Save this plan as the new baseline">Save plan</button>
+    ${savedPlan ? '<button type="button" class="tbtn" data-tog="original" title="Go back to the original starting plan">Original</button>' : ''}`;
   if (f) { const n = f.startsWith('v:') ? box.querySelector(`[data-view="${f.slice(2)}"]`) : box.querySelector(`[data-tog="${f}"]`); if (n && !n.disabled) n.focus(); }
 }
 
@@ -573,10 +577,10 @@ function tween(el, from, to) {
 function renderHeadline() {
   const t = vm.total, b = baselineVm.total;
   const d = t.net - b.net;
-  const dTxt = Math.abs(d) < 500 ? 'Same as the starting plan' : `${d > 0 ? '▲' : '▼'} ${fmtMoney(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than the starting plan`;
+  const dTxt = Math.abs(d) < 500 ? savedPlan ? 'Same as the saved plan' : 'Same as the starting plan' : `${d > 0 ? '▲' : '▼'} ${fmtMoney(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than the ${savedPlan ? 'saved' : 'starting'} plan`;
   const bad = vm.reg.filter((x) => x.state === 'missed');
   const msg = ui.dragging ? `<b>Moving</b> “${esc(ui.dragging)}”: the numbers show the result if you drop it here.`
-    : ui.last ? `<b>You changed:</b> ${esc(ui.last.text)}. ${ui.last.flips.length ? '<b>Key results:</b> ' + esc(ui.last.flips.join('; ')) + '.' : ''} <button type="button" class="tbtn small" data-tog="undo">Undo</button>` : '';
+    : ui.last && ui.last.note ? ui.last.note : ui.last ? `<b>You changed:</b> ${esc(ui.last.text)}. ${ui.last.flips.length ? '<b>Key results:</b> ' + esc(ui.last.flips.join('; ')) + '.' : ''} <button type="button" class="tbtn small" data-tog="undo">Undo</button>` : '';
   const toast = $('#toast');
   toast.hidden = !msg || ui.view !== 'board'; toast.innerHTML = msg;
   const box = $('#headline');
@@ -688,6 +692,26 @@ function undo() {
   state = p.state; ui.last = null;
   render();
   $('#live').textContent = 'Undone: ' + p.text + '.';
+}
+function rebase(plan, saved) {
+  baselineState = structuredClone(plan);
+  baselineModel = computeModel(data, baselineState);
+  baselineVm = valueModel(data, baselineState, baselineModel);
+  savedPlan = saved; document.body.dataset.saved = saved ? '1' : '';
+}
+function savePlan() {
+  try { localStorage.setItem(STORE, JSON.stringify({ items: state.items, throughput: state.throughput })); } catch (e) { /* private mode: still rebases in memory */ }
+  rebase(state, true); past.length = 0; ui.last = { note: '<b>Plan saved.</b> It is now the baseline: Reset returns to it and the numbers compare against it.', flips: [] };
+  render();
+  $('#live').textContent = 'Plan saved as the new baseline.';
+}
+function restoreOriginal() {
+  try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ }
+  past.push({ state, text: 'restore original plan' });
+  rebase({ items: structuredClone(data.items), throughput: Object.fromEntries(data.squads.map((s) => [s.id, s.throughput])) }, false);
+  state = structuredClone(baselineState); ui.last = null;
+  render();
+  $('#live').textContent = 'Original plan restored.';
 }
 function reset() {
   if (JSON.stringify([state.items, state.throughput]) === JSON.stringify([baselineState.items, baselineState.throughput])) return;
@@ -869,7 +893,7 @@ document.addEventListener('click', (e) => {
   const v = e.target.closest('[data-view]');
   if (v) { setView(v.dataset.view); return; }
   const tog = e.target.closest('[data-tog]');
-  if (tog) { if (tog.dataset.tog === 'reset') reset(); if (tog.dataset.tog === 'undo') undo(); return; }
+  if (tog) { if (tog.dataset.tog === 'reset') reset(); if (tog.dataset.tog === 'undo') undo(); if (tog.dataset.tog === 'save') savePlan(); if (tog.dataset.tog === 'original') restoreOriginal(); return; }
   if (e.target.closest('#shortcuts')) { openKeys(); return; }
   const krBtn = e.target.closest('[data-kr]');
   if (krBtn) { selectKr(krBtn.dataset.kr); return; }
@@ -1049,6 +1073,12 @@ addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setT
 async function start() {
   data = await (await fetch('data.json')).json();
   baselineState = { items: structuredClone(data.items), throughput: Object.fromEntries(data.squads.map((s) => [s.id, s.throughput])) };
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
+  const ids = new Set(data.items.map((i) => i.id));
+  if (saved && Array.isArray(saved.items) && saved.items.length === data.items.length && saved.items.every((i) => ids.has(i.id)) && saved.throughput) {
+    baselineState = { items: saved.items, throughput: saved.throughput }; savedPlan = true; document.body.dataset.saved = '1';
+  }
   state = structuredClone(baselineState);
   baselineModel = computeModel(data, baselineState);
   baselineVm = valueModel(data, baselineState, baselineModel);

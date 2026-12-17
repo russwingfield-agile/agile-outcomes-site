@@ -124,6 +124,17 @@ const items = rows.map(([id, squad, title, size, category, priority, dependsOn, 
   changes: Object.fromEntries(Object.entries(changes).filter(([k]) => KEEP[k]).map(([k, v]) => [KEEP[k], RATE[KEEP[k]] ? +(v / RATE[KEEP[k]]).toFixed(2) : v])), ...(extra || {}),
 }));
 
+// Technology health is part of the baseline plan, not an afterthought: each squad's tech item is pulled up as far as it can go
+// without putting a regulatory deadline or a key result at risk (position counted from 0).
+const TECH_POS = { broker: 3, quote: 4, midterm: 2, collections: 2, specialist: 3, partner: 3 };
+for (const sq of squads) {
+  const mine = items.filter((i) => i.squad === sq.id).sort((a, b) => a.priority - b.priority);
+  const tech = mine.find((i) => i.category === 'tech');
+  const order = mine.filter((i) => i !== tech);
+  order.splice(TECH_POS[sq.id], 0, tech);
+  order.forEach((i, n) => { i.priority = n + 1; });
+}
+
 // A squad costs a fixed amount a month (people, tools), so the cost of work is the squad time it takes. Invented figures.
 // One currency: every key result has a worth in pounds a year per unit of improvement (money key results are already pounds).
 // Regulatory work carries a deadline (week of the year, 0 = week of 4 Jan) and the fine exposure it removes if it lands in time.

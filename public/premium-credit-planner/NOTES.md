@@ -43,3 +43,5 @@ All data is invented. No Premium Credit logo, colours, branding or external cont
 - Threads a month per squad is calculated from the last six months delivered (rounded mean); it is shown read-only, with a rising / steady / falling trend chart.
 - KR tiles show a progress bar running from the starting value (left) to the target (right): dark = by June, light = by December. Amber/red with a "!" when late.
 - Squads are planned independently: there are no dependencies between squads (one within-squad dependency remains). Selecting a card draws a smooth line from each KR it moves, with the effect (for example "+4 pts on 1.1") on the line; the effect chips were removed from the cards.
+- Baseline plan pulls each squad's technology-health item up as far as it can go without putting a regulatory deadline or key result at risk (positions in `build-data.mjs`).
+- "Save plan" stores the current order and sizes in the browser (localStorage) and makes it the baseline: Reset returns to it and the numbers compare against it. "Original" (shown once a plan is saved) restores the seeded starting plan. This is the one place state outlives a reload; nothing leaves the browser.

@@ -270,7 +270,7 @@ const kr = (extra = {}) => ({ id: 'k', objective: 1, unit: 'percent', direction:
   const m3 = computeModel(data, { items: ex, throughput });
   assert.equal(st(m3, '1.2'), 'never');
   // pure: the inputs are not mutated
-  assert.equal(data.items.find((i) => i.id === 'b4').priority, 4);
+  assert.equal(data.items.find((i) => i.id === 'b4').priority, 5);
   console.log('seeded trade-offs ok');
 }
 

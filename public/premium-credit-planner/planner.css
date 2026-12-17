@@ -521,7 +521,7 @@ body.dragging .col.dragcol { outline: 2px solid color-mix(in srgb, var(--link) 5
 .crow .val b { font-weight: 700; }
 .card .cmeta { gap: 4px; }
 .card .eff { font-size: .72rem; }
-#arrows { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 35; overflow: visible; }
+#arrows { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 55; overflow: visible; }
 @media print { #arrows { display: none; } }
 /* key result tiles: same height, same rows, so the six boxes line up */
 .okrs { align-items: start; }
