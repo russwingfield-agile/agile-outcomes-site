@@ -719,10 +719,6 @@
       h('h3', {}, 'The capacity ask'),
       h('p', {}, 'A rough range per squad, a few days each, agreed up front.'));
     root.appendChild(side);
-    var sc = D.schedules.steady, fr = {}; Object.keys(sc.cutover).forEach(function (w) { fr[w] = 1; });
-    var wk = h('div', { class: 'weeks' });
-    for (var w = 1; w <= 18; w++) wk.appendChild(h('div', { class: fr[w] ? 'fr' : '', title: fr[w] ? 'Week ' + w + ': freeze' : 'Week ' + w }, w));
-    root.appendChild(h('div', { class: 'strip anim', style: '--d:3s' }, h('h3', {}, 'Freeze calendar, in weeks'), wk, h('p', { class: 'keynote' }, 'Filled weeks: some squads are in a short freeze. Illustrative.')));
   }
 
   /* ---------- station 8: report, ladder, delivery strip ---------- */
