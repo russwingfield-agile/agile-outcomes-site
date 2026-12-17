@@ -61,6 +61,14 @@
     ['self_hosted_runners', 'Self-hosted runners'], ['integrations', 'Integrations']
   ];
   var SQUADS = D.squads.map(function (q) { var c = {}; for (var k in q) c[k] = q[k]; c.shared_repos = (q.shares_repos_with || []).length; return c; });
+  var CODES = (function () { // one unique letter per squad for the small chips (hover gives the full name)
+    var used = {}, out = {};
+    SQUADS.forEach(function (q) {
+      var letters = q.squad.toUpperCase().replace(/[^A-Z]/g, '').split('').concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
+      for (var i = 0; i < letters.length; i++) { if (!used[letters[i]]) { used[letters[i]] = 1; out[q.squad] = letters[i]; break; } }
+    });
+    return out;
+  })();
   var BYNAME = {}; SQUADS.forEach(function (q) { BYNAME[q.squad] = q; });
   var MAXV = {}; KEYS.forEach(function (k) { MAXV[k[0]] = Math.max.apply(null, SQUADS.map(function (q) { return q[k[0]]; }).concat([1])); });
 
@@ -607,7 +615,7 @@
     // put each label where it overlaps the least: above, right, below or left of its dot
     function placeLabels(cohLabels) {
       var occupied = [];
-      SQUADS.forEach(function (q) { var p = posCache[q.squad]; occupied.push([p.x - R - 3, p.y - R - 3, p.x + R + 3, p.y + R + 3, 3]); });
+      SQUADS.forEach(function (q) { var p = posCache[q.squad]; occupied.push([p.x - R - 3, p.y - R - 3, p.x + R + 3, p.y + R + 3, 8]); });
       [1, 2, 3, 4].forEach(function (z) { // keep clear of the zone names
         var r = zoneR[z], L = zoneLab[z], w = 300;
         var x0 = L[1] === 'end' ? r.x + r.w - 12 - w : r.x + 12, y0 = L[2] === 'b' ? r.y + r.h - 44 : r.y + 4;
@@ -615,17 +623,19 @@
       });
       function area(a, b) { var w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), hh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); return w > 0 && hh > 0 ? w * hh : 0; }
       function put(el, text, centres, anchor) {
-        var tw = text.length * 14.5 + 10, th = 30, best = null;
+        var tw = text.length * 15 + 10, th = 30, best = null;
         centres.forEach(function (p) {
-          [[p.x - tw / 2, p.y - R - 8 - th], [p.x + R + 8, p.y - th / 2], [p.x - tw / 2, p.y + R + 8], [p.x - R - 8 - tw, p.y - th / 2]].forEach(function (c, i) {
-            var box = [c[0], c[1], c[0] + tw, c[1] + th], sc = i * 40;
+          [[p.x - tw / 2, p.y - R - 8 - th], [p.x + R + 8, p.y - th / 2], [p.x - tw / 2, p.y + R + 8], [p.x - R - 8 - tw, p.y - th / 2],
+            [p.x + R * 0.4, p.y - R - 8 - th], [p.x - R * 0.4 - tw, p.y - R - 8 - th], [p.x + R * 0.4, p.y + R + 8], [p.x - R * 0.4 - tw, p.y + R + 8],
+            [p.x + R + 8, p.y - th - 2], [p.x + R + 8, p.y + 2], [p.x - R - 8 - tw, p.y - th - 2], [p.x - R - 8 - tw, p.y + 2]].forEach(function (c, i) {
+            var box = [c[0], c[1], c[0] + tw, c[1] + th], sc = i * 15;
             if (box[0] < X0 || box[2] > X1 || box[1] < Y0 || box[3] > Y1) sc += 1e5;
             occupied.forEach(function (o) { sc += area(box, o) * o[4]; });
             if (!best || sc < best.sc) best = { sc: sc, box: box };
           });
         });
         el.setAttribute('x', best.box[0]); el.setAttribute('y', best.box[3] - 7); el.setAttribute('text-anchor', 'start');
-        occupied.push([best.box[0], best.box[1], best.box[2], best.box[3], 2]);
+        occupied.push([best.box[0] - 4, best.box[1], best.box[2] + 4, best.box[3], 20]);
       }
       cohLabels.forEach(function (l) { put(l.el, l.text, l.anchors.map(function (n) { return posCache[n]; })); });
       var shown = SQUADS.filter(function (q) { return dots[q.squad].show; }).sort(function (a, b) { return (st.pinned === a.squad ? 1 : 0) - (st.pinned === b.squad ? 1 : 0); });
@@ -880,7 +890,7 @@
     root.appendChild(oldP); root.appendChild(newP);
     var chips = {};
     SQUADS.forEach(function (q) {
-      var c = h('div', { class: 'sq ' + q.group, title: q.squad + ', ' + (GROUP_NAMES[q.group] || q.group) }, q.squad.charAt(0));
+      var c = h('div', { class: 'sq ' + q.group, title: q.squad + ', ' + (GROUP_NAMES[q.group] || q.group) }, CODES[q.squad]);
       root.appendChild(c); chips[q.squad] = c;
     });
     var ctrWrap = h('div', { class: 'abs counters', style: 'left:' + PL + 'px;top:' + (PT + 418) + 'px;width:' + (2 * PWd + gapP) + 'px' });
