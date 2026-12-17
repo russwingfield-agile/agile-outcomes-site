@@ -348,10 +348,6 @@ function renderToggles() {
   const a = document.activeElement;
   const f = a && box.contains(a) ? (a.dataset.view ? 'v:' + a.dataset.view : a.dataset.tog) : null;
   box.innerHTML = `
-    <div class="views" role="group" aria-label="View">
-      <button type="button" class="vbtn" data-view="board" aria-pressed="${ui.view === 'board'}">Planning board</button>
-      <button type="button" class="vbtn" data-view="roadmap" aria-pressed="${ui.view === 'roadmap'}">Roadmap</button>
-    </div>
     <button type="button" class="tbtn" data-tog="undo" ${past.length ? '' : 'disabled'}>Undo</button>
     <button type="button" class="tbtn" data-tog="reset" ${changed ? '' : 'disabled'}>Reset</button>
     <button type="button" class="tbtn save" data-tog="save" ${changed ? '' : 'disabled'} title="Save this plan as the new baseline">Save plan</button>
@@ -823,7 +819,7 @@ function navigate(key) {
 
 function openKeys() {
   const d = $('#keys');
-  const rows = [['Arrow keys', 'Move the selection'], ['Alt + ↑ / ↓', 'Move the selected item earlier or later in its squad'], ['[  ]', 'Make the selected item smaller or bigger'], ['X', 'Leave the selected item out of the plan, or put it back'], ['V', 'Switch between the planning board and the roadmap'], ['Ctrl + Z', 'Undo'], ['R', 'Reset to the baseline plan'], ['Esc', 'Clear the selection'], ['?', 'This list']];
+  const rows = [['Arrow keys', 'Move the selection'], ['Alt + ↑ / ↓', 'Move the selected item earlier or later in its squad'], ['[  ]', 'Make the selected item smaller or bigger'], ['X', 'Leave the selected item out of the plan, or put it back'], ['Ctrl + Z', 'Undo'], ['R', 'Reset to the baseline plan'], ['Esc', 'Clear the selection'], ['?', 'This list']];
   d.innerHTML = `<h2>Keyboard</h2><table>${rows.map(([k, t]) => `<tr><th scope="row"><kbd>${esc(k)}</kbd></th><td>${esc(t)}</td></tr>`).join('')}</table><form method="dialog"><button class="tbtn" autofocus>Close</button></form>`;
   if (!d.open) d.showModal();
 }
@@ -843,7 +839,7 @@ document.addEventListener('keydown', (e) => {
   if (k.startsWith('Arrow')) { if (e.target !== document.body && !e.target.closest('.board, .plan')) return; e.preventDefault(); navigate(k); return; }
   const lower = k.toLowerCase();
   if (lower === 'r') reset();
-  else if (lower === 'v') setView(ui.view === 'board' ? 'roadmap' : 'board');
+  else if (false && lower === 'v') setView(ui.view === 'board' ? 'roadmap' : 'board');
   else if (k === '?') openKeys();
   else if (k === '[' && ui.selected) { const id = ui.selected; actions.resize(id, -1); focusItem(id); }
   else if (k === ']' && ui.selected) { const id = ui.selected; actions.resize(id, 1); focusItem(id); }

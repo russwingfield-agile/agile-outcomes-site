@@ -613,3 +613,9 @@ body.dragging .col.dragcol { outline: 2px solid color-mix(in srgb, var(--link) 5
 
 #arrows .apill rect { fill: var(--panel, #fff); stroke: var(--link); stroke-width: 1.5; }
 #arrows .apill text { fill: var(--ink); font: 700 11px/1 system-ui, sans-serif; }
+
+.hl-stats { display: flex; gap: 10px; align-items: stretch; }
+.hl-stats .stat { white-space: nowrap; min-width: 0; padding: 6px 14px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.hl-stats .stat b { font-size: 1.25rem; line-height: 1.1; white-space: nowrap; }
+.topbar .toggles { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.topbar .rightcol { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
