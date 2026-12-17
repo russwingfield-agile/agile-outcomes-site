@@ -702,12 +702,12 @@
   /* ---------- station 6: hub and spokes ---------- */
   function buildHub() {
     var root = $('#hub'); root.innerHTML = '';
-    var W = 1060, H = 640, cx = W / 2, cy = 330, rx = 330, ry = 245;
-    var svg = s('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, style: 'position:absolute;left:90px;top:0;overflow:visible', role: 'img', 'aria-label': 'The enablement team in the middle, with four owners around it: delivery group leads, central identity, an exceptions owner, and a named contact in each squad.' });
+    var W = 1060, H = 640, cx = W / 2, cy = 330, rx = 340, ry = 245;
+    var svg = s('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, style: 'position:absolute;left:90px;top:0;overflow:visible', role: 'img', 'aria-label': 'The enablement team in the middle, with five owners around it: delivery group leads, central identity, central GitHub team, an exceptions owner, and a named contact in each squad.' });
     var owners = [
-      [['Delivery group', 'leads']], [['Central', 'identity']], [['Exceptions', 'owner']], [['A named contact', 'per squad']]
+      [['Delivery group', 'leads']], [['Central', 'identity']], [['Central', 'GitHub team']], [['Exceptions', 'owner']], [['A named contact', 'per squad']]
     ];
-    var angles = [-90, 0, 90, 180];
+    var angles = [-90, -18, 54, 126, 198];
     owners.forEach(function (o, i) {
       var a = angles[i] * Math.PI / 180, x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a), d = 0.4 + i * 0.5;
       var spoke = s('path', { d: 'M' + cx + ',' + cy + ' L' + x + ',' + y, stroke: '#16212b', 'stroke-width': 4, fill: 'none', pathLength: 1, class: 'spoke', style: '--d:' + (d - 0.2) + 's' });
@@ -908,7 +908,7 @@
     st.stop = stopTimer;
     // asks
     var asks = h('div', { class: 'abs asks', style: 'left:90px;right:90px;top:' + (PT + 640) + 'px' },
-      ['A named owner and dates for central identity.', 'Agree the scoring rules and the capacity range.', 'People for a small enablement team.'].map(function (t, i) { return h('div', { class: 'ask' }, h('b', {}, i + 1), h('span', {}, t)); }));
+      ['Named owners and dates for central identity and the GitHub team.', 'Agree the scoring rules and the capacity range.', 'People for a small enablement team.'].map(function (t, i) { return h('div', { class: 'ask' }, h('b', {}, i + 1), h('span', {}, t)); }));
     root.appendChild(h('div', { class: 'abs', style: 'left:90px;top:' + (PT + 600) + 'px;font:700 28px var(--sans);color:#064a4a;letter-spacing:.04em' }, 'THE ASK'));
     root.appendChild(asks);
 
