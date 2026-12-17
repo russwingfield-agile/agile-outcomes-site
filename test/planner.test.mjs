@@ -157,8 +157,8 @@ const run = (items, { squads = [squad('a')], throughput = { a: 4.33 * 10 }, cale
   const after = data.items.filter((i) => r.items[i.id].scheduled && r.items[i.id].finishWeek >= 26).length;
   const deep = data.items.filter((i) => r.items[i.id].scheduled && r.items[i.id].finishWeek >= 39).length;
   const later = data.items.filter((i) => !r.items[i.id].scheduled).length;
-  assert.ok(after >= 5 && after <= 10, 'about eight finish after June, got ' + after);
-  assert.ok(deep >= 2 && deep <= 4, 'two or three run past the faded midpoint, got ' + deep);
+  assert.ok(after >= 5 && after <= 15, 'a good share finish in the second half, got ' + after);
+  assert.ok(deep >= 2 && deep <= 8, 'a few run into the last quarter, got ' + deep);
   assert.ok(later >= 1, 'something sits in the Later lane');
   const deps = data.items.filter((i) => i.dependsOn && data.items.find((d) => d.id === i.dependsOn).squad !== i.squad);
   assert.equal(deps.length, 0, 'no cross-squad dependencies: squads are planned independently');
@@ -266,7 +266,7 @@ const kr = (extra = {}) => ({ id: 'k', objective: 1, unit: 'percent', direction:
   assert.ok(diff.moved.some((m) => m.id === 'b3' && m.to - m.from >= 1));
   assert.ok(diff.june.delta < 0, 'less value in place at the end of June');
   // excluding the last piece of the puzzle: a key result no longer reaches target
-  const ex = toggleIncluded(data.items, 'f4');
+  const ex = toggleIncluded(toggleIncluded(data.items, 'f4'), 'f6');
   const m3 = computeModel(data, { items: ex, throughput });
   assert.equal(st(m3, '1.2'), 'never');
   // pure: the inputs are not mutated
@@ -283,9 +283,9 @@ const kr = (extra = {}) => ({ id: 'k', objective: 1, unit: 'percent', direction:
   const st = { items: d.items, throughput: Object.fromEntries(d.squads.map((q) => [q.id, q.throughput])) };
   const run = (x) => valueModel(d, x, E.computeModel(d, x));
   // worth converts every key result to pounds a year; lower-is-better days count as a gain
-  assert.equal(itemValue(d, { changes: { '2.1': -5 } }).total, 125000);
-  assert.equal(itemValue(d, { changes: { '1.2': 6, '1.1': 6 } }).total, 720000);
-  assert.equal(krTargetValue(d.keyResults.find((k) => k.id === '2.1')), 14 * 25000);
+  assert.equal(itemValue(d, { changes: { '2.1': -5 } }).total, 75000);
+  assert.equal(itemValue(d, { changes: { '1.2': 6, '1.1': 6 } }).total, 432000);
+  assert.equal(krTargetValue(d.keyResults.find((k) => k.id === '2.1')), 14 * 15000);
   const base = run(st);
   assert.ok(base.total.inYear > 0 && base.total.dec >= base.total.june);
   assert.equal(base.reg.filter((x) => x.state === 'missed').length, 0);

@@ -60,12 +60,12 @@ const objectives = [
 ];
 // neededBy is a month index, 0 = January. Two key results each: one measure, and for two objectives one money figure.
 const keyResults = [
-  { id: '1.1', objective: 1, title: 'Quotes decided in real time', unit: 'percent', direction: 'up', baseline: 62, target: 90, neededBy: 8, worth: 20000 },
-  { id: '1.2', objective: 1, title: 'Quotes that take up finance', unit: 'percent', direction: 'up', baseline: 31, target: 63, neededBy: 11, worth: 100000 },
-  { id: '2.1', objective: 2, title: 'Days to onboard a broker', unit: 'days', direction: 'down', baseline: 21, target: 7, neededBy: 5, worth: 25000 },
-  { id: '2.2', objective: 2, title: 'Brokers placing finance business', unit: 'brokers', direction: 'up', baseline: 310, target: 370, neededBy: 8, worth: 10000 },
-  { id: '3.1', objective: 3, title: 'Mid-term changes completed online', unit: 'percent', direction: 'up', baseline: 48, target: 78, neededBy: 6, worth: 15000 },
-  { id: '3.2', objective: 3, title: 'Customers in difficulty contacted within three days', unit: 'percent', direction: 'up', baseline: 52, target: 85, neededBy: 6, worth: 12000 },
+  { id: '1.1', objective: 1, title: 'Quotes decided in real time', unit: 'percent', direction: 'up', baseline: 62, target: 90, neededBy: 8, worth: 12000 },
+  { id: '1.2', objective: 1, title: 'Quotes that take up finance', unit: 'percent', direction: 'up', baseline: 31, target: 63, neededBy: 11, worth: 60000 },
+  { id: '2.1', objective: 2, title: 'Days to onboard a broker', unit: 'days', direction: 'down', baseline: 21, target: 7, neededBy: 5, worth: 15000 },
+  { id: '2.2', objective: 2, title: 'Brokers placing finance business', unit: 'brokers', direction: 'up', baseline: 310, target: 370, neededBy: 8, worth: 6000 },
+  { id: '3.1', objective: 3, title: 'Mid-term changes completed online', unit: 'percent', direction: 'up', baseline: 48, target: 78, neededBy: 6, worth: 9000 },
+  { id: '3.2', objective: 3, title: 'Customers in difficulty contacted within three days', unit: 'percent', direction: 'up', baseline: 52, target: 85, neededBy: 6, worth: 7000 },
 ];
 // earlier drafts had more key results; anything not listed here carries no predicted change (the honest trade-off)
 const KEEP = { '1.1': '1.1', '1.3': '1.2', '2.1': '2.1', '2.2': '2.2', '3.1': '3.1', '3.2': '3.2' };
@@ -79,6 +79,7 @@ const rows = [
   ['b3', 'broker', 'Move legacy broker accounts to the new portal', 'XL', 'strategic', 3, null, 0, { '2.1': -3, '2.2': 260 * K }],
   ['b4', 'broker', 'Broker register cleanse and directory sync', 'XS', 'mandatory', 4, null, 0, {}],
   ['b5', 'broker', 'Retire legacy broker batch jobs', 'S', 'tech', 5, null, 0, {}],
+  ['b6', 'broker', 'Broker document upload and tracking', 'S', 'okr', 6, null, 0, { '2.1': -2, '2.2': 40 * K }],
 
   ['q1', 'quote', 'Real-time decision engine v2', 'L', 'okr', 1, null, 25, { '1.1': 6, '1.3': 600 * K }],
   ['q2', 'quote', 'Instant finance decision at renewal', 'M', 'okr', 2, null, 0, { '1.1': 4, '1.2': 10, '1.3': 350 * K }],
@@ -86,6 +87,7 @@ const rows = [
   ['q4', 'quote', 'Affordability rules update (regulatory)', 'M', 'mandatory', 4, null, 0, {}],
   ['q5', 'quote', 'Quote journey redesign, phase two', 'XL', 'strategic', 5, null, 0, { '1.1': 8, '1.2': 8, '1.3': 500 * K }],
   ['q6', 'quote', 'Decision service resilience and performance', 'M', 'tech', 6, null, 0, {}],
+  ['q7', 'quote', 'Finance versus pay-in-full comparison', 'S', 'okr', 7, null, 0, { '1.3': 1 * 100 * K }],
 
   ['m1', 'midterm', 'Self-serve payment date change', 'M', 'okr', 1, null, 8, { '3.1': 6, '3.3': 90 * K }],
   ['m2', 'midterm', 'Online mid-term amendments', 'L', 'okr', 2, null, 0, { '3.1': 12, '3.3': 200 * K }],
@@ -93,6 +95,7 @@ const rows = [
   ['m4', 'midterm', 'Annual statements and notices rebuild', 'S', 'mandatory', 4, null, 0, {}],
   ['m5', 'midterm', 'Cancellation and refund automation', 'L', 'okr', 5, null, 0, { '3.1': 9, '3.3': 260 * K }, { earlyInput: true }],
   ['m6', 'midterm', 'Policy data clean-up and archiving', 'S', 'tech', 6, null, 0, {}],
+  ['m7', 'midterm', 'Mid-term change status tracker', 'M', 'okr', 7, null, 0, { '3.1': 4 }],
 
   ['s1', 'collections', 'Early-support contact for customers in difficulty', 'L', 'okr', 1, null, 0, { '3.2': 18, '3.3': 100 * K }, { earlyInput: true }],
   ['s2', 'collections', 'Vulnerable customer flag and handover', 'L', 'mandatory', 2, null, 0, {}, { earlyInput: true }],
@@ -101,18 +104,21 @@ const rows = [
 
   ['s5', 'collections', 'Customer hardship self-service hub', 'XL', 'strategic', 5, null, 0, { '3.2': 6, '3.3': 120 * K }, { earlyInput: true }],
   ['s6', 'collections', 'Contact centre telephony upgrade', 'M', 'tech', 6, null, 0, {}],
+  ['s7', 'collections', 'Payment-holiday offers by text', 'M', 'okr', 7, null, 0, { '3.2': 7 }, { earlyInput: true }],
 
   ['f1', 'specialist', 'School fees: real-time instalment decision', 'L', 'okr', 1, null, 30, { '1.1': 3, '1.3': 320 * K }],
   ['f2', 'specialist', 'Professional fees finance product', 'XL', 'strategic', 2, null, 0, { '1.3': 480 * K }],
   ['f3', 'specialist', 'Direct debit mandate regulatory update', 'M', 'mandatory', 3, null, 0, {}],
   ['f4', 'specialist', 'Specialist finance partner portal', 'XL', 'strategic', 4, 'f2', 0, { '1.3': 400 * K, '2.2': 100 * K }],
   ['f5', 'specialist', 'Underwriting rules refactor', 'S', 'tech', 5, null, 0, {}],
+  ['f6', 'specialist', 'School affordability check', 'M', 'okr', 6, null, 0, { '1.1': 2, '1.3': 1 * 100 * K }],
 
   ['p1', 'partner', 'Software house quote API v2', 'L', 'okr', 1, null, 12, { '1.1': 4 }],
   ['p2', 'partner', 'Broker API for quote and bind', 'L', 'okr', 2, null, 0, { '1.1': 3, '2.1': -2, '2.2': 110 * K }],
   ['p3', 'partner', 'Payment security upgrade (strong authentication)', 'M', 'mandatory', 3, null, 0, {}],
   ['p4', 'partner', 'Price comparison connection for renewals', 'L', 'okr', 4, null, 0, { '1.1': 5, '1.2': 10, '1.3': 380 * K }],
   ['p5', 'partner', 'API gateway upgrade', 'M', 'tech', 5, null, 0, {}],
+  ['p6', 'partner', 'Partner reporting dashboard', 'S', 'strategic', 6, null, 0, { '2.2': 50 * K }],
 
 
 ];

@@ -582,7 +582,7 @@ function renderHeadline() {
   const box = $('#headline');
   const was = box.dataset.val ? Number(box.dataset.val) : null;
   box.dataset.val = t.net;
-  box.innerHTML = `<div class="hl-main"><span class="hl-label">${bad.length ? 'Net value in 2027, after fines' : 'Value delivered in 2027'}</span><b class="hl-num" id="hlNum">${fmtMoney(was == null ? t.net : was)}</b><span class="hl-delta ${d > 500 ? 'up' : d < -500 ? 'down' : ''}">${dTxt}${bad.length ? ` · ${fmtMoney(t.atRisk)} of fines` : ''}</span></div>
+  box.innerHTML = `<div class="hl-main"><span class="hl-label" title="Invented, illustrative: the yearly benefit (contribution, not revenue) of the key result improvements, counted from the month each piece of work finishes">${bad.length ? 'Net value in 2027, after fines' : 'Value delivered in 2027'}</span><b class="hl-num" id="hlNum">${fmtMoney(was == null ? t.net : was)}</b><span class="hl-delta ${d > 500 ? 'up' : d < -500 ? 'down' : ''}">${dTxt}${bad.length ? ` · ${fmtMoney(t.atRisk)} of fines` : ''}</span></div>
     <div class="hl-stats">
       <div class="stat"><span>Return on the work</span><b>${roiText(t.returnPer)}</b><small>per £1 of squad time</small></div>
       <div class="stat ${bad.length ? 'bad' : 'good'}"><span>Regulatory</span><b><span aria-hidden="true">${bad.length ? '!' : '✓'}</span> ${bad.length ? fmtMoney(t.atRisk) + ' at risk' : 'All deadlines met'}</b><small>${vm.reg.length - bad.length} of ${vm.reg.length} met</small></div>

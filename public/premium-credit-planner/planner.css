@@ -318,7 +318,7 @@ button.slabel:hover { background: var(--panel2); }
 .zone { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin: 6px 0 0; padding-top: 4px; border-top: 1px dashed var(--edge); }
 .zone.z-h1 { border-top: 0; margin-top: 0; }
 .card { text-align: left; font: inherit; color: var(--ink); background: var(--panel); border: 1.5px solid var(--edge); border-radius: 8px; padding: 6px 8px; display: grid; gap: 4px; cursor: grab; touch-action: none; }
-.card.z-h2 { border-style: dashed; }
+.card.z-h2 { border-style: solid; }
 .card.z-later, .card.z-out { border-style: dashed; opacity: .75; }
 .card.selected { outline: 3px solid var(--accent); outline-offset: 1px; }
 .card.rel { border-color: var(--accent); }

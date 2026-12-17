@@ -166,6 +166,22 @@
    "changes": {}
   },
   {
+   "id": "b6",
+   "squad": "broker",
+   "title": "Broker document upload and tracking",
+   "size": "S",
+   "category": "okr",
+   "priority": 6,
+   "dependsOn": null,
+   "done": 0,
+   "status": "not-started",
+   "included": true,
+   "changes": {
+    "2.1": -2,
+    "2.2": 4
+   }
+  },
+  {
    "id": "q1",
    "squad": "quote",
    "title": "Real-time decision engine v2",
@@ -259,6 +275,21 @@
    "changes": {}
   },
   {
+   "id": "q7",
+   "squad": "quote",
+   "title": "Finance versus pay-in-full comparison",
+   "size": "S",
+   "category": "okr",
+   "priority": 7,
+   "dependsOn": null,
+   "done": 0,
+   "status": "not-started",
+   "included": true,
+   "changes": {
+    "1.2": 1
+   }
+  },
+  {
    "id": "m1",
    "squad": "midterm",
    "title": "Self-serve payment date change",
@@ -348,6 +379,21 @@
    "status": "not-started",
    "included": true,
    "changes": {}
+  },
+  {
+   "id": "m7",
+   "squad": "midterm",
+   "title": "Mid-term change status tracker",
+   "size": "M",
+   "category": "okr",
+   "priority": 7,
+   "dependsOn": null,
+   "done": 0,
+   "status": "not-started",
+   "included": true,
+   "changes": {
+    "3.1": 4
+   }
   },
   {
    "id": "s1",
@@ -444,6 +490,22 @@
    "changes": {}
   },
   {
+   "id": "s7",
+   "squad": "collections",
+   "title": "Payment-holiday offers by text",
+   "size": "M",
+   "category": "okr",
+   "priority": 7,
+   "dependsOn": null,
+   "done": 0,
+   "status": "not-started",
+   "included": true,
+   "changes": {
+    "3.2": 7
+   },
+   "earlyInput": true
+  },
+  {
    "id": "f1",
    "squad": "specialist",
    "title": "School fees: real-time instalment decision",
@@ -519,6 +581,22 @@
    "status": "not-started",
    "included": true,
    "changes": {}
+  },
+  {
+   "id": "f6",
+   "squad": "specialist",
+   "title": "School affordability check",
+   "size": "M",
+   "category": "okr",
+   "priority": 6,
+   "dependsOn": null,
+   "done": 0,
+   "status": "not-started",
+   "included": true,
+   "changes": {
+    "1.1": 2,
+    "1.2": 1
+   }
   },
   {
    "id": "p1",
@@ -597,6 +675,21 @@
    "status": "not-started",
    "included": true,
    "changes": {}
+  },
+  {
+   "id": "p6",
+   "squad": "partner",
+   "title": "Partner reporting dashboard",
+   "size": "S",
+   "category": "strategic",
+   "priority": 6,
+   "dependsOn": null,
+   "done": 0,
+   "status": "not-started",
+   "included": true,
+   "changes": {
+    "2.2": 5
+   }
   }
  ],
  "objectives": [
@@ -623,7 +716,7 @@
    "baseline": 62,
    "target": 90,
    "neededBy": 8,
-   "worth": 20000
+   "worth": 12000
   },
   {
    "id": "1.2",
@@ -634,7 +727,7 @@
    "baseline": 31,
    "target": 63,
    "neededBy": 11,
-   "worth": 100000
+   "worth": 60000
   },
   {
    "id": "2.1",
@@ -645,7 +738,7 @@
    "baseline": 21,
    "target": 7,
    "neededBy": 5,
-   "worth": 25000
+   "worth": 15000
   },
   {
    "id": "2.2",
@@ -656,7 +749,7 @@
    "baseline": 310,
    "target": 370,
    "neededBy": 8,
-   "worth": 10000
+   "worth": 6000
   },
   {
    "id": "3.1",
@@ -667,7 +760,7 @@
    "baseline": 48,
    "target": 78,
    "neededBy": 6,
-   "worth": 15000
+   "worth": 9000
   },
   {
    "id": "3.2",
@@ -678,7 +771,7 @@
    "baseline": 52,
    "target": 85,
    "neededBy": 6,
-   "worth": 12000
+   "worth": 7000
   }
  ],
  "calendar": [
