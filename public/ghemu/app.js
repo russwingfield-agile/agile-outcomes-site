@@ -302,28 +302,8 @@
   });
   function markRail() { railBtns.forEach(function (b, i) { if (i === current) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
 
-  /* ---------- presenter aids ---------- */
-  var timerEl = $('#timer'), notesEl = $('#notes'), helpEl = $('#keys-help');
-  var t0 = null, stationSince = Date.now(), timerTick = null;
-  function fmt(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2); }
-  var plannedStart = (function () { var a = [0], tot = 0; D.timing.forEach(function (t) { tot += t; a.push(tot); }); return a; })();
-  function drawTimer() {
-    if (timerEl.hidden) return;
-    var el = t0 ? (Date.now() - t0) / 1000 : 0, on = (Date.now() - stationSince) / 1000, target = D.timing[current] || 0;
-    var total = plannedStart[plannedStart.length - 1], diff = Math.round(el - plannedStart[current]);
-    timerEl.innerHTML = '';
-    timerEl.appendChild(h('b', {}, fmt(el) + ' / ' + fmt(total)));
-    timerEl.appendChild(h('div', {}, 'Station ' + (current + 1) + ': target ' + fmt(target) + ', on it ' + fmt(on)));
-    timerEl.appendChild(h('div', { class: diff > 20 ? 'over' : '' }, !t0 ? 'Starts on your first move' : (diff > 20 ? fmt(diff) + ' behind plan' : (diff < -20 ? fmt(-diff) + ' ahead of plan' : 'On plan'))));
-  }
-  function onStationChange() {
-    if (!t0 && current > 0) t0 = Date.now();
-    stationSince = Date.now();
-    drawTimer(); drawNotes();
-  }
-  function drawNotes() { if (!notesEl.hidden) notesEl.textContent = (current + 1) + '. ' + (D.notes[current] || ''); }
-  function toggleAid(el, draw) { el.hidden = !el.hidden; if (!el.hidden) draw(); }
-  setInterval(drawTimer, 1000);
+  var helpEl = $('#keys-help');
+  function onStationChange() {}
 
   /* ---------- keyboard ---------- */
   var digitBuf = '', digitT = null;
@@ -343,9 +323,6 @@
       var commit = function () { var n = parseInt(digitBuf, 10); digitBuf = ''; if (n >= 1 && n <= N) goTo(n - 1); };
       if (digitBuf.length >= 2 || parseInt(digitBuf, 10) > 1) commit(); else digitT = setTimeout(commit, 450);
     }
-    else if (k === 't' || k === 'T') { toggleAid(timerEl, drawTimer); }
-    else if (k === 'n' || k === 'N') { toggleAid(notesEl, drawNotes); }
-    else if (k === 'r' || k === 'R') { t0 = null; stationSince = Date.now(); drawTimer(); }
     else if (k === 'h' || k === 'H' || k === '?') { helpEl.hidden = !helpEl.hidden; }
   });
   // buttons clicked with the mouse should not keep the keyboard
