@@ -371,14 +371,14 @@
           s('path', { d: 'M4,20 H62 M48,8 L62,20 L48,32', pathLength: '1', style: '--d:' + (0.55 + i * 0.5) + 's' })));
       }
     });
-    flow.appendChild(h('div', { class: 'fallback anim', style: '--d:2.3s' }, 'Fallback: a ten-question survey'));
+    flow.appendChild(h('div', { class: 'fallback anim', style: '--d:2.3s' }, 'Fallback: a technical survey'));
   }, 's4');
 
   /* ---------- station 5: the landscape quadrant ---------- */
   var QUAD = null;
   function buildQuadrant() {
     var root = $('#quad'); root.innerHTML = '';
-    var st = { weights: JSON.parse(JSON.stringify(D.weights)), cap: 12, cohorts: true, mode: 'group', split: new Set(D.split_cohorts || []), week: 0, activeWave: null, pinned: null, hover: null, timer: null };
+    var st = { weights: JSON.parse(JSON.stringify(D.weights)), cap: 12, cohorts: true, mode: 'wave', split: new Set(D.split_cohorts || []), week: 0, activeWave: null, pinned: null, hover: null, timer: null };
     QUAD = st;
     var PX = 90, PY = 150, PW = 1050, PH = 740, X0 = 72, X1 = 1040, Y0 = 14, Y1 = 650;
     var Z = D.zones;
@@ -393,11 +393,18 @@
     };
     var zoneLab = { 1: ['1 · Hardest, safest', 'end', 'b'], 2: ['2 · Easy, low risk', 'start', 'b'], 3: ['3 · Easy, critical', 'start', 't'], 4: ['4 · Hard, critical', 'end', 't'] };
     var gZones = s('g'); svg.appendChild(gZones);
+    var toggleZoneRef = function (z) { toggleZone(z); };
     [1, 2, 3, 4].forEach(function (z) {
-      var r = zoneR[z];
-      gZones.appendChild(s('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: (z % 2 ? '#efeadc' : '#f8f5ee'), stroke: '#c9c2b1', 'stroke-width': 2 }));
-      var L = zoneLab[z];
-      gZones.appendChild(s('text', { x: L[1] === 'end' ? r.x + r.w - 12 : r.x + 12, y: L[2] === 'b' ? r.y + r.h - 14 : r.y + 32, 'text-anchor': L[1], 'font-size': 28, 'font-weight': 700, fill: '#46525e' }, L[0]));
+      var r = zoneR[z], L = zoneLab[z], end = L[1] === 'end';
+      var by = L[2] === 'b' ? r.y + r.h - 14 : r.y + 32, bx = end ? r.x + r.w - 32 : r.x + 32;
+      var g = s('g', { role: 'button', tabindex: 0, 'aria-label': 'Zone ' + z + ': ' + L[0].slice(4) + '. Press to highlight.', style: 'cursor:pointer' },
+        s('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: (z % 2 ? '#efeadc' : '#f8f5ee'), stroke: '#c9c2b1', 'stroke-width': 2 }),
+        s('circle', { cx: bx, cy: by - 10, r: 22, fill: '#16212b' }),
+        s('text', { x: bx, y: by, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 700, fill: '#fff' }, z),
+        s('text', { x: end ? bx - 34 : bx + 34, y: by, 'text-anchor': end ? 'end' : 'start', 'font-size': 28, 'font-weight': 700, fill: '#46525e' }, L[0].slice(4)));
+      g.addEventListener('click', function () { toggleZoneRef(z); });
+      g.addEventListener('keydown', function (e) { if (e.key === 'Enter') toggleZoneRef(z); });
+      gZones.appendChild(g);
     });
     var band = s('rect', { x: 0, y: 0, width: 0, height: 0, fill: '#0b6b6b', 'fill-opacity': 0.14, stroke: '#0b6b6b', 'stroke-width': 6, opacity: 0, style: reduce ? '' : 'transition:all .6s ease' });
     svg.appendChild(band);
@@ -445,69 +452,62 @@
     // right-hand panel
     var panel = h('div', { class: 'panel' });
     root.appendChild(panel);
-    panel.appendChild(h('h3', {}, 'Complexity rules'));
-    panel.appendChild(h('p', { class: 'hint' }, 'Each input as a share of the biggest squad, weighted. Move a weight: every dot re-plots.'));
-    var outs = {};
+    var ZNAME = { 1: 'Hardest, safest', 2: 'Easy, low risk', 3: 'Easy, critical', 4: 'Hard, critical' };
+    var tabOrder = h('button', { type: 'button', class: 'btn', 'aria-pressed': 'true' }, 'Order of work');
+    var tabRules = h('button', { type: 'button', class: 'btn', 'aria-pressed': 'false' }, 'Complexity rules');
+    panel.appendChild(h('div', { class: 'btns', style: 'margin-bottom:12px' }, tabOrder, tabRules));
+    var viewOrder = h('div'), viewRules = h('div', { hidden: true });
+    panel.appendChild(viewOrder); panel.appendChild(viewRules);
+    function showView(v) {
+      viewOrder.hidden = v !== 'order'; viewRules.hidden = v !== 'rules';
+      tabOrder.setAttribute('aria-pressed', v === 'order' ? 'true' : 'false'); tabRules.setAttribute('aria-pressed', v === 'rules' ? 'true' : 'false');
+    }
+    tabOrder.addEventListener('click', function () { showView('order'); });
+    tabRules.addEventListener('click', function () { showView('rules'); });
+
+    viewOrder.appendChild(h('p', { class: 'hint' }, 'Click a zone, on the chart or here, to see who goes when.'));
+    var zoneBtns = {};
+    function toggleZone(z) { st.activeWave = st.activeWave === z ? null : z; render(); }
+    [1, 2, 3, 4].forEach(function (z) {
+      var cnt = h('span', { class: 'zc' });
+      var b = h('button', { type: 'button', class: 'zbtn', 'aria-pressed': 'false' }, h('b', {}, z), h('span', { class: 'zl' }, ZNAME[z]), cnt);
+      b.addEventListener('click', function () { toggleZone(z); });
+      zoneBtns[z] = { b: b, cnt: cnt }; viewOrder.appendChild(b);
+    });
+
+    viewRules.appendChild(h('p', { class: 'hint' }, 'Each input as a share of the biggest squad, weighted. Move a weight: every dot re-plots.'));
     KEYS.forEach(function (k) {
       var id = 'w-' + k[0];
       var out = h('output', { for: id }, st.weights[k[0]]);
       var inp = h('input', { type: 'range', id: id, min: 0, max: 5, step: 1, value: st.weights[k[0]], 'aria-label': k[1] + ' weight' });
       inp.addEventListener('input', function () { st.weights[k[0]] = +inp.value; out.textContent = inp.value; render(); });
-      outs[k[0]] = { inp: inp, out: out };
-      panel.appendChild(h('div', { class: 'srow' }, h('label', { for: id }, k[1]), inp, out));
+      viewRules.appendChild(h('div', { class: 'srow' }, h('label', { for: id }, k[1]), inp, out));
     });
-    panel.appendChild(h('span', { class: 'lab' }, 'Colour by'));
+
+    var bottom = h('div', { style: 'position:absolute;left:0;top:560px;width:660px' });
+    panel.appendChild(bottom);
+    bottom.appendChild(h('span', { class: 'lab' }, 'Colour by'));
     var modeBtns = {};
     var seg = h('div', { class: 'btns' });
-    [['group', 'Group'], ['wave', 'Wave'], ['status', 'Status']].forEach(function (m) {
+    [['wave', 'Wave'], ['group', 'Group']].forEach(function (m) {
       var b = h('button', { type: 'button', class: 'btn', 'aria-pressed': m[0] === st.mode ? 'true' : 'false' }, m[1]);
-      b.addEventListener('click', function () { st.mode = m[0]; stopPlay(); st.activeWave = null; render(); });
+      b.addEventListener('click', function () { st.mode = m[0]; render(); });
       modeBtns[m[0]] = b; seg.appendChild(b);
     });
-    panel.appendChild(seg);
-    var row2 = h('div', { class: 'btns', style: 'margin-top:12px' });
-    var cohBtn = h('button', { type: 'button', class: 'btn', 'aria-pressed': 'true' }, 'Cohorts');
-    cohBtn.addEventListener('click', function () { st.cohorts = !st.cohorts; render(true); });
-    var playBtn = h('button', { type: 'button', class: 'btn go' }, '▶ Play');
-    playBtn.addEventListener('click', function () { if (st.timer) stopPlay(); else startPlay(); });
+    bottom.appendChild(seg);
+    var row2 = h('div', { class: 'btns', style: 'margin-top:14px' });
     var resetBtn = h('button', { type: 'button', class: 'btn' }, 'Reset');
     resetBtn.addEventListener('click', function () { buildQuadrant(); buildPace(); });
-    row2.appendChild(cohBtn); row2.appendChild(playBtn); row2.appendChild(resetBtn);
-    panel.appendChild(row2);
-    var capOut = h('output', { for: 'cap' }, st.cap);
-    var capIn = h('input', { type: 'range', id: 'cap', min: 3, max: 12, step: 1, value: st.cap, 'aria-label': 'Squads per wave' });
-    capIn.addEventListener('input', function () { st.cap = +capIn.value; capOut.textContent = capIn.value; render(); });
-    panel.appendChild(h('div', { class: 'srow', style: 'margin-top:8px' }, h('label', { for: 'cap' }, 'Max squads per wave'), capIn, capOut));
-    var weekOut = h('output', { for: 'week' }, '0');
-    var weekIn = h('input', { type: 'range', id: 'week', min: 0, max: D.schedules.steady.last_week, step: 1, value: 0, 'aria-label': 'Programme week' });
-    weekIn.addEventListener('input', function () { st.week = +weekIn.value; weekOut.textContent = weekIn.value; render(); });
-    var weekRow = h('div', { class: 'srow', hidden: true }, h('label', { for: 'week' }, 'Programme week'), weekIn, weekOut);
-    panel.appendChild(weekRow);
+    var cohBtn = h('button', { type: 'button', class: 'btn', 'aria-pressed': 'true' }, 'Cohorts');
+    cohBtn.addEventListener('click', function () { st.cohorts = !st.cohorts; render(true); });
+    row2.appendChild(resetBtn); row2.appendChild(cohBtn);
+    bottom.appendChild(row2);
 
     var legend = h('div', { class: 'legend' });
     root.appendChild(legend);
-
-    /* play: sweep the waves, or step through weeks in status mode */
-    function stopPlay() { if (st.timer) { clearInterval(st.timer); st.timer = null; } st.activeWave = null; playBtn.textContent = '▶ Play'; render(); }
-    function startPlay() {
-      playBtn.textContent = '■ Stop';
-      if (st.mode === 'status') {
-        st.week = 0; weekIn.value = 0; weekOut.textContent = '0'; render();
-        st.timer = setInterval(function () {
-          if (st.week >= +weekIn.max) { clearInterval(st.timer); st.timer = null; playBtn.textContent = '▶ Play'; return; }
-          st.week++; weekIn.value = st.week; weekOut.textContent = st.week; render();
-        }, reduce ? 700 : 450);
-      } else {
-        st.activeWave = 1; render();
-        st.timer = setInterval(function () {
-          if (st.activeWave >= computeInfo.waves) { stopPlay(); return; }
-          st.activeWave++; render();
-        }, 1700);
-      }
-    }
+    function stopPlay() {}
 
     var computeInfo = { waves: 4, waveInfo: [] };
-    var sched = null;
     function layout() {
       // positions in px, then a light push-apart so dots stay readable
       var P = SQUADS.map(function (q) { return { q: q, x: xOf(q.cx), y: yOf(q.criticality), ox: xOf(q.cx), oy: yOf(q.criticality) }; });
@@ -545,13 +545,11 @@
         var W = Math.max(computeInfo.waves, 2), t = (q.wave - 1) / (W - 1), c2 = mix('#a9d6d0', '#0a3f40', t);
         return { fill: c2, text: textOn(c2), glyph: String(q.wave) };
       }
-      var sidx = sched.status(q.squad, st.week), S = STATUS[sidx];
-      return { fill: S.col, text: textOn(S.col), glyph: S.glyph };
+      return { fill: '#ccc', text: '#16212b', glyph: '' };
     }
     var posCache = {};
     function render(cohortChanged) {
       computeInfo = compute(st);
-      sched = makeSchedule('steady');
       var P = layout();
       P.forEach(function (p) { posCache[p.q.squad] = p; });
       var labelled = new Set(D.labelled || []);
@@ -610,7 +608,7 @@
       Object.keys(modeBtns).forEach(function (k) { modeBtns[k].setAttribute('aria-pressed', st.mode === k ? 'true' : 'false'); });
       cohBtn.setAttribute('aria-pressed', st.cohorts ? 'true' : 'false');
       cohBtn.textContent = 'Cohorts: ' + (st.cohorts ? 'on' : 'off');
-      weekRow.hidden = st.mode !== 'status';
+      [1, 2, 3, 4].forEach(function (z) { var n = SQUADS.filter(function (q) { return q.wave === z; }).length; zoneBtns[z].cnt.textContent = n + ' squads'; zoneBtns[z].b.setAttribute('aria-pressed', st.activeWave === z ? 'true' : 'false'); });
       drawLegend(); drawCard(); drawSR();
     }
 
@@ -619,7 +617,7 @@
       var occupied = [];
       SQUADS.forEach(function (q) { var p = posCache[q.squad]; occupied.push([p.x - R - 3, p.y - R - 3, p.x + R + 3, p.y + R + 3, 8]); });
       [1, 2, 3, 4].forEach(function (z) { // keep clear of the zone names
-        var r = zoneR[z], L = zoneLab[z], w = 300;
+        var r = zoneR[z], L = zoneLab[z], w = 340;
         var x0 = L[1] === 'end' ? r.x + r.w - 12 - w : r.x + 12, y0 = L[2] === 'b' ? r.y + r.h - 44 : r.y + 4;
         occupied.push([x0, y0, x0 + w, y0 + 40, 4]);
       });
@@ -659,15 +657,10 @@
           var col = mix('#a9d6d0', '#0a3f40', (w - 1) / Math.max(computeInfo.waves - 1, 1));
           row.appendChild(h('span', { class: 'it' }, h('b', { style: 'display:inline-block;min-width:34px;height:34px;border-radius:50%;text-align:center;line-height:34px;background:' + col + ';color:' + textOn(col) }, w), cnt2 + ' squads'));
         }
-      } else {
-        var cs = sched.counts(st.week);
-        STATUS.forEach(function (S, i) {
-          row.appendChild(h('span', { class: 'it' }, h('b', { style: 'display:inline-block;min-width:34px;height:34px;border-radius:50%;text-align:center;line-height:34px;background:' + S.col + ';color:' + textOn(S.col) }, S.glyph), S.label + ' ' + cs[i]));
-        });
       }
       legend.appendChild(row);
       if (st.cohorts) {
-        legend.appendChild(h('div', { class: 'flag' }, 'Rule: a cohort moves with its latest member, unless leaders split it. Click C1 to C4.'));
+        legend.appendChild(h('div', { class: 'flag' }, 'Squads that share repos move together, in the wave of the latest. Click C1 to C4 to split.'));
         var shown = 0;
         COHORTS.forEach(function (c) {
           if (c.dragLines && shown < 2) {
@@ -703,19 +696,18 @@
       orderedSquads().forEach(function (q) { ul.appendChild(h('li', {}, 'Wave ' + q.wave + ': ' + q.squad + ', group ' + q.group + ', complexity ' + pct(q.cx) + ', criticality ' + q.criticality + (COHORT_OF[q.squad] ? ', cohort ' + COHORT_OF[q.squad].id : ''))); });
       sr.appendChild(ul);
     }
-    st.stop = stopPlay;
     render();
   }
 
   /* ---------- station 6: hub and spokes ---------- */
   function buildHub() {
     var root = $('#hub'); root.innerHTML = '';
-    var W = 1060, H = 640, cx = W / 2, cy = 330, rx = 400, ry = 245;
-    var svg = s('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, style: 'position:absolute;left:90px;top:0;overflow:visible', role: 'img', 'aria-label': 'The enablement team in the middle, with five owners around it: delivery group leads, central identity, central GitHub team, an exceptions owner, and a named contact in each squad.' });
+    var W = 1060, H = 640, cx = W / 2, cy = 330, rx = 330, ry = 245;
+    var svg = s('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, style: 'position:absolute;left:90px;top:0;overflow:visible', role: 'img', 'aria-label': 'The enablement team in the middle, with four owners around it: delivery group leads, central identity, an exceptions owner, and a named contact in each squad.' });
     var owners = [
-      [['Delivery group', 'leads']], [['Central', 'identity']], [['Central', 'GitHub team']], [['Exceptions', 'owner']], [['A named contact', 'per squad']]
+      [['Delivery group', 'leads']], [['Central', 'identity']], [['Exceptions', 'owner']], [['A named contact', 'per squad']]
     ];
-    var angles = [-90, -18, 54, 126, 198];
+    var angles = [-90, 0, 90, 180];
     owners.forEach(function (o, i) {
       var a = angles[i] * Math.PI / 180, x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a), d = 0.4 + i * 0.5;
       var spoke = s('path', { d: 'M' + cx + ',' + cy + ' L' + x + ',' + y, stroke: '#16212b', 'stroke-width': 4, fill: 'none', pathLength: 1, class: 'spoke', style: '--d:' + (d - 0.2) + 's' });
@@ -732,9 +724,8 @@
     });
     svg.appendChild(s('g', { transform: 'translate(' + cx + ',' + cy + ')' }, s('g', { class: 'anim', style: '--d:0s' },
       s('circle', { r: 128, fill: '#0b6b6b' }),
-      s('text', { 'text-anchor': 'middle', y: -14, 'font-size': 40, 'font-weight': 700, fill: '#fff' }, 'Enablement'),
-      s('text', { 'text-anchor': 'middle', y: 28, 'font-size': 40, 'font-weight': 700, fill: '#fff' }, 'team'),
-      s('text', { 'text-anchor': 'middle', y: 70, 'font-size': 28, fill: '#fff' }, 'two people'))));
+      s('text', { 'text-anchor': 'middle', y: -4, 'font-size': 40, 'font-weight': 700, fill: '#fff' }, 'Enablement'),
+      s('text', { 'text-anchor': 'middle', y: 40, 'font-size': 40, 'font-weight': 700, fill: '#fff' }, 'team'))));
     root.appendChild(svg);
     var style = h('style', {}, '.spoke{stroke-dasharray:1;transition:stroke-dashoffset .6s ease var(--d,0s)}.js .station:not(.active) .spoke{stroke-dashoffset:1}@media print{.js .station:not(.active) .spoke{stroke-dashoffset:0!important}}');
     root.appendChild(style);
@@ -917,7 +908,7 @@
     st.stop = stopTimer;
     // asks
     var asks = h('div', { class: 'abs asks', style: 'left:90px;right:90px;top:' + (PT + 640) + 'px' },
-      ['Named owners and dates for central identity and the GitHub team.', 'Agree the scoring rules and the capacity range.', 'Two people for the enablement team.'].map(function (t, i) { return h('div', { class: 'ask' }, h('b', {}, i + 1), h('span', {}, t)); }));
+      ['A named owner and dates for central identity.', 'Agree the scoring rules and the capacity range.', 'People for a small enablement team.'].map(function (t, i) { return h('div', { class: 'ask' }, h('b', {}, i + 1), h('span', {}, t)); }));
     root.appendChild(h('div', { class: 'abs', style: 'left:90px;top:' + (PT + 600) + 'px;font:700 28px var(--sans);color:#064a4a;letter-spacing:.04em' }, 'THE ASK'));
     root.appendChild(asks);
 

@@ -252,3 +252,10 @@ table.aud{width:100%;border-collapse:collapse;margin-top:6px;font-size:34px}
 html.js #viewport.zoomed-out .station .anim{opacity:1;transform:none}
 html.js #viewport.zoomed-out .station .arrow path,html.js #viewport.zoomed-out .station .spoke{stroke-dashoffset:0}
 html.js #viewport.zoomed-out .station .bar.anim{transform:none}
+
+.zbtn{display:flex;align-items:center;gap:16px;width:100%;margin-bottom:10px;background:transparent;border:3px solid var(--ink);border-radius:10px;padding:6px 16px;font:600 30px var(--sans);color:var(--ink);text-align:left;min-height:62px}
+.zbtn b{flex:none;width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;font:700 30px/42px var(--sans)}
+.zbtn .zl{flex:1}
+.zbtn .zc{font-weight:400;color:var(--ink2);font-size:28px}
+.zbtn[aria-pressed=true]{background:var(--accent-l);border-color:var(--accent-d)}
+.panel [hidden]{display:none}

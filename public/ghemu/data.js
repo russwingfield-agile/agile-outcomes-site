@@ -120,9 +120,9 @@ window.GHEMU_DATA = {
   "notes": [
     "The approach in one sentence. Pause after it.",
     "Value is risk and control, not features. Be honest: squads gain little day to day, so make the cost small, predictable, agreed.",
-    "Say the assumptions with confidence. One-way door, so find unknowns early. Name the two week-one confirmations aloud.",
+    "Say the assumptions with confidence, so we find the unknowns early. Name the two week-one confirmations aloud.",
     "Automated discovery first, human confirmation second. Security agrees the script before anyone runs it.",
-    "Move one slider. Toggle cohorts: Search drags Query Builder, Filters, Alerts. Press Play. Leaders agree the rules, so the order is a decision.",
+    "Click zone 1, then 2, 3, 4: that is the order. Toggle cohorts: Search drags Query Builder, Filters, Alerts. Leaders agree the rules, so the order is a decision.",
     "A few carved-out people migrate first, learn the traps, then coach. Squads keep their own knowledge.",
     "Four lines. Do not dwell. Understanding without alarm.",
     "Squads confirm, they do not fill in forms. Click an amber row for the ladder. Safety net: same dashboard, used as a safety net.",
