@@ -764,8 +764,8 @@
     SQUADS.forEach(function (q) { pos[q.squad] = { cx: q.cx, crit: q.criticality, zone: q.zone, wave: q.wave, dragged: q.dragged, dragger: q.dragger }; zoneOf[q.squad] = q.zone; waveOf[q.squad] = q.wave; });
     SQUADS.forEach(function (q, i) { q.zone = keep[i][0]; q.rank = keep[i][1]; q.wave = keep[i][2]; q.cx = keep[i][3]; q.dragged = keep[i][4]; q.dragger = keep[i][5]; });
     var cw = {}; order.forEach(function (q) { cw[q.squad] = sch.cw[q.squad]; });
-    // real programmes slip: five squads, at different points, each told early and replanned
-    var SLIPS = [[10, 2, 8], [11, 2, 11], [12, 1, 12], [14, 2, 14], [15, 1, 15]], slips = [], used = {};
+    // real programmes slip: eight squads, building to a peak at week 12 and clearing by week 16, each told early and replanned
+    var SLIPS = [[10, 2, 8], [10, 1, 10], [11, 2, 11], [11, 1, 11], [12, 1, 12], [14, 2, 14], [14, 1, 14], [15, 1, 15]], slips = [], used = {};
     SLIPS.forEach(function (sp) { // [original cutover week, weeks later, week it comes to light]
       var q = order.filter(function (o) { return cw[o.squad] === sp[0] && !used[o.squad] && !/Identity|Admin/.test(o.squad); })[0];
       if (!q) return;
