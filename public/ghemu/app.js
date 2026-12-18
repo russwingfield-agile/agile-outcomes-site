@@ -164,7 +164,6 @@
     el.style.left = x + 'px'; el.style.top = y + 'px';
     rects.push({ x: x, y: y, w: SW, h: SH, cx: x + SW / 2, cy: y + SH / 2, rowB: rowB });
   });
-  var mapRect = { x: 0, y: ROWB, w: SW, h: SH, cx: SW / 2, cy: ROWB + SH / 2 };
   var SCENES = []; isScene.forEach(function (v, i) { if (v) SCENES.push(i); });
   var titles = stations.map(function (el) { var t = $('h1,h2', el); return t ? t.textContent.replace(/\s+/g, ' ').trim() : ''; });
 
@@ -180,7 +179,7 @@
   function fitStationK() { return Math.min(vw / SW, vh / SH) * 0.965; }
   function bounds() {
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    rects.concat([mapRect]).forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); });
+    rects.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); });
     return { x0: x0, y0: y0, x1: x1, y1: y1 };
   }
   function overviewTarget() {
@@ -259,7 +258,6 @@
     if (cam.k < fitStationK() * 0.6) {
       var el = e.target.closest('.station');
       if (el) { e.preventDefault(); e.stopPropagation(); goTo(stations.indexOf(el)); }
-      else if (e.target.closest('.mapcard')) { e.preventDefault(); e.stopPropagation(); goMap(); }
     }
   }, true);
   viewport.addEventListener('wheel', function (e) {
@@ -299,62 +297,8 @@
   function markRail() { mapMark(); railBtns.forEach(function (b, i) { if (i === current) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
 
 
-  /* ---------- the central map: how the whole thing fits together ---------- */
-  var SC_MAP = [
-    ['What we assume', 'Stated with confidence. Week one confirms two things.'],
-    ['Collect the landscape', 'Discover first. Confirm second.'],
-    ['Agree the order', 'Who goes first, and why.'],
-    ['The first moves', 'Cutover, and who is in the room.'],
-    ['Squads take over', 'The team leads, then squads do it.'],
-    ['Not to plan', 'The data catches what a report misses.'],
-    ['A steady rhythm', 'The same data, a different zoom.'],
-    ['The last squads', 'Hardest and most critical, last.'],
-    ['Old orgs retired', 'Retired, not just copied.']
-  ];
-  var MAPTXT = [
-    ['The approach', 'Know what we have. Then move it safely.', 0],
-    ['Why we are doing this', 'Risk and control, not new features.', 1]
-  ].concat(SC_MAP.map(function (t, k) { return [t[0], t[1], SCENES[k]]; }));
-  var DATA_LINKED = [4, 7, 8];
-  var mapNodes = null, onMap = false, mapCaption = null, MAP_DEFAULT = 'The landscape runs through the whole programme.';
-  function mapMark() { if (mapNodes) mapNodes.forEach(function (b, i) { var at = (MAPTXT[i][2] === current); if (at && !onMap) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
-  function goMap() {
-    overview = false; onMap = true; mapMark();
-    stations.forEach(function (el) { el.classList.remove('active'); });
-    flyTo({ x: mapRect.cx, y: mapRect.cy, k: fitStationK() }, 820);
-  }
-  safe(function () {
-    var card = h('section', { class: 'mapcard', id: 'programme-map', 'aria-label': 'Map of the whole programme', style: 'left:' + mapRect.x + 'px;top:' + mapRect.y + 'px' });
-    card.appendChild(h('header', { class: 'sh' }, h('span', { class: 'tag' }, '\u25ce'), h('h2', {}, 'How it fits together')));
-    var CX = SW / 2, CY = 560, MRX = 700, MRY = 350;
-    var pos = MAPTXT.map(function (_, i) { var an = (-90 + i * 360 / MAPTXT.length) * Math.PI / 180; return { x: CX + MRX * Math.cos(an), y: CY + MRY * Math.sin(an) }; });
-    var svg = s('svg', { width: SW, height: SH, viewBox: '0 0 ' + SW + ' ' + SH, style: 'position:absolute;left:0;top:0;pointer-events:none', 'aria-hidden': 'true' });
-    svg.appendChild(s('ellipse', { cx: CX, cy: CY, rx: MRX, ry: MRY, fill: 'none', stroke: '#c9c0aa', 'stroke-width': 4, 'stroke-dasharray': '4 14', 'stroke-linecap': 'round' }));
-    DATA_LINKED.forEach(function (i) { svg.appendChild(s('line', { x1: CX, y1: CY, x2: pos[i].x, y2: pos[i].y, stroke: '#0b6b6b', 'stroke-width': 5, 'stroke-opacity': 0.55 })); });
-    card.appendChild(svg);
-    mapCaption = h('p', { class: 'mapcap' }, MAP_DEFAULT);
-    card.appendChild(mapCaption);
-    function say(t) { mapCaption.textContent = t || MAP_DEFAULT; }
-    var hub = h('button', { type: 'button', class: 'mhub', style: 'left:' + CX + 'px;top:' + CY + 'px', 'aria-label': 'The landscape. Go to agree the order.' }, h('b', {}, 'The landscape'), h('span', {}, 'one dataset, rerun weekly'));
-    hub.addEventListener('click', function () { goTo(SCENES[1]); });
-    hub.addEventListener('mouseenter', function () { say('One dataset. Built once, then rerun to guide progress and decisions.'); });
-    hub.addEventListener('mouseleave', function () { say(); });
-    card.appendChild(hub);
-    mapNodes = MAPTXT.map(function (t, i) {
-      var b = h('button', { type: 'button', class: 'mnode' + (DATA_LINKED.indexOf(i) >= 0 ? ' data' : '') + '', style: 'left:' + pos[i].x + 'px;top:' + pos[i].y + 'px', 'aria-label': t[0] }, h('b', {}, i + 1), h('span', {}, t[0]));
-      b.addEventListener('click', function () { goTo(MAPTXT[i][2]); });
-      b.addEventListener('mouseenter', function () { say(t[1]); });
-      b.addEventListener('focus', function () { say(t[1]); });
-      b.addEventListener('mouseleave', function () { say(); });
-      b.addEventListener('blur', function () { say(); });
-      card.appendChild(b); return b;
-    });
-    world.appendChild(card);
-    var rm = h('button', { type: 'button', class: 'rm', 'aria-label': 'Map of the whole programme', title: 'Map' }, h('i'));
-    rm.addEventListener('click', function () { goMap(); rm.blur(); });
-    rail.insertBefore(rm, rail.firstChild);
-    mapMark();
-  }, 'map');
+  var onMap = false;
+  function mapMark() {}
 
   var helpEl = $('#keys-help');
   function onStationChange() {}
@@ -368,7 +312,6 @@
     if (k === 'ArrowRight' || k === 'PageDown' || k === 'ArrowDown') { e.preventDefault(); next(); }
     else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp') { e.preventDefault(); prev(); }
     else if (k === ' ' || k === 'Spacebar') { if (kb) return; e.preventDefault(); next(); }
-    else if (k === 'm' || k === 'M') { goMap(); }
     else if (k === 'Escape') { e.preventDefault(); toggleOverview(); }
     else if (k === 'Home') { e.preventDefault(); goTo(0); }
     else if (k === 'End') { e.preventDefault(); goTo(N - 1); }
@@ -854,17 +797,21 @@
     var line = h('div', { class: 'hline' });
     inner.appendChild(wkBig); inner.appendChild(cells); inner.appendChild(phl); inner.appendChild(mark); inner.appendChild(line);
     // the estate
-    var band = h('div', { class: 'hband' }), dotEls = {};
-    var zones = {};
+    var band = h('div', { class: 'hband' }), dotEls = [];
+    var zones = {}, TOT = (cfg.total_squads || 70), zn = {}, byZ = {1: [], 2: [], 3: [], 4: []};
+    PROG.order.forEach(function (q) { byZ[PROG.zoneOf[q.squad]].push(q); });
+    // scale the 24 sample squads to 70 dots (largest remainder), each dot standing in for one sample squad's state
+    var raw = [1, 2, 3, 4].map(function (z) { return byZ[z].length * TOT / PROG.order.length; }), fl = raw.map(Math.floor), left = TOT - fl.reduce(function (a, b) { return a + b; }, 0);
+    raw.map(function (r, i) { return [r - Math.floor(r), i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, left).forEach(function (p) { fl[p[1]]++; });
     [1, 2, 3, 4].forEach(function (z) {
-      var n = PROG.order.filter(function (q) { return PROG.zoneOf[q.squad] === z; }).length;
+      var n = fl[z - 1];
       var g = h('div', { class: 'hz', style: 'flex:' + n }, h('div', { class: 'hzt' }, h('b', {}, z), ' ' + ZN[z]), h('div', { class: 'hzd' }));
       band.appendChild(g); zones[z] = $('.hzd', g);
+      for (var j = 0; j < n; j++) { var q = byZ[z][Math.min(byZ[z].length - 1, Math.floor(j * byZ[z].length / n))], d = h('i', { class: 'dt' }); dotEls.push({ el: d, name: q.squad, first: j === 0 || Math.floor((j - 1) * byZ[z].length / n) !== Math.floor(j * byZ[z].length / n) }); zones[z].appendChild(d); }
     });
-    PROG.order.forEach(function (q) { var d = h('i', { class: 'dt', title: q.squad }); dotEls[q.squad] = d; zones[PROG.zoneOf[q.squad]].appendChild(d); });
     var cnt = h('div', { class: 'hcnt' }), cOld = h('b', {}), cNew = h('b', { class: 'nw' }), cSl = h('b', {});
     cnt.appendChild(h('div', {}, cOld, h('span', {}, 'old'))); cnt.appendChild(h('div', { class: 'nw' }, cNew, h('span', {}, 'new'))); var slW = h('div', {}, cSl, h('span', {}, 'slipping')); cnt.appendChild(slW);
-    cnt.appendChild(h('p', { class: 'hnote' }, '70 squads, about 3 per dot')); band.appendChild(cnt); inner.appendChild(band);
+    cnt.appendChild(h('p', { class: 'hnote' }, '70 squads')); band.appendChild(cnt); inner.appendChild(band);
     HUD = { root: root, inner: inner, mark: mark, wkBig: $('b', wkBig), cells: cellEls, line: line, dots: dotEls, last: -1, RX0: RX0, RW: RW, cOld: cOld, cNew: cNew, cSl: cSl, slW: slW, vis: 0 };
   }
   function hudWeek(wk) {
@@ -872,13 +819,14 @@
     HUD.last = wk; HUD.wkBig.textContent = wk;
     HUD.cells.forEach(function (c, i) { c.classList.toggle('on', i + 1 === wk); c.classList.toggle('past', i + 1 < wk); });
     HUD.line.className = 'hline ' + cur.mood; HUD.line.textContent = PROG.fill(cur.head);
-    var nNew = 0, slip = false;
-    PROG.order.forEach(function (q) {
-      var s2 = PROG.stat(q.squad, wk), d = HUD.dots[q.squad], badNow = q.squad === PROG.bad.squad && wk >= 8 && wk <= PROG.cw[q.squad];
-      d.className = 'dt s' + s2 + (wk < 3 ? ' pre' : '') + (badNow ? ' warn' : '');
-      if (s2 >= 3) nNew++; if (badNow) slip = true;
+    var nNew = 0, slip = false, badDone = false;
+    HUD.dots.forEach(function (o) {
+      var s2 = PROG.stat(o.name, wk), badNow = !badDone && o.name === PROG.bad.squad && o.first && wk >= 8 && wk <= PROG.cw[o.name];
+      if (badNow) badDone = true;
+      o.el.className = 'dt s' + (badNow ? 1 : s2) + (wk < 3 ? ' pre' : '') + (badNow ? ' warn' : '');
+      if (s2 >= 3 && !badNow) nNew++; if (badNow) slip = true;
     });
-    var TOT = (PROG.cfg.total_squads || 70), sc70 = Math.round(nNew * TOT / PROG.order.length); HUD.cOld.textContent = TOT - sc70; HUD.cNew.textContent = sc70; HUD.cSl.textContent = slip ? 1 : 0; HUD.slW.className = slip ? 'sl' : '';
+    HUD.cOld.textContent = HUD.dots.length - nNew - (slip ? 1 : 0); HUD.cNew.textContent = nNew; HUD.cSl.textContent = slip ? 1 : 0; HUD.slW.className = slip ? 'sl' : '';
     PROG.hooks.forEach(function (fn) { fn(wk); });
   }
   function hudTick() {
@@ -1238,6 +1186,6 @@
   // static meter and other bits need nothing. Start on station 1.
   safe(function () { var t = stationTarget(0); cam.x = t.x; cam.y = t.y; cam.k = t.k; apply(); activate(0); markRail(); }, 'start');
   // jump straight to a station with #5 in the address, handy for testing
-  safe(function () { var m = /^#(\d+)$/.exec(location.hash); if (m && +m[1] >= 1 && +m[1] <= N) goTo(+m[1] - 1, true); else if (location.hash === '#map') { goMap(); } }, 'hash');
+  safe(function () { var m = /^#(\d+)$/.exec(location.hash); if (m && +m[1] >= 1 && +m[1] <= N) goTo(+m[1] - 1, true); }, 'hash');
   window.ghemu = { goTo: goTo, overview: toggleOverview };
 })();

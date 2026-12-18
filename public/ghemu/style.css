@@ -382,3 +382,5 @@ table.rep.sm{position:static;width:100%;font-size:28px}.rep.sm td{height:62px}.r
 
 .hnote{top:2px;font-size:20px}.bigsafe .spk{height:150px}.bigsafe .sk span{font-size:28px}.bigsafe{margin-top:30px}
 .bigsafe .cap{margin-bottom:26px}
+
+.hband .dt{width:19px;height:19px;border-width:2.5px}.hzd{gap:5px}.hband .dt.warn,.hband .dt.s2{box-shadow:0 0 0 3px #0b6b6b33}.hband .dt.warn{box-shadow:0 0 0 3px #a85d0044}
