@@ -767,8 +767,18 @@
     // the pilot: two easy, low-risk squads go first (week 4) to prove the path before the hardest-and-safest start
     var pilots = order.filter(function (q) { return zoneOf[q.squad] === 2 && !/Identity|Admin/.test(q.squad); }).sort(function (a, b) { return pos[a.squad].cx - pos[b.squad].cx; }).slice(0, 2);
     pilots.forEach(function (q) { cw[q.squad] = 4; });
+    // spread the rest in a bell shape, easiest-first order kept: no empty weeks between 5 and 16
+    (function () {
+      var tgt = [1, 1, 2, 2, 3, 3, 3, 2, 2, 1, 2], wk = 5, left = tgt[0], ti = 0, pil = {};
+      pilots.forEach(function (q) { pil[q.squad] = 1; });
+      order.forEach(function (q) {
+        if (pil[q.squad]) return;
+        while (left === 0 && ti < tgt.length - 1) { ti++; left = tgt[ti]; wk++; }
+        cw[q.squad] = wk; left--;
+      });
+    })();
     // real programmes slip: six squads, building to a peak at week 11-12 and clearing by week 16, each told early and replanned
-    var SLIPS = [[10, 2, 8], [10, 1, 9], [11, 2, 11], [14, 2, 14], [15, 1, 15]], slips = [], used = {};
+    var SLIPS = [[9, 2, 8], [10, 2, 9], [11, 2, 11], [13, 2, 13], [15, 1, 15]], slips = [], used = {};
     (pilots || []).forEach(function (q) { used[q.squad] = 1; });
     SLIPS.forEach(function (sp) { // [original cutover week, weeks later, week it comes to light]
       var cand = order.filter(function (o) { return !used[o.squad] && !/Identity|Admin/.test(o.squad) && cw[o.squad] + sp[1] <= 16; }).sort(function (a, b) { return Math.abs(cw[a.squad] - sp[0]) - Math.abs(cw[b.squad] - sp[0]); });
@@ -888,12 +898,12 @@
             c.appendChild(right);
     })();
 
-    /* 1. Collect the landscape */
+    /* 1. Map the landscape */
     (function () {
       var c = sc('s21'); wm('s21', '2');
       c.appendChild(sub('Discover first. Confirm second.'));
       var flow = h('div', { class: 'flow' });
-      [['1', 'Org owner', 'one per org'], ['2', 'Read-only script', 'security agrees it first'], ['3', 'Central data', 'one place'], ['4', 'Automated reconciliation', 'matches the sources, flags the odd'], ['5', 'Squad confirms', 'a quick check']].forEach(function (n, i, arr) {
+      [['1', 'Org owner', 'one per org'], ['2', 'Read-only script', 'security agrees it first'], ['3', 'Central data', 'one place'], ['4', 'Automated reconciliation', 'consolidated data'], ['5', 'Squad confirms', 'a quick check']].forEach(function (n, i, arr) {
         flow.appendChild(h('div', { class: 'node anim', style: '--d:' + (0.2 + i * 0.4) + 's' }, h('i', {}, n[0]), h('b', {}, n[1]), h('span', {}, n[2])));
         if (i < arr.length - 1) flow.appendChild(s('svg', { class: 'arrow', viewBox: '0 0 70 40', 'aria-hidden': 'true' }, s('path', { d: 'M4,20 H62 M48,8 L62,20 L48,32', pathLength: '1', style: '--d:' + (0.45 + i * 0.4) + 's' })));
       });
@@ -1049,7 +1059,7 @@
         var slipTxt = sn1.slips.length ? sn1.slips.join(' and ') : '', soon70 = Math.round(soon * 70 / PROG.order.length);
         M[0][0].textContent = nxt ? sn(nxt.squad) + ': cutover in week ' + PROG.cw[nxt.squad] : 'All squads are across.';
         M[0][1].textContent = nxt ? 'Rehearsed. Two accounts to confirm. Ask the enablement team.' : 'Thank you. Your old org is retired.';
-        M[1][0].textContent = 'Your squads: ' + sn1.nNew + ' across, ' + soon70 + ' due in three weeks.';
+        M[1][0].textContent = 'Your squads: ' + sn1.nNew + ' done, ' + soon70 + ' due in three weeks.';
         M[1][1].textContent = sn1.slips.length ? 'Slipping: ' + slipTxt + '. Blockers that need you, with options and a date.' : 'Nothing slipping. Nothing needs you this week.';
         M[2][0].textContent = 'Next three weeks: about ' + soon70 + ' squads cut over.';
         M[2][1].textContent = soon70 ? 'Identity and GitHub requests, with the availability we need.' : 'No new requests.';

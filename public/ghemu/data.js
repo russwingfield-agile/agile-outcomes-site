@@ -50,7 +50,7 @@ window.GHEMU_DATA = {
     "steady": {
       "name": "Steady waves",
       "short": "Steady waves",
-      "cutover": { "4": 2, "5": 1, "7": 4, "8": 2, "10": 3, "11": 2, "12": 2, "14": 3, "15": 3, "16": 2 },
+      "cutover": { "4": 1, "5": 1, "6": 2, "7": 2, "8": 2, "9": 3, "10": 3, "11": 3, "12": 2, "13": 2, "14": 2, "15": 1 },
       "rehearse_weeks_before": 2,
       "prep_weeks": 3, "prep_label": "Plan",
       "retired_week": 17,
@@ -113,7 +113,7 @@ window.GHEMU_DATA = {
       { "w": 4,  "mood": "ok",  "head": "The pilots go first: two easy squads, to prove the path. I am in the room.", "to": "All squads", "send": "Weekly update: the first two are across. What we learned." },
       { "w": 5,  "mood": "ok",  "head": "Hardest and safest next. Everything the team learns goes into a runbook." },
       { "w": 6,  "mood": "ok",  "head": "Runbooks drafted from the first three.", "to": "All squads", "send": "Weekly update: three across, runbook v1 is out." },
-      { "w": 7,  "mood": "ok",  "head": "Four squads this week. Squads start running their own moves, with us beside them." },
+      { "w": 7,  "mood": "ok",  "head": "Two more squads this week. Squads start running their own moves, with us beside them." },
       { "w": 8,  "mood": "bad", "head": "The data shows a personal token still running a pipeline in {squad}. The squad said it was ready.", "to": "Delivery group lead", "send": "The gap, the cause, and a revised date. Raised within days, not hidden." },
       { "w": 9,  "mood": "ok",  "head": "Plan updated, not hidden. {squad} moves two weeks later. Nothing else shifts." },
       { "w": 10, "mood": "ok",  "head": "The steering group hears it from me first, with the fix.", "to": "Steering group", "send": "What went wrong, what we changed, and the revised plan." },

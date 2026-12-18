@@ -394,3 +394,6 @@ table.rep.sm{position:static;width:100%;font-size:28px}.rep.sm td{height:62px}.r
 .sc .node b{font-size:32px}
 
 .sleft.spread .tick{margin-bottom:64px}.sleft.spread .tick b{font-size:36px}
+.sc .flow .node{justify-content:flex-start;padding-top:28px;gap:10px}
+.sc .flow .node i{min-height:40px}
+.sc .flow .node b{min-height:74px;display:flex;align-items:flex-start;justify-content:center}
