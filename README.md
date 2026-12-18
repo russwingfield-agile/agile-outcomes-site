@@ -39,17 +39,13 @@ Visitors drop in a CSV export from Jira, Linear or Azure DevOps and get the same
 
 ## GHEMU migration presentation (`/ghemu/`)
 
-A single pannable page Russ presents from a screen share: eleven stations on one canvas and four live models. Static files only, no network calls at runtime (fonts bundled in `public/ghemu/fonts/`). Opens from a file on disk or any web host. It carries `noindex`, but anything under `public/` is published on deploy, so remove the folder from `public/` if it should not go live.
+A single pannable page Russ presents from a screen share: 18 stations on one canvas, with a long timeline you travel along. Static files only, no network calls at runtime (fonts bundled in `public/ghemu/fonts/`). Opens from a file on disk or any web host. It carries `noindex`, but anything under `public/` is published on deploy, so remove the folder from `public/` if it should not go live. All figures are illustrative.
 
-- `public/ghemu/index.html`, `style.css`, `app.js`: the page. `data.js`: all sample data (squads, weights, zones, schedules, report rows) as one editable JSON object. A `.json` file cannot be fetched from `file://`, hence `data.js`.
-- Keys: `→` / space / `PgDn` next, `←` / `PgUp` back, `1`–`10` jump, `Esc` overview (and back), `Home`, `End`, `H` key help. Drag to pan, wheel or pinch to zoom, click a station in the overview to fly in. `#5` in the address opens station 5.
-- Station 5 is the quadrant: click a zone (on the chart or in the list) to show who goes when, 1 to 4. Squads that share repos form cohorts and move in the wave of the latest member unless leaders split them (click `C1`..`C4`). The weights sit under the Complexity rules tab; moving one re-plots every dot.
-- Station 7: a simple weekly report (stage, and whether the data matches what the squad says) and the escalation ladder. Station 10: old orgs to new enterprise, two schedules, peak load and finish week.
-- Reduced motion is respected. `Ctrl+P` prints one station per landscape page with the models reset to their default state.
-- Defaults chosen so the story holds: complexity line 50, critical from 3, the Summit cohort split by leaders (otherwise Summit is dragged later by Tide and Umbra). Change both in `data.js`.
+- `public/ghemu/index.html`, `style.css`, `app.js`: the page. `data.js`: all sample data (squads, weights, zones, schedules, report rows, and the week-by-week script under `room`) as one editable object. A `.json` file cannot be fetched from `file://`, hence `data.js`.
+- Keys: `→` / space / `PgDn` next, `←` / `PgUp` back, `1`-`18` jump, `Esc` overview (and back), `Home`, `End`, `M` map, `H` key help. Drag to pan, wheel or pinch to zoom, click a station in the overview to fly in. `#5` in the address opens station 5.
+- Layout: row A is the talk. Station 1 (approach), 2 (why), then eight timeline scenes (stations 3 to 10) joined edge to edge, then Pace and the ask (11). Row B is backstage: the map first, then backup stations B1 to B7 (what moves, build the landscape, order of work, delivery team, reporting, communicating, first three weeks), reachable from the map.
+- Timeline scenes, weeks 1 to 18: Collect the landscape, Agree the order, The first moves, Squads take over, Not to plan, A steady rhythm, The last squads, Old orgs retired. A fixed bar at the top shows the week ruler, a marker that follows the camera, and a first-person line for that week. A band at the bottom shows the squads in four zones turning from old to new, with old / new / slipping counters. Click a week cell to fly to it. Week 8 has a planned incident (a squad says ready, the data disagrees, the plan is updated, not hidden).
+- The scenes reuse the model code: the landscape quadrant, the weekly report and escalation ladder, and the delivery safety net. `buildProg()` in `app.js` computes the schedule once; the HUD and scenes read from it.
+- Reduced motion is respected. `Ctrl+P` prints one station per landscape page with the models reset.
 
 Presenter notes live in `presenter-notes.md` at the repo root, outside `public/`, so they are never served. The page has no timer or notes overlay, so nothing leaks into a screen share.
-
-The stations sit on a ring, in talk order clockwise from the top, around a central map (key `M`, the diamond at the top of the right-hand rail, or `#map`). The map shows all eleven stations; click one to fly to it. The centre is the landscape dataset, with lines to the stations that use it.
-
-Talk structure: 1 The approach, 2 Why, 3 Running it week by week (the main piece: a week scrubber, drag or Play, drives the estate in four zones, a first-person line for each week, the old-to-new counts and what has been sent), 4 Pace and the ask. Stations B1 to B7 are backup detail (what moves, build the landscape, order of work, delivery team, reporting, communicating, first three weeks), reachable from the map. The week-by-week script is `room` in `data.js`.
