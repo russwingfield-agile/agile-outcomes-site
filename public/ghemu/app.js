@@ -301,6 +301,7 @@
 
   /* ---------- the central map: how the whole thing fits together ---------- */
   var SC_MAP = [
+    ['What we assume', 'Stated with confidence. Week one confirms two things.'],
     ['Collect the landscape', 'Discover first. Confirm second.'],
     ['Agree the order', 'Who goes first, and why.'],
     ['The first moves', 'Cutover, and who is in the room.'],
@@ -313,10 +314,8 @@
   var MAPTXT = [
     ['The approach', 'Know what we have. Then move it safely.', 0],
     ['Why we are doing this', 'Risk and control, not new features.', 1]
-  ].concat(SC_MAP.map(function (t, k) { return [t[0], t[1], SCENES[k]]; })).concat([
-    ['Pace, and the ask', 'How fast we can go, and what we need.', stations.indexOf(document.getElementById('s11'))]
-  ]);
-  var DATA_LINKED = [3, 6, 7];
+  ].concat(SC_MAP.map(function (t, k) { return [t[0], t[1], SCENES[k]]; }));
+  var DATA_LINKED = [4, 7, 8];
   var mapNodes = null, onMap = false, mapCaption = null, MAP_DEFAULT = 'The landscape runs through the whole programme.';
   function mapMark() { if (mapNodes) mapNodes.forEach(function (b, i) { var at = (MAPTXT[i][2] === current); if (at && !onMap) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
   function goMap() {
@@ -799,7 +798,7 @@
 
   /* ---------- the programme timeline: one model, a live data bar, and eight scenes ---------- */
   var PROG = null, HUD = null;
-  var SCENE_WEEK = [1.6, 3.2, 5.0, 7.0, 8.9, 12.0, 15.0, 17.2];
+  var SCENE_WEEK = [1.3, 2.0, 3.2, 5.0, 7.0, 8.9, 12.0, 15.0, 17.2];
   function weekAt(x) {
     var c = SCENES.map(function (i) { return rects[i].cx; });
     if (x <= c[0]) return SCENE_WEEK[0];
@@ -845,7 +844,7 @@
       (function (w) {
         var ph = cfg.phases.filter(function (p) { return w >= p.from && w <= p.to; })[0];
         var c = h('button', { type: 'button', class: 'hcl ph' + (cfg.phases.indexOf(ph) + 1) + (cfg.weekly[w - 1].mood === 'bad' ? ' wbad' : '') + (cfg.weekly[w - 1].send ? ' wsnd' : ''), tabindex: -1, 'aria-label': 'Go to week ' + w }, w);
-        c.addEventListener('click', function () { flyTo({ x: xAtWeek(w + 0.5 > 17.2 ? 17.2 : (w === 1 ? 1.6 : w + 0.1)), y: rects[SCENES[0]].cy, k: fitStationK() }, 900); });
+        c.addEventListener('click', function () { flyTo({ x: xAtWeek(w + 0.5 > 17.2 ? 17.2 : (w === 1 ? 1.3 : w + 0.1)), y: rects[SCENES[0]].cy, k: fitStationK() }, 900); });
         cells.appendChild(c); cellEls.push(c);
       })(w);
     }
@@ -912,9 +911,27 @@
         s('circle', { cx: X(vals.length - 1), cy: Y(vals[vals.length - 1]), r: 7, fill: bad ? '#a85d00' : '#0b6b6b' }));
     }
 
+    /* 0. What we assume */
+    (function () {
+      var c = sc('s20'); wm('s20', '1');
+      var left = h('div', { class: 'sleft wide' });
+      left.appendChild(h('p', { class: 'scl' }, 'What we assume'));
+      ['On GitHub.com, personal accounts, several orgs grown team by team.', 'Target: a new, company-controlled enterprise with managed accounts.', 'A consolidation as much as a migration: one identity source.', 'Central identity and the GitHub team are the critical path.', 'Pipelines, runners and the route to production stay as they are.'].forEach(function (t, i) {
+        left.appendChild(h('div', { class: 'tick anim', style: '--d:' + (0.2 + i * 0.3) + 's' }, h('i', {}, '\u2713'), h('div', {}, h('b', {}, t))));
+      });
+      c.appendChild(left);
+      var right = h('div', { class: 'sright' });
+      right.appendChild(h('p', { class: 'scl anim', style: '--d:1.8s' }, 'What week one confirms'));
+      ['The exact starting setup.', 'Dates from central identity and the GitHub team.'].forEach(function (t, i) {
+        right.appendChild(h('div', { class: 'tick anim', style: '--d:' + (2.1 + i * 0.35) + 's' }, h('i', {}, i + 1), h('div', {}, h('b', {}, t))));
+      });
+      right.appendChild(h('p', { class: 'dep anim', style: '--d:3s' }, 'It is a one-way door, so the unknowns are found early.'));
+      c.appendChild(right);
+    })();
+
     /* 1. Collect the landscape */
     (function () {
-      var c = sc('s21'); wm('s21', '1');
+      var c = sc('s21'); wm('s21', '2');
       c.appendChild(sub('Discover first. Confirm second.'));
       var flow = h('div', { class: 'flow' });
       [['1', 'Org owner', 'one per org'], ['2', 'Read-only script', 'security agrees it first'], ['3', 'Central data', 'one place'], ['4', 'AI merge', 'merges, flags the odd'], ['5', 'Squad confirms', 'five minutes']].forEach(function (n, i, arr) {
@@ -1011,7 +1028,7 @@
       ['Prepare everything beforehand.', 'Rehearse it.', 'Freeze, briefly.', 'Verify. Then make the old repo read-only.'].forEach(function (t, i) { ol.appendChild(h('li', { class: 'anim', style: '--d:' + (0.2 + i * 0.4) + 's' }, h('b', {}, i + 1), h('span', {}, t))); });
       left.appendChild(ol); c.appendChild(left);
       var right = h('div', { class: 'sright' });
-      right.appendChild(h('p', { class: 'scl' }, 'Who is in the room'));
+      right.appendChild(h('p', { class: 'scl' }, 'What I need in place'));
       [['The enablement team', 'Does the first few. Learns the traps.'], ['Central identity and the GitHub team', 'Named people, with dates.'], ['A named contact in each squad', 'Signs off their own move.']].forEach(function (t, i) { right.appendChild(h('div', { class: 'tick anim', style: '--d:' + (1.8 + i * 0.35) + 's' }, h('i', {}, '\u25cf'), h('div', {}, h('b', {}, t[0]), h('span', {}, t[1])))); });
       c.appendChild(right);
       c.appendChild(h('div', { class: 'env anim', style: '--d:3s' }, h('small', {}, 'Weekly update \u00b7 to every squad'), h('b', {}, 'The first two are across.'), h('span', {}, 'What we learned. What is next.')));
@@ -1051,7 +1068,8 @@
         var diff = !!r4.differs;
         tb.appendChild(h('tr', { class: 'anim' + (diff ? ' differs' : ''), style: '--d:' + (0.2 + i * 0.12) + 's' }, h('td', { class: 'name' }, sn(r4.squad)), h('td', {}, r4.stage), h('td', {}, diff ? h('span', { class: 'flagw' }, '\u26a0 ' + r4.differs) : h('span', { class: 'okw' }, '\u2713 Matches'))));
       });
-      var left = h('div', { class: 'sleft wide w5' }); left.appendChild(table); c.appendChild(left);
+      var left = h('div', { class: 'sleft wide w5' }); left.appendChild(table);
+      left.appendChild(h('p', { class: 'dep anim', style: '--d:1.6s' }, h('b', {}, 'When the data differs:'), ' the options go to the named leader, early, with a date.')); c.appendChild(left);
       var right = h('div', { class: 'sright' });
       var ds = D2.delivery.squads[2];
       right.appendChild(h('div', { class: 'safety bigsafe anim', style: '--d:1.2s' }, h('p', { class: 'scl' }, 'The safety net'), h('p', { class: 'cap' }, sn(ds.squad) + ': deploys and lead time, week by week.'), h('div', { class: 'sk' }, h('div', {}, h('span', {}, 'Deploys'), spark(ds.deploys, true)), h('div', {}, h('span', {}, 'Lead time'), spark(ds.lead_days, true)))));
@@ -1091,7 +1109,7 @@
     /* 8. Old orgs retired */
     (function () {
       var c = sc('s28'); wm('s28', '17');
-      c.appendChild(sub('The old orgs are retired, not just copied.'));
+      c.appendChild(sub('What done means.'));
       var two = h('div', { class: 'two' });
       two.appendChild(h('div', { class: 'tile anim', style: '--d:.3s' }, h('h3', {}, 'For a squad'), h('p', {}, 'Builds, deploys and reaches production as before. Signed off by the squad.')));
       two.appendChild(h('div', { class: 'tile anim', style: '--d:.7s' }, h('h3', {}, 'For the programme'), h('p', {}, 'The old orgs are retired. Every account is a managed identity, under company control.')));
