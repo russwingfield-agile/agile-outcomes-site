@@ -97,6 +97,37 @@ window.GHEMU_DATA = {
     "slip": { "deploys": 0.6, "lead_days": 1.4 }
   },
 
+  /* The programme over time: six keyframes on an 18-week line. Old to new counts come from schedules.steady. */
+  "story": {
+    "weeks": 18,
+    "phases": [
+      { "from": 1,  "to": 2,  "name": "Collect" },
+      { "from": 3,  "to": 3,  "name": "Order" },
+      { "from": 4,  "to": 16, "name": "Deliver" },
+      { "from": 17, "to": 18, "name": "Retire" }
+    ],
+    "frames": [
+      { "week": 1,  "mood": "ok",  "title": "The landscape comes in",
+        "what": "A read-only script runs. Squads see their own picture first.",
+        "to": "Every squad", "send": "What we are collecting, why, and when you will see it." },
+      { "week": 3,  "mood": "ok",  "title": "Rules and order agreed",
+        "what": "Leaders sign off the rules, the order and the capacity.",
+        "to": "Delivery group leads", "send": "One page: the order of work, and what each group is asked for." },
+      { "week": 5,  "mood": "ok",  "title": "First moves go well",
+        "what": "The first squads are rehearsed, cut over and verified.",
+        "to": "All squads, weekly", "send": "Three moved. What we learned. What is next." },
+      { "week": 8,  "mood": "bad", "title": "The data shows a gap",
+        "what": "The data differs from what a squad said: a personal token still runs a pipeline. One squad slips two weeks.",
+        "to": "Delivery group lead, then steering group", "send": "The gap, the cause, the revised date. Raised within days, not hidden." },
+      { "week": 12, "mood": "ok",  "title": "Settled rhythm",
+        "what": "Runbooks are written. Squads run their own moves with support.",
+        "to": "Senior leaders, fortnightly", "send": "Progress, risks, and the decisions we need." },
+      { "week": 17, "mood": "ok",  "title": "Old orgs retired",
+        "what": "Every squad is across. The old orgs are retired, not just copied.",
+        "to": "Everyone", "send": "What changed, what we learned, and thanks." }
+    ]
+  },
+
   /* Station 10, three weeks of working days (1 to 15). */
   "weeks123": {
     "lanes": [

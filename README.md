@@ -39,7 +39,7 @@ Visitors drop in a CSV export from Jira, Linear or Azure DevOps and get the same
 
 ## GHEMU migration presentation (`/ghemu/`)
 
-A single pannable page Russ presents from a screen share: ten stations on one canvas and four live models. Static files only, no network calls at runtime (fonts bundled in `public/ghemu/fonts/`). Opens from a file on disk or any web host. It carries `noindex`, but anything under `public/` is published on deploy, so remove the folder from `public/` if it should not go live.
+A single pannable page Russ presents from a screen share: eleven stations on one canvas and four live models. Static files only, no network calls at runtime (fonts bundled in `public/ghemu/fonts/`). Opens from a file on disk or any web host. It carries `noindex`, but anything under `public/` is published on deploy, so remove the folder from `public/` if it should not go live.
 
 - `public/ghemu/index.html`, `style.css`, `app.js`: the page. `data.js`: all sample data (squads, weights, zones, schedules, report rows) as one editable JSON object. A `.json` file cannot be fetched from `file://`, hence `data.js`.
 - Keys: `→` / space / `PgDn` next, `←` / `PgUp` back, `1`–`10` jump, `Esc` overview (and back), `Home`, `End`, `H` key help. Drag to pan, wheel or pinch to zoom, click a station in the overview to fly in. `#5` in the address opens station 5.
@@ -50,4 +50,4 @@ A single pannable page Russ presents from a screen share: ten stations on one ca
 
 Presenter notes live in `presenter-notes.md` at the repo root, outside `public/`, so they are never served. The page has no timer or notes overlay, so nothing leaks into a screen share.
 
-The stations sit on a ring, in talk order clockwise from the top, around a central map (key `M`, the diamond at the top of the right-hand rail, or `#map`). The map shows all ten stations; click one to fly to it. The centre is the landscape dataset, with lines to the stations that use it.
+The stations sit on a ring, in talk order clockwise from the top, around a central map (key `M`, the diamond at the top of the right-hand rail, or `#map`). The map shows all eleven stations; click one to fly to it. The centre is the landscape dataset, with lines to the stations that use it.

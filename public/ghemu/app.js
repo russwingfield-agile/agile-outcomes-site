@@ -1,4 +1,4 @@
-/* GHEMU presentation: one pannable canvas, ten stations, four live models.
+/* GHEMU presentation: one pannable canvas, eleven stations, four live models.
    No network calls, no dependencies. Data comes from data.js. */
 (function () {
   'use strict';
@@ -307,6 +307,7 @@
     ['Reporting and decisions', 'The same data, rerun every week.'],
     ['Communicating progress', 'How everyone stays informed.'],
     ['The first three weeks', 'What gets done before the first migration.'],
+    ['The programme over time', 'Going well, off plan, and the data moving.'],
     ['Pace, and the ask', 'How fast we can go, and what we need.']
   ];
   var DATA_LINKED = [3, 4, 6, 8];
@@ -790,6 +791,67 @@
     root.appendChild(h('style', {}, '.js .station:not(.active) .bar.anim{transform:scaleX(0)}@media print{.js .station:not(.active) .bar.anim{transform:none!important}}'));
   }
 
+
+  /* ---------- station: the programme over time ---------- */
+  var STORY = null;
+  function buildStory() {
+    if (STORY && STORY.stop) STORY.stop();
+    var cfg = D.story, root = $('#story'); root.innerHTML = '';
+    var st = { i: 0, timer: null }; STORY = st;
+    var sc = D.schedules.steady, total = SQUADS.length;
+    function cum(week) { var n = 0; Object.keys(sc.cutover).forEach(function (w) { if (+w <= week) n += sc.cutover[w]; }); return Math.min(n, total); }
+    var LW = 1740, X = function (w) { return (w - 1) * LW / cfg.weeks; };
+    // timeline
+    var tl = h('div', { class: 'stl' });
+    cfg.phases.forEach(function (p) { tl.appendChild(h('div', { class: 'ph', style: 'left:' + X(p.from) + 'px;width:' + ((p.to - p.from + 1) * LW / cfg.weeks - 6) + 'px' }, p.name)); });
+    var marks = cfg.frames.map(function (f, i) {
+      var b = h('button', { type: 'button', class: 'mk ' + f.mood, style: 'left:' + (X(f.week) + LW / cfg.weeks / 2) + 'px', 'aria-label': 'Week ' + f.week + ': ' + f.title }, h('b', {}, f.week), h('span', {}, f.mood === 'bad' ? 'Not to plan' : ''));
+      b.addEventListener('click', function () { st.stop(); show(i); });
+      tl.appendChild(b); return b;
+    });
+    tl.appendChild(h('div', { class: 'wl' }, 'Week'));
+    root.appendChild(tl);
+    var body = h('div', { class: 'sbody' }); root.appendChild(body);
+    var play = h('button', { type: 'button', class: 'btn go sp' }, '\u25b6 Play');
+    root.appendChild(play);
+    function show(i) {
+      st.i = i; var f = cfg.frames[i], n = cum(f.week);
+      marks.forEach(function (m, j) { m.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+      body.innerHTML = '';
+      body.className = 'sbody ' + f.mood;
+      body.appendChild(h('div', { class: 'scol' },
+        h('div', { class: 'swk' }, 'Week ' + f.week, h('em', {}, f.mood === 'bad' ? 'Not to plan' : 'Going well')),
+        h('h3', {}, f.title), h('p', {}, f.what)));
+      body.appendChild(h('div', { class: 'scol mail' },
+        h('div', { class: 'swk' }, 'What we send'),
+        h('div', { class: 'to' }, 'To: ' + f.to), h('p', {}, f.send)));
+      // data: old to new
+      var grid = h('div', { class: 'sg' });
+      for (var k = 0; k < total; k++) grid.appendChild(h('i', { class: k < total - n ? 'old' : 'new' }));
+      var xs = [];
+      for (var w = 1; w <= cfg.weeks; w++) xs.push(cum(w));
+      var LWd = 480, LH = 110, PD = 12;
+      var pts = xs.map(function (v, w) { return (PD + w * (LWd - 2 * PD) / (cfg.weeks - 1)) + ',' + (LH - 8 - v / total * (LH - 16)); }).join(' ');
+      var cx = PD + (f.week - 1) * (LWd - 2 * PD) / (cfg.weeks - 1), cy = LH - 8 - n / total * (LH - 16);
+      var line = s('svg', { viewBox: '0 0 ' + LWd + ' ' + LH, class: 'sl', 'aria-hidden': 'true' },
+        s('polyline', { points: pts, fill: 'none', stroke: '#8d856f', 'stroke-width': 4, 'stroke-linejoin': 'round' }),
+        s('polyline', { points: pts.split(' ').slice(0, f.week).join(' '), fill: 'none', stroke: f.mood === 'bad' ? '#a85d00' : '#0b6b6b', 'stroke-width': 6, 'stroke-linejoin': 'round' }),
+        s('circle', { cx: cx, cy: cy, r: 9, fill: f.mood === 'bad' ? '#a85d00' : '#0b6b6b' }));
+      body.appendChild(h('div', { class: 'scol data' },
+        h('div', { class: 'swk' }, 'The data moves'),
+        h('div', { class: 'cnt' }, h('b', {}, total - n), ' old', h('span', {}, '\u2192'), h('b', { class: 'nw' }, n), ' new'),
+        grid, line));
+    }
+    st.stop = function () { if (st.timer) { clearInterval(st.timer); st.timer = null; } play.textContent = '\u25b6 Play'; };
+    play.addEventListener('click', function () {
+      if (st.timer) { st.stop(); return; }
+      play.textContent = '\u25a0 Stop';
+      if (st.i >= cfg.frames.length - 1) show(0);
+      st.timer = setInterval(function () { if (st.i >= cfg.frames.length - 1) { st.stop(); return; } show(st.i + 1); }, 3200);
+    });
+    show(0);
+  }
+
   /* ---------- station 11: old org to new, pace, asks ---------- */
   var PACE = null;
   function buildPace() {
@@ -899,7 +961,8 @@
   function resetModels() {
     safe(function () { if (QUAD && QUAD.stop) QUAD.stop(); }, 'stop');
     safe(function () { if (PACE && PACE.stop) PACE.stop(); }, 'stop');
-    safe(buildQuadrant, 'quadrant'); safe(buildHub, 'hub'); safe(buildReport, 'report'); safe(buildWeeks, 'weeks'); safe(buildPace, 'pace');
+    safe(function () { if (STORY && STORY.stop) STORY.stop(); }, 'stop');
+    safe(buildQuadrant, 'quadrant'); safe(buildHub, 'hub'); safe(buildReport, 'report'); safe(buildWeeks, 'weeks'); safe(buildStory, 'story'); safe(buildPace, 'pace');
   }
   resetModels();
   addEventListener('beforeprint', resetModels);
