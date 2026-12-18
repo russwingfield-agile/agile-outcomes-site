@@ -118,10 +118,10 @@ window.GHEMU_DATA = {
       { "w": 9,  "mood": "ok",  "head": "Plan updated, not hidden. {squad} moves two weeks later. Nothing else shifts." },
       { "w": 10, "mood": "ok",  "head": "The steering group hears it from me first, with the fix.", "to": "Steering group", "send": "What went wrong, what we changed, and the revised plan." },
       { "w": 11, "mood": "bad", "head": "{s3} cannot get a freeze slot: a release clashes. Moved two weeks, told the same day.", "to": "Delivery group lead", "send": "The clash, the new date, and what else is affected (nothing)." },
-      { "w": 12, "mood": "bad",  "head": "{s5} is waiting on a central identity request. Escalated with the date we need.", "to": "Central identity", "send": "The request, the wait so far, and the date it blocks." },
+      { "w": 12, "mood": "bad",  "head": "{s4} is waiting on a central identity request. Escalated with the date we need.", "to": "Central identity", "send": "The request, the wait so far, and the date it blocks." },
       { "w": 13, "mood": "ok",  "head": "Most are replanned. The rest of the order holds." },
-      { "w": 14, "mood": "bad",  "head": "{s6} turns up a service account nobody owns. The data found it, not the squad.", "to": "Senior leaders", "send": "Fortnightly: progress, three risks replanned, no decision needed." },
-      { "w": 15, "mood": "bad",  "head": "{s8} is pulled onto a live incident. One week later, agreed with its lead." },
+      { "w": 14, "mood": "bad",  "head": "{s5} turns up a service account nobody owns. The data found it, not the squad.", "to": "Senior leaders", "send": "Fortnightly: progress, three risks replanned, no decision needed." },
+      { "w": 15, "mood": "bad",  "head": "{s6} is pulled onto a live incident. One week later, agreed with its lead." },
       { "w": 16, "mood": "ok",  "head": "The last squads cross and the slips are caught up. I check every one against the data." },
       { "w": 17, "mood": "ok",  "head": "The old orgs are retired, not just copied.", "to": "Everyone", "send": "What changed, what we learned, and thank you." },
       { "w": 18, "mood": "ok",  "head": "Lessons go into the next plan. The landscape stays current." }
