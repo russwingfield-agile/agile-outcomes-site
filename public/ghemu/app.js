@@ -154,21 +154,23 @@
   var stations = $$('.station');
   var N = stations.length;
   var viewport = $('#viewport'), world = $('#world');
-  // the stations sit on a ring around a central map; the talk runs clockwise from the top
-  var RX = 5200, RY = 3000, OX = RX + SW, OY = RY + SH;
-  var rects = stations.map(function (el, i) {
-    var a = (-90 + i * 360 / N) * Math.PI / 180;
-    var cx = OX + RX * Math.cos(a), cy = OY + RY * Math.sin(a);
-    var r = { x: cx - SW / 2, y: cy - SH / 2, w: SW, h: SH, cx: cx, cy: cy };
-    el.style.left = r.x + 'px'; el.style.top = r.y + 'px';
-    return r;
+  // row A is the journey, left to right, with the timeline scenes joined edge to edge; row B is the backstage: the map, then the backup detail
+  var GAP = 380, ROWB = SH + 640;
+  var isScene = stations.map(function (el) { return el.classList.contains('scene'); });
+  var rects = [], xa = 0, xb = SW + GAP;
+  stations.forEach(function (el, i) {
+    var rowB = el.getAttribute('data-row') === 'b', x, y;
+    if (rowB) { x = xb; y = ROWB; xb += SW + GAP; } else { x = xa; y = 0; xa += SW + ((isScene[i] && isScene[i + 1]) ? 0 : GAP); }
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    rects.push({ x: x, y: y, w: SW, h: SH, cx: x + SW / 2, cy: y + SH / 2, rowB: rowB });
   });
-  var mapRect = { x: OX - SW / 2, y: OY - SH / 2, w: SW, h: SH, cx: OX, cy: OY };
+  var mapRect = { x: 0, y: ROWB, w: SW, h: SH, cx: SW / 2, cy: ROWB + SH / 2 };
+  var SCENES = []; isScene.forEach(function (v, i) { if (v) SCENES.push(i); });
   var titles = stations.map(function (el) { var t = $('h1,h2', el); return t ? t.textContent.replace(/\s+/g, ' ').trim() : ''; });
 
   safe(function () {
     var svg = $('#path'), d = '';
-    for (var i = 0; i < N - 1; i++) d += 'M' + rects[i].cx + ',' + rects[i].cy + ' L' + rects[i + 1].cx + ',' + rects[i + 1].cy + ' ';
+    for (var i = 0; i < N - 1; i++) { if (rects[i].rowB || rects[i + 1].rowB || (isScene[i] && isScene[i + 1])) continue; d += 'M' + rects[i].cx + ',' + rects[i].cy + ' L' + rects[i + 1].cx + ',' + rects[i + 1].cy + ' '; }
     svg.appendChild(s('path', { d: d }));
   }, 'path');
 
@@ -178,7 +180,7 @@
   function fitStationK() { return Math.min(vw / SW, vh / SH) * 0.965; }
   function bounds() {
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    rects.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); });
+    rects.concat([mapRect]).forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); });
     return { x0: x0, y0: y0, x1: x1, y1: y1 };
   }
   function overviewTarget() {
@@ -188,6 +190,7 @@
   function apply() {
     world.style.transform = 'translate(' + (vw / 2 - cam.x * cam.k) + 'px,' + (vh / 2 - cam.y * cam.k) + 'px) scale(' + cam.k + ')';
     viewport.classList.toggle('zoomed-out', cam.k < fitStationK() * 0.6);
+    hudTick();
   }
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function flyTo(t, ms, done) {
@@ -298,32 +301,31 @@
 
   /* ---------- the central map: how the whole thing fits together ---------- */
   var MAPTXT = [
-    ['The approach', 'Know what we have. Then move it safely.'],
-    ['Why we are doing this', 'Risk and control, not new features.'],
-    ['Running it, week by week', 'What it feels like to have this programme run, from week 1 to retirement.'],
-    ['Pace, and the ask', 'How fast we can go, and what we need.'],
-    ['What moves', 'Four things move, and what we assume about them.'],
-    ['Build the landscape', 'Discover first. Confirm second.'],
-    ['The order of work', 'Who goes first, and why.'],
-    ['How we organise', 'An enablement team, and two ways to run it.'],
-    ['Reporting and decisions', 'The same data, rerun every week.'],
-    ['Communicating progress', 'How everyone stays informed.'],
-    ['The first three weeks', 'What gets done before the first migration.']
+    ['The approach', 'Know what we have. Then move it safely.', 0],
+    ['Why we are doing this', 'Risk and control, not new features.', 1],
+    ['The programme, week by week', 'Walk the timeline from week 1 to the old orgs retired.', SCENES[0]],
+    ['Pace, and the ask', 'How fast we can go, and what we need.', stations.indexOf(document.getElementById('s11'))],
+    ['What moves', 'Four things move, and what we assume about them.', stations.indexOf(document.getElementById('s3'))],
+    ['Build the landscape', 'Discover first. Confirm second.', stations.indexOf(document.getElementById('s4'))],
+    ['The order of work', 'Who goes first, and why.', stations.indexOf(document.getElementById('s5'))],
+    ['How we organise', 'An enablement team, and two ways to run it.', stations.indexOf(document.getElementById('s6'))],
+    ['Reporting and decisions', 'The same data, rerun every week.', stations.indexOf(document.getElementById('s8'))],
+    ['Communicating progress', 'How everyone stays informed.', stations.indexOf(document.getElementById('s9'))],
+    ['The first three weeks', 'What gets done before the first migration.', stations.indexOf(document.getElementById('s10'))]
   ];
   var DATA_LINKED = [2, 5, 6, 8, 10];
   var mapNodes = null, onMap = false, mapCaption = null, MAP_DEFAULT = 'The landscape runs through the whole programme.';
-  function mapMark() { if (mapNodes) mapNodes.forEach(function (b, i) { if (i === current && !onMap) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
+  function mapMark() { if (mapNodes) mapNodes.forEach(function (b, i) { var at = i === 2 ? (isScene[current]) : (MAPTXT[i][2] === current); if (at && !onMap) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
   function goMap() {
     overview = false; onMap = true; mapMark();
     stations.forEach(function (el) { el.classList.remove('active'); });
     flyTo({ x: mapRect.cx, y: mapRect.cy, k: fitStationK() }, 820);
   }
   safe(function () {
-    if (MAPTXT.length !== N) return;
     var card = h('section', { class: 'mapcard', id: 'programme-map', 'aria-label': 'Map of the whole programme', style: 'left:' + mapRect.x + 'px;top:' + mapRect.y + 'px' });
     card.appendChild(h('header', { class: 'sh' }, h('span', { class: 'tag' }, '\u25ce'), h('h2', {}, 'How it fits together')));
     var CX = SW / 2, CY = 560, MRX = 700, MRY = 350;
-    var pos = MAPTXT.map(function (_, i) { var an = (-90 + i * 360 / N) * Math.PI / 180; return { x: CX + MRX * Math.cos(an), y: CY + MRY * Math.sin(an) }; });
+    var pos = MAPTXT.map(function (_, i) { var an = (-90 + i * 360 / MAPTXT.length) * Math.PI / 180; return { x: CX + MRX * Math.cos(an), y: CY + MRY * Math.sin(an) }; });
     var svg = s('svg', { width: SW, height: SH, viewBox: '0 0 ' + SW + ' ' + SH, style: 'position:absolute;left:0;top:0;pointer-events:none', 'aria-hidden': 'true' });
     svg.appendChild(s('ellipse', { cx: CX, cy: CY, rx: MRX, ry: MRY, fill: 'none', stroke: '#c9c0aa', 'stroke-width': 4, 'stroke-dasharray': '4 14', 'stroke-linecap': 'round' }));
     DATA_LINKED.forEach(function (i) { svg.appendChild(s('line', { x1: CX, y1: CY, x2: pos[i].x, y2: pos[i].y, stroke: '#0b6b6b', 'stroke-width': 5, 'stroke-opacity': 0.55 })); });
@@ -337,8 +339,8 @@
     hub.addEventListener('mouseleave', function () { say(); });
     card.appendChild(hub);
     mapNodes = MAPTXT.map(function (t, i) {
-      var b = h('button', { type: 'button', class: 'mnode' + (DATA_LINKED.indexOf(i) >= 0 ? ' data' : '') + (i >= 4 ? ' bk' : ''), style: 'left:' + pos[i].x + 'px;top:' + pos[i].y + 'px', 'aria-label': 'Station ' + (i + 1) + ': ' + t[0] }, h('b', {}, i + 1), h('span', {}, t[0]));
-      b.addEventListener('click', function () { goTo(i); });
+      var b = h('button', { type: 'button', class: 'mnode' + (DATA_LINKED.indexOf(i) >= 0 ? ' data' : '') + (i >= 4 ? ' bk' : ''), style: 'left:' + pos[i].x + 'px;top:' + pos[i].y + 'px', 'aria-label': t[0] }, h('b', {}, i + 1), h('span', {}, t[0]));
+      b.addEventListener('click', function () { goTo(MAPTXT[i][2]); });
       b.addEventListener('mouseenter', function () { say(t[1]); });
       b.addEventListener('focus', function () { say(t[1]); });
       b.addEventListener('mouseleave', function () { say(); });
@@ -792,97 +794,284 @@
   }
 
 
-  /* ---------- the programme room: what running it feels like, week by week ---------- */
-  var ROOM = null;
-  function buildRoom() {
-    if (ROOM && ROOM.stop) ROOM.stop();
-    var cfg = D.room, root = $('#room'); root.innerHTML = '';
-    var st = { week: 1, timer: null }; ROOM = st;
+  /* ---------- the programme timeline: one model, a live data bar, and eight scenes ---------- */
+  var PROG = null, HUD = null;
+  var SCENE_WEEK = [1.6, 3.2, 5.0, 7.0, 8.9, 12.0, 15.0, 17.2];
+  function weekAt(x) {
+    var c = SCENES.map(function (i) { return rects[i].cx; });
+    if (x <= c[0]) return SCENE_WEEK[0];
+    for (var k = 0; k < c.length - 1; k++) if (x <= c[k + 1]) return SCENE_WEEK[k] + (SCENE_WEEK[k + 1] - SCENE_WEEK[k]) * (x - c[k]) / (c[k + 1] - c[k]);
+    return SCENE_WEEK[c.length - 1];
+  }
+  function xAtWeek(w) {
+    var c = SCENES.map(function (i) { return rects[i].cx; });
+    if (w <= SCENE_WEEK[0]) return c[0];
+    for (var k = 0; k < c.length - 1; k++) if (w <= SCENE_WEEK[k + 1]) return c[k] + (c[k + 1] - c[k]) * (w - SCENE_WEEK[k]) / (SCENE_WEEK[k + 1] - SCENE_WEEK[k]);
+    return c[c.length - 1];
+  }
+  function buildProg() {
+    var cfg = D.room;
     // order the squads as the agreed rules would (cohorts on), without disturbing the quadrant's own state
     var keep = SQUADS.map(function (q) { return [q.zone, q.rank, q.wave, q.cx, q.dragged, q.dragger]; });
     compute({ weights: JSON.parse(JSON.stringify(D.weights)), cap: 99, cohorts: true, split: new Set(D.split_cohorts || []) });
     var sch = makeSchedule('steady'), order = sch.order.slice();
-    var zoneOf = {}; order.forEach(function (q) { zoneOf[q.squad] = q.zone; });
+    var pos = {}, zoneOf = {}, waveOf = {};
+    SQUADS.forEach(function (q) { pos[q.squad] = { cx: q.cx, crit: q.criticality, zone: q.zone, wave: q.wave, dragged: q.dragged, dragger: q.dragger }; zoneOf[q.squad] = q.zone; waveOf[q.squad] = q.wave; });
     SQUADS.forEach(function (q, i) { q.zone = keep[i][0]; q.rank = keep[i][1]; q.wave = keep[i][2]; q.cx = keep[i][3]; q.dragged = keep[i][4]; q.dragger = keep[i][5]; });
     var cw = {}; order.forEach(function (q) { cw[q.squad] = sch.cw[q.squad]; });
-    // the incident: the first squad due in week 8 slips two weeks
+    // the incident: the first squad due in week 8 (not the identity squads) slips two weeks
     var bad = order.filter(function (q) { return cw[q.squad] === 8 && !/Identity|Admin/.test(q.squad); })[0] || order[Math.floor(order.length / 2)];
     cw[bad.squad] += 2;
     var RET = sch.sc.retired_week, PREP = sch.sc.rehearse_weeks_before;
     function stat(name, w) { // 0 collected, 1 rehearsing, 2 cutover, 3 verified, 4 retired
+      if (w < 3) return 0;
       if (w >= RET) return 4; var c = cw[name];
       if (w > c) return 3; if (w === c) return 2; if (w >= c - PREP) return 1; return 0;
     }
-    function fill(t) { return t.replace('{squad}', sn(bad.squad)); }
-    var ZN = { 1: 'Hardest, safest', 2: 'Easy, low risk', 3: 'Easy, critical', 4: 'Hard, critical' };
-
-    // scrubber
-    var slider = h('input', { type: 'range', min: 1, max: cfg.weeks, step: 1, value: 1, class: 'rsl', 'aria-label': 'Week of the programme' });
-    var strip = h('div', { class: 'rstrip' });
-    cfg.phases.forEach(function (p) { strip.appendChild(h('div', { class: 'rph', style: 'left:' + ((p.from - 1) / cfg.weeks * 100) + '%;width:calc(' + ((p.to - p.from + 1) / cfg.weeks * 100) + '% - 6px)' }, p.name)); });
-    var ticks = h('div', { class: 'rtk' });
-    cfg.weekly.forEach(function (wk) { ticks.appendChild(h('span', { class: wk.mood === 'bad' ? 'bad' : (wk.send ? 'snd' : '') }, wk.w)); });
-    var play = h('button', { type: 'button', class: 'btn go rplay' }, '\u25b6 Play');
-    root.appendChild(h('div', { class: 'rbar' }, h('div', { class: 'rsw' }, strip, slider, ticks), play));
-
-    // left: the estate in four zones
-    var estate = h('div', { class: 'rest' });
-    var boxes = {}, dots = {};
-    [3, 4, 2, 1].forEach(function (z) {
-      var box = h('div', { class: 'rz' }, h('div', { class: 'rzt' }, h('b', {}, z), ' ' + ZN[z]), h('div', { class: 'rzd' }));
-      estate.appendChild(box); boxes[z] = $('.rzd', box);
-    });
-    order.forEach(function (q) {
-      var d = h('i', { class: 'dt', title: q.squad }); dots[q.squad] = d; boxes[zoneOf[q.squad]].appendChild(d);
-    });
-    root.appendChild(estate);
-
-    // right: this week, counters, sent
-    var right = h('div', { class: 'rright' });
-    var card = h('div', { class: 'rcard' }), counts = h('div', { class: 'rcnt' }), feed = h('div', { class: 'rfeed' });
-    right.appendChild(card); right.appendChild(counts); right.appendChild(feed);
-    root.appendChild(right);
-
-    function show(w) {
-      st.week = w; slider.value = w;
-      var cur = cfg.weekly[w - 1];
-      ticks.childNodes.forEach(function (t, i) { t.className = (cfg.weekly[i].mood === 'bad' ? 'bad ' : (cfg.weekly[i].send ? 'snd ' : '')) + (i + 1 === w ? 'on' : ''); });
-      // estate
-      var nNew = 0, movers = [], slip = null;
-      order.forEach(function (q) {
-        var s2 = w < 3 ? 0 : stat(q.squad, w), d = dots[q.squad];
-        d.className = 'dt s' + s2 + (w < 3 ? ' pre' : '') + (q.squad === bad.squad && w >= 8 && w < cw[bad.squad] + 1 ? ' warn' : '');
-        if (s2 >= 3) nNew++;
-        if (w >= 3 && cw[q.squad] === w) movers.push(sn(q.squad));
-        if (q.squad === bad.squad && w >= 8 && w <= cw[bad.squad]) slip = sn(q.squad);
-      });
-      // this week
-      card.innerHTML = '';
-      card.className = 'rcard ' + cur.mood;
-      card.appendChild(h('div', { class: 'rwk' }, 'Week ' + w, h('em', {}, cur.mood === 'bad' ? 'Not to plan' : 'Going well')));
-      card.appendChild(h('p', {}, fill(cur.head)));
-      card.appendChild(h('div', { class: 'rmv' }, movers.length ? [h('b', {}, 'Across this week: '), movers.join(', ')] : (w < 3 ? 'Nothing has moved yet.' : 'No cutovers this week.')));
-      // counters
-      counts.innerHTML = '';
-      counts.appendChild(h('div', {}, h('b', {}, order.length - nNew), h('span', {}, 'in old orgs')));
-      counts.appendChild(h('div', { class: 'nw' }, h('b', {}, nNew), h('span', {}, 'in the new enterprise')));
-      counts.appendChild(h('div', { class: slip ? 'sl' : '' }, h('b', {}, slip ? 1 : 0), h('span', {}, 'slipping')));
-      // sent feed
-      feed.innerHTML = ''; feed.appendChild(h('div', { class: 'rwk' }, 'What I have sent'));
-      var sent = cfg.weekly.filter(function (x) { return x.send && x.w <= w; }).slice(-3).reverse();
-      if (!sent.length) feed.appendChild(h('div', { class: 'rmsg none' }, 'Nothing yet.'));
-      sent.forEach(function (x) { feed.appendChild(h('div', { class: 'rmsg' + (x.w === w ? ' now' : '') }, h('b', {}, 'Week ' + x.w + ' \u00b7 ' + x.to), h('span', {}, fill(x.send)))); });
-    }
-    slider.addEventListener('input', function () { st.stop(); show(+slider.value); });
-    st.stop = function () { if (st.timer) { clearInterval(st.timer); st.timer = null; } play.textContent = '\u25b6 Play'; };
-    play.addEventListener('click', function () {
-      if (st.timer) { st.stop(); return; }
-      play.textContent = '\u25a0 Stop';
-      if (st.week >= cfg.weeks) show(1);
-      st.timer = setInterval(function () { if (st.week >= cfg.weeks) { st.stop(); return; } show(st.week + 1); }, 1800);
-    });
-    show(1);
+    PROG = { cfg: cfg, order: order, cw: cw, bad: bad, stat: stat, pos: pos, zoneOf: zoneOf, waveOf: waveOf, sch: sch, hooks: [], fill: function (t) { return t.replace(/\{squad\}/g, sn(bad.squad)); } };
   }
+  function buildHud() {
+    var cfg = PROG.cfg, root = $('#hud'); root.innerHTML = '';
+    var ZN = { 1: 'Hardest, safest', 2: 'Easy, low risk', 3: 'Easy, critical', 4: 'Hard, critical' };
+    var inner = h('div', { class: 'hin' }); root.appendChild(inner);
+    var RX0 = 270, RW = 1560, CW = RW / cfg.weeks;
+    var wkBig = h('div', { class: 'hwk' }, h('small', {}, 'Week'), h('b', {}, '1'));
+    var cells = h('div', { class: 'hcells', style: 'left:' + RX0 + 'px;width:' + RW + 'px' });
+    var cellEls = [];
+    for (var w = 1; w <= cfg.weeks; w++) {
+      (function (w) {
+        var ph = cfg.phases.filter(function (p) { return w >= p.from && w <= p.to; })[0];
+        var c = h('button', { type: 'button', class: 'hcl ph' + (cfg.phases.indexOf(ph) + 1) + (cfg.weekly[w - 1].mood === 'bad' ? ' wbad' : '') + (cfg.weekly[w - 1].send ? ' wsnd' : ''), tabindex: -1, 'aria-label': 'Go to week ' + w }, w);
+        c.addEventListener('click', function () { flyTo({ x: xAtWeek(w + 0.5 > 17.2 ? 17.2 : (w === 1 ? 1.6 : w + 0.1)), y: rects[SCENES[0]].cy, k: fitStationK() }, 900); });
+        cells.appendChild(c); cellEls.push(c);
+      })(w);
+    }
+    var phl = h('div', { class: 'hphs', style: 'left:' + RX0 + 'px;width:' + RW + 'px' });
+    cfg.phases.forEach(function (p) { phl.appendChild(h('span', { style: 'left:' + ((p.from - 1) * CW) + 'px;width:' + ((p.to - p.from + 1) * CW) + 'px' }, p.name)); });
+    var mark = h('div', { class: 'hmark', style: 'left:' + RX0 + 'px' });
+    var line = h('div', { class: 'hline' });
+    inner.appendChild(wkBig); inner.appendChild(cells); inner.appendChild(phl); inner.appendChild(mark); inner.appendChild(line);
+    // the estate
+    var band = h('div', { class: 'hband' }), dotEls = {};
+    var zones = {};
+    [1, 2, 3, 4].forEach(function (z) {
+      var n = PROG.order.filter(function (q) { return PROG.zoneOf[q.squad] === z; }).length;
+      var g = h('div', { class: 'hz', style: 'flex:' + n }, h('div', { class: 'hzt' }, h('b', {}, z), ' ' + ZN[z]), h('div', { class: 'hzd' }));
+      band.appendChild(g); zones[z] = $('.hzd', g);
+    });
+    PROG.order.forEach(function (q) { var d = h('i', { class: 'dt', title: q.squad }); dotEls[q.squad] = d; zones[PROG.zoneOf[q.squad]].appendChild(d); });
+    var cnt = h('div', { class: 'hcnt' }), cOld = h('b', {}), cNew = h('b', { class: 'nw' }), cSl = h('b', {});
+    cnt.appendChild(h('div', {}, cOld, h('span', {}, 'old'))); cnt.appendChild(h('div', { class: 'nw' }, cNew, h('span', {}, 'new'))); var slW = h('div', {}, cSl, h('span', {}, 'slipping')); cnt.appendChild(slW);
+    band.appendChild(cnt); inner.appendChild(band);
+    HUD = { root: root, inner: inner, mark: mark, wkBig: $('b', wkBig), cells: cellEls, line: line, dots: dotEls, last: -1, RX0: RX0, RW: RW, cOld: cOld, cNew: cNew, cSl: cSl, slW: slW, vis: 0 };
+  }
+  function hudWeek(wk) {
+    var cfg = PROG.cfg, cur = cfg.weekly[wk - 1];
+    HUD.last = wk; HUD.wkBig.textContent = wk;
+    HUD.cells.forEach(function (c, i) { c.classList.toggle('on', i + 1 === wk); c.classList.toggle('past', i + 1 < wk); });
+    HUD.line.className = 'hline ' + cur.mood; HUD.line.textContent = PROG.fill(cur.head);
+    var nNew = 0, slip = false;
+    PROG.order.forEach(function (q) {
+      var s2 = PROG.stat(q.squad, wk), d = HUD.dots[q.squad], badNow = q.squad === PROG.bad.squad && wk >= 8 && wk <= PROG.cw[q.squad];
+      d.className = 'dt s' + s2 + (wk < 3 ? ' pre' : '') + (badNow ? ' warn' : '');
+      if (s2 >= 3) nNew++; if (badNow) slip = true;
+    });
+    HUD.cOld.textContent = PROG.order.length - nNew; HUD.cNew.textContent = nNew; HUD.cSl.textContent = slip ? 1 : 0; HUD.slW.className = slip ? 'sl' : '';
+    PROG.hooks.forEach(function (fn) { fn(wk); });
+  }
+  function hudTick() {
+    if (!HUD || !PROG) return;
+    var c0 = rects[SCENES[0]].cx, c1 = rects[SCENES[SCENES.length - 1]].cx;
+    var fk = fitStationK(), kOk = cam.k > fk * 0.78 && cam.k < fk * 1.4;
+    var onRow = Math.abs(cam.y - rects[SCENES[0]].cy) < SH * 0.55;
+    var edge = Math.max(c0 - cam.x, cam.x - c1, 0);
+    var alpha = (kOk && onRow) ? clamp(1 - edge / (SW * 0.55), 0, 1) : 0;
+    if (Math.abs(alpha - HUD.vis) > 0.001) { HUD.vis = alpha; HUD.root.style.opacity = alpha; HUD.root.style.visibility = alpha > 0.02 ? 'visible' : 'hidden'; }
+    HUD.inner.style.transform = 'translate(-50%,-50%) scale(' + fk + ')';
+    var t = weekAt(cam.x), wk = clamp(Math.floor(t), 1, 18);
+    HUD.mark.style.left = (HUD.RX0 + (clamp(t, 1, 19) - 1) / PROG.cfg.weeks * HUD.RW) + 'px';
+    if (wk !== HUD.last) hudWeek(wk);
+    SCENES.forEach(function (si) { var p = (cam.x - rects[si].cx) / SW; if (Math.abs(p) < 1.6) stations[si].style.setProperty('--p', p.toFixed(3)); });
+  }
+  function buildScenes() {
+    var D2 = D, W0 = 1740;
+    function sc(id) { var el = $('#' + id + '-c'); el.innerHTML = ''; return el; }
+    function wm(id, t) { var sec = document.getElementById(id); $$('.wm', sec).forEach(function (n) { n.remove(); }); sec.insertBefore(h('div', { class: 'wm', 'aria-hidden': 'true' }, t), sec.firstChild); }
+    function sub(t) { return h('p', { class: 'scs' }, t); }
+    function bars(n) { return h('span', { class: 'meter', 'data-n': n }, h('i'), h('i'), h('i'), h('i')); }
+    function spark(vals, bad) {
+      var w = 300, hh = 90, lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = 8;
+      var X = function (i) { return pad + i * (w - 2 * pad) / (vals.length - 1); }, Y = function (v) { return hh - pad - (v - lo) / (hi - lo || 1) * (hh - 2 * pad); };
+      var base = vals.slice(0, vals.length - 2).reduce(function (x, y) { return x + y; }, 0) / (vals.length - 2);
+      return s('svg', { viewBox: '0 0 ' + w + ' ' + hh, class: 'spk', 'aria-hidden': 'true', preserveAspectRatio: 'none' },
+        s('line', { x1: 0, x2: w, y1: Y(base), y2: Y(base), stroke: '#46525e', 'stroke-width': 2, 'stroke-dasharray': '6 5' }),
+        s('polyline', { points: vals.map(function (v, k) { return X(k) + ',' + Y(v); }).join(' '), fill: 'none', stroke: bad ? '#a85d00' : '#0b6b6b', 'stroke-width': 5, 'stroke-linejoin': 'round' }),
+        s('circle', { cx: X(vals.length - 1), cy: Y(vals[vals.length - 1]), r: 7, fill: bad ? '#a85d00' : '#0b6b6b' }));
+    }
+
+    /* 1. Collect the landscape */
+    (function () {
+      var c = sc('s21'); wm('s21', '1');
+      c.appendChild(sub('Discover first. Confirm second.'));
+      var flow = h('div', { class: 'flow' });
+      [['1', 'Org owner', 'one per org'], ['2', 'Read-only script', 'security agrees it first'], ['3', 'Central data', 'one place'], ['4', 'AI merge', 'merges, flags the odd'], ['5', 'Squad confirms', 'five minutes']].forEach(function (n, i, arr) {
+        flow.appendChild(h('div', { class: 'node anim', style: '--d:' + (0.2 + i * 0.4) + 's' }, h('i', {}, n[0]), h('b', {}, n[1]), h('span', {}, n[2])));
+        if (i < arr.length - 1) flow.appendChild(s('svg', { class: 'arrow', viewBox: '0 0 70 40', 'aria-hidden': 'true' }, s('path', { d: 'M4,20 H62 M48,8 L62,20 L48,32', pathLength: '1', style: '--d:' + (0.45 + i * 0.4) + 's' })));
+      });
+      c.appendChild(flow);
+      c.appendChild(h('p', { class: 'scl anim', style: '--d:2s' }, 'What moves'));
+      var four = h('div', { class: 'four' });
+      [['Identities', 'Who each person is, and how they sign in.'], ['Orgs and repos', 'The code and its history.'], ['Everything attached', 'Workflows, secrets, apps, tokens.'], ['The exceptions', 'Service accounts, external collaborators.']].forEach(function (t, i) {
+        four.appendChild(h('div', { class: 'tile anim', style: '--d:' + (2.2 + i * 0.15) + 's' }, h('h3', {}, t[0]), h('p', {}, t[1])));
+      });
+      c.appendChild(four);
+    })();
+
+    /* 2. Agree the order: the landscape on a page */
+    (function () {
+      var c = sc('s22'); wm('s22', '3');
+      var QW = 1040, QH = 600, svg = s('svg', { viewBox: '0 0 ' + QW + ' ' + QH, width: QW, height: QH, class: 'anim', style: '--d:.1s;position:absolute;left:0;top:0', role: 'img', 'aria-label': 'The squads plotted by complexity and criticality, numbered by wave.' });
+      var xOf = function (v) { return 50 + v / 100 * (QW - 80); }, yOf = function (cr) { return 24 + (5.8 - cr) / 5.4 * (QH - 70); };
+      var Z = D2.zones, lx = xOf(Z.complexity_line), ly = yOf(Z.critical_from - 0.5);
+      svg.appendChild(s('rect', { x: 50, y: 24, width: lx - 50, height: ly - 24, fill: '#ece6d6' }));
+      svg.appendChild(s('rect', { x: lx, y: ly, width: QW - 30 - lx, height: QH - 46 - ly, fill: '#ece6d6' }));
+      svg.appendChild(s('rect', { x: 50, y: 24, width: QW - 80, height: QH - 70, fill: 'none', stroke: '#c9c2b1', 'stroke-width': 2 }));
+      svg.appendChild(s('line', { x1: lx, x2: lx, y1: 24, y2: QH - 46, stroke: '#c9c2b1', 'stroke-width': 2 }));
+      svg.appendChild(s('line', { x1: 50, x2: QW - 30, y1: ly, y2: ly, stroke: '#c9c2b1', 'stroke-width': 2 }));
+      [[3, 76, 52], [4, QW - 56, 52], [2, 76, QH - 72], [1, QW - 56, QH - 72]].forEach(function (b) {
+        svg.appendChild(s('circle', { cx: b[1], cy: b[2], r: 20, fill: '#16212b' }));
+        svg.appendChild(s('text', { x: b[1], y: b[2] + 8, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#fff' }, String(b[0])));
+      });
+      svg.appendChild(s('text', { x: 50, y: QH - 14, 'font-size': 24, fill: '#46525e' }, 'Simple'));
+      svg.appendChild(s('text', { x: QW - 30, y: QH - 14, 'font-size': 24, fill: '#46525e', 'text-anchor': 'end' }, 'Complex, from the rules'));
+      svg.appendChild(s('text', { x: 30, y: 30, 'font-size': 24, fill: '#46525e', transform: 'rotate(-90 30 ' + (QH / 2) + ')', 'text-anchor': 'middle', y: QH / 2 }, 'Criticality'));
+      var pts = D2.squads.map(function (q) { var p = PROG.pos[q.squad]; return { n: q.squad, x: xOf(p.cx), y: yOf(p.crit), wave: p.wave }; });
+      for (var it = 0; it < 90; it++) for (var u = 0; u < pts.length; u++) for (var v = u + 1; v < pts.length; v++) {
+        var dx = pts[v].x - pts[u].x, dy = pts[v].y - pts[u].y, d = Math.hypot(dx, dy) || 0.01;
+        if (d < 46) { var m = (46 - d) / 2; pts[u].x -= dx / d * m; pts[u].y -= dy / d * m; pts[v].x += dx / d * m; pts[v].y += dy / d * m; }
+      }
+      var P = {}; pts.forEach(function (p) { P[p.n] = p; });
+      LINKS.forEach(function (l) { var p1 = P[l[0]], p2 = P[l[1]]; if (p1 && p2) svg.appendChild(s('line', { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, stroke: '#16212b', 'stroke-opacity': 0.35, 'stroke-width': 3 })); });
+      pts.forEach(function (p) {
+        var col = mix('#a9d6d0', '#0a3f40', (p.wave - 1) / 3);
+        svg.appendChild(s('circle', { cx: p.x, cy: p.y, r: 21, fill: col, stroke: '#16212b', 'stroke-width': 2 }));
+        svg.appendChild(s('text', { x: p.x, y: p.y + 8, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: textOn(col) }, String(p.wave)));
+      });
+      ['Scopus Search', 'Scopus Alerts and Export'].forEach(function (n) {
+        var p = P[n]; if (p) svg.appendChild(s('text', { x: p.x, y: p.y - 30, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#16212b', stroke: '#f6f3ec', 'stroke-width': 6, 'paint-order': 'stroke' }, sn(n)));
+      });
+      c.appendChild(svg);
+      var side = h('div', { class: 'sside' });
+      side.appendChild(h('p', { class: 'scl anim', style: '--d:.5s' }, 'Leaders agree three things'));
+      [['The rules', 'What counts as complex, and what counts as critical.'], ['The order', 'Zone 1 first, then 2, 3 and 4.'], ['The capacity', 'A rough range per squad, a few days each.']].forEach(function (t, i) {
+        side.appendChild(h('div', { class: 'tick anim', style: '--d:' + (0.8 + i * 0.35) + 's' }, h('i', {}, '\u2713'), h('div', {}, h('b', {}, t[0]), h('span', {}, t[1]))));
+      });
+      var shown = 0;
+      COHORTS.forEach(function (co) { var dr = {}; co.members.forEach(function (n) { var p = PROG.pos[n]; if (p.dragged) { (dr[p.dragger] = dr[p.dragger] || []).push(sn(n)); } }); Object.keys(dr).forEach(function (by) { if (shown < 2) { shown++; side.appendChild(h('p', { class: 'dep anim', style: '--d:' + (2 + shown * 0.3) + 's' }, h('b', {}, sn(by)), ' shares repos with ' + dr[by].join(', ') + ', so they move together.')); } }); });
+      c.appendChild(side);
+    })();
+
+    /* 3. The first moves */
+    (function () {
+      var c = sc('s23'); wm('s23', '4');
+      var left = h('div', { class: 'sleft' });
+      left.appendChild(h('p', { class: 'scl' }, 'Cutover, in four lines'));
+      var ol = h('ol', { class: 'fl4' });
+      ['Prepare everything beforehand.', 'Rehearse it.', 'Freeze, briefly.', 'Verify. Then make the old repo read-only.'].forEach(function (t, i) { ol.appendChild(h('li', { class: 'anim', style: '--d:' + (0.2 + i * 0.4) + 's' }, h('b', {}, i + 1), h('span', {}, t))); });
+      left.appendChild(ol); c.appendChild(left);
+      var right = h('div', { class: 'sright' });
+      right.appendChild(h('p', { class: 'scl' }, 'Who is in the room'));
+      [['The enablement team', 'Does the first few. Learns the traps.'], ['Central identity and the GitHub team', 'Named people, with dates.'], ['A named contact in each squad', 'Signs off their own move.']].forEach(function (t, i) { right.appendChild(h('div', { class: 'tick anim', style: '--d:' + (1.8 + i * 0.35) + 's' }, h('i', {}, '\u25cf'), h('div', {}, h('b', {}, t[0]), h('span', {}, t[1])))); });
+      c.appendChild(right);
+      c.appendChild(h('div', { class: 'env anim', style: '--d:3s' }, h('small', {}, 'Weekly update \u00b7 to every squad'), h('b', {}, 'The first two are across.'), h('span', {}, 'What we learned. What is next.')));
+    })();
+
+    /* 4. Squads take over: pace */
+    (function () {
+      var c = sc('s24'); wm('s24', '6');
+      var left = h('div', { class: 'sleft' });
+      left.appendChild(h('p', { class: 'scl' }, 'The team leads. Squads do it.'));
+      [['Detailed runbooks', 'Written from the first moves.'], ['Support beside every squad', 'We are there, they drive.'], ['A few days each', 'A rough range, agreed up front.']].forEach(function (t, i) { left.appendChild(h('div', { class: 'tick anim', style: '--d:' + (0.3 + i * 0.35) + 's' }, h('i', {}, '\u2713'), h('div', {}, h('b', {}, t[0]), h('span', {}, t[1])))); });
+      c.appendChild(left);
+      var CWK = 16, cnt = []; for (var w = 1; w <= CWK; w++) cnt[w] = PROG.order.filter(function (q) { return PROG.cw[q.squad] === w; }).length;
+      var mx = Math.max.apply(null, cnt.slice(1)), BW = 800, BH = 420, bw = (BW - 40) / CWK;
+      var svg = s('svg', { viewBox: '0 0 ' + BW + ' ' + (BH + 60), class: 'bars anim', style: '--d:.5s;position:absolute;right:0;top:0', width: BW, height: BH + 60, role: 'img', 'aria-label': 'Squads across per week' });
+      var rects2 = [];
+      for (var w2 = 1; w2 <= CWK; w2++) {
+        var bh = cnt[w2] / mx * (BH - 40);
+        var r2 = s('rect', { x: 20 + (w2 - 1) * bw + 4, y: BH - bh, width: bw - 8, height: Math.max(bh, 0), rx: 4, class: 'bar0' });
+        svg.appendChild(r2); rects2.push(r2);
+        if (cnt[w2]) svg.appendChild(s('text', { x: 20 + (w2 - 1) * bw + bw / 2, y: BH - bh - 8, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#16212b' }, String(cnt[w2])));
+        svg.appendChild(s('text', { x: 20 + (w2 - 1) * bw + bw / 2, y: BH + 32, 'text-anchor': 'middle', 'font-size': 22, fill: '#46525e' }, String(w2)));
+      }
+      svg.appendChild(s('line', { x1: 20, x2: BW - 20, y1: BH, y2: BH, stroke: '#16212b', 'stroke-width': 3 }));
+      c.appendChild(svg);
+      c.appendChild(h('p', { class: 'cap', style: 'position:absolute;right:0;top:' + (BH + 70) + 'px;width:' + BW + 'px;text-align:center' }, 'Squads across, per week. Peak: ' + mx + '.'));
+      PROG.hooks.push(function (wk) { rects2.forEach(function (r3, k) { r3.setAttribute('class', (k + 1) <= wk ? 'bar1' : 'bar0'); }); });
+    })();
+
+    /* 5. Not to plan */
+    (function () {
+      var c = sc('s25'); wm('s25', '8');
+      var table = h('table', { class: 'rep sm' });
+      table.appendChild(h('thead', {}, h('tr', {}, ['Squad', 'Stage', 'What the data says'].map(function (t) { return h('th', { scope: 'col' }, t); }))));
+      var tb = h('tbody'); table.appendChild(tb);
+      D2.report.slice(0, 6).forEach(function (r4, i) {
+        var diff = !!r4.differs;
+        tb.appendChild(h('tr', { class: 'anim' + (diff ? ' differs' : ''), style: '--d:' + (0.2 + i * 0.12) + 's' }, h('td', { class: 'name' }, sn(r4.squad)), h('td', {}, r4.stage), h('td', {}, diff ? h('span', { class: 'flagw' }, '\u26a0 ' + r4.differs) : h('span', { class: 'okw' }, '\u2713 Matches'))));
+      });
+      var left = h('div', { class: 'sleft wide w5' }); left.appendChild(table); c.appendChild(left);
+      var right = h('div', { class: 'sright' });
+      right.appendChild(h('p', { class: 'scl anim', style: '--d:1.2s' }, 'When it differs, a named leader decides'));
+      D2.ladder.forEach(function (rg, i) { right.appendChild(h('div', { class: 'rung2 anim', style: '--d:' + (1.4 + i * 0.3) + 's' }, h('b', {}, rg.who), h('span', {}, 'within ' + rg.days + ' working days'))); });
+      var ds = D2.delivery.squads[2];
+      right.appendChild(h('div', { class: 'safety anim', style: '--d:2.6s' }, h('p', { class: 'scl' }, 'The safety net'), h('div', { class: 'sk' }, h('div', {}, h('span', {}, 'Deploys'), spark(ds.deploys, true)), h('div', {}, h('span', {}, 'Lead time'), spark(ds.lead_days, true))), h('p', { class: 'cap' }, 'Down 20% for two weeks: we ask, we do not blame.')));
+      c.appendChild(right);
+    })();
+
+    /* 6. A steady rhythm: communicating */
+    (function () {
+      var c = sc('s26'); wm('s26', '11');
+      c.appendChild(sub('Same data, different zoom.'));
+      var table = h('table', { class: 'aud sm' });
+      table.appendChild(h('thead', {}, h('tr', {}, ['Who', 'What they hear', 'How often', 'Detail'].map(function (t) { return h('th', { scope: 'col' }, t); }))));
+      var tb = h('tbody'); table.appendChild(tb);
+      [['Squads', 'Their own picture: what changed, what is next, who to ask.', 'Weekly', 4, 'High'], ['Group leaders', 'Their squads against the order. Blockers that need them.', 'Weekly', 3, 'Medium'], ['Central teams', 'Requests and dates: the queue, week by week.', 'Weekly', 2, 'Narrow'], ['Senior leaders', 'One page: progress, risks, decisions needed.', 'Fortnightly', 1, 'Low']].forEach(function (r5, i) {
+        tb.appendChild(h('tr', { class: 'anim', style: '--d:' + (0.2 + i * 0.35) + 's' }, h('th', { scope: 'row' }, r5[0]), h('td', {}, r5[1]), h('td', {}, r5[2]), h('td', {}, bars(r5[3]), ' ' + r5[4])));
+      });
+      c.appendChild(table);
+      c.appendChild(h('p', { class: 'cap anim', style: '--d:1.8s;margin-top:26px' }, 'Engineers who miss a notice are a known failure. We reach them directly.'));
+    })();
+
+    /* 7. The last squads */
+    (function () {
+      var c = sc('s27'); wm('s27', '15');
+      var left = h('div', { class: 'sleft' });
+      left.appendChild(h('p', { class: 'scl' }, 'Hardest and most critical, last'));
+      ['Runbooks are proven by now.', 'Each one is rehearsed before it counts.', 'Each one is verified against the data.'].forEach(function (t, i) { left.appendChild(h('div', { class: 'tick anim', style: '--d:' + (0.3 + i * 0.35) + 's' }, h('i', {}, '\u2713'), h('div', {}, h('b', {}, t))))});
+      c.appendChild(left);
+      var right = h('div', { class: 'sright' });
+      var z4 = PROG.order.filter(function (q) { return PROG.zoneOf[q.squad] === 4; });
+      right.appendChild(h('p', { class: 'scl' }, 'Zone 4: ' + z4.length + ' squads'));
+      var wrap = h('div', { class: 'chips' }), chipEls = [];
+      z4.forEach(function (q, i) { var d = h('i', { class: 'dt' }), ch = h('div', { class: 'pillq anim', style: '--d:' + (0.4 + i * 0.12) + 's' }, d, h('span', {}, sn(q.squad))); wrap.appendChild(ch); chipEls.push([q, d]); });
+      right.appendChild(wrap); c.appendChild(right);
+      PROG.hooks.push(function (wk) { chipEls.forEach(function (p) { p[1].className = 'dt s' + PROG.stat(p[0].squad, wk); }); });
+    })();
+
+    /* 8. Old orgs retired */
+    (function () {
+      var c = sc('s28'); wm('s28', '17');
+      c.appendChild(sub('The old orgs are retired, not just copied.'));
+      var two = h('div', { class: 'two' });
+      two.appendChild(h('div', { class: 'tile anim', style: '--d:.3s' }, h('h3', {}, 'For a squad'), h('p', {}, 'Builds, deploys and reaches production as before. Signed off by the squad.')));
+      two.appendChild(h('div', { class: 'tile anim', style: '--d:.7s' }, h('h3', {}, 'For the programme'), h('p', {}, 'The old orgs are retired. Every account is a managed identity, under company control.')));
+      c.appendChild(two);
+      c.appendChild(h('p', { class: 'scl anim', style: '--d:1.3s;margin-top:40px' }, 'And then'));
+      ['Lessons go into the next plan.', 'The landscape stays current: the same data, rerun.'].forEach(function (t, i) { c.appendChild(h('div', { class: 'tick anim', style: '--d:' + (1.6 + i * 0.35) + 's' }, h('i', {}, '\u2713'), h('div', {}, h('b', {}, t)))); });
+    })();
+  }
+  function buildTimeline() { buildProg(); buildHud(); buildScenes(); hudWeek(1); hudTick(); }
 
   /* ---------- station 11: old org to new, pace, asks ---------- */
   var PACE = null;
@@ -993,8 +1182,8 @@
   function resetModels() {
     safe(function () { if (QUAD && QUAD.stop) QUAD.stop(); }, 'stop');
     safe(function () { if (PACE && PACE.stop) PACE.stop(); }, 'stop');
-    safe(function () { if (ROOM && ROOM.stop) ROOM.stop(); }, 'stop');
-    safe(buildQuadrant, 'quadrant'); safe(buildHub, 'hub'); safe(buildReport, 'report'); safe(buildWeeks, 'weeks'); safe(buildRoom, 'room'); safe(buildPace, 'pace');
+    safe(function () {  }, 'stop');
+    safe(buildQuadrant, 'quadrant'); safe(buildHub, 'hub'); safe(buildReport, 'report'); safe(buildWeeks, 'weeks'); safe(buildTimeline, 'timeline'); safe(buildPace, 'pace');
   }
   resetModels();
   addEventListener('beforeprint', resetModels);
