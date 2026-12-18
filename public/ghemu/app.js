@@ -300,22 +300,25 @@
 
 
   /* ---------- the central map: how the whole thing fits together ---------- */
+  var SC_MAP = [
+    ['Collect the landscape', 'Discover first. Confirm second.'],
+    ['Agree the order', 'Who goes first, and why.'],
+    ['The first moves', 'Cutover, and who is in the room.'],
+    ['Squads take over', 'The team leads, then squads do it.'],
+    ['Not to plan', 'The data catches what a report misses.'],
+    ['A steady rhythm', 'The same data, a different zoom.'],
+    ['The last squads', 'Hardest and most critical, last.'],
+    ['Old orgs retired', 'Retired, not just copied.']
+  ];
   var MAPTXT = [
     ['The approach', 'Know what we have. Then move it safely.', 0],
-    ['Why we are doing this', 'Risk and control, not new features.', 1],
-    ['The programme, week by week', 'Walk the timeline from week 1 to the old orgs retired.', SCENES[0]],
-    ['Pace, and the ask', 'How fast we can go, and what we need.', stations.indexOf(document.getElementById('s11'))],
-    ['What moves', 'Four things move, and what we assume about them.', stations.indexOf(document.getElementById('s3'))],
-    ['Build the landscape', 'Discover first. Confirm second.', stations.indexOf(document.getElementById('s4'))],
-    ['The order of work', 'Who goes first, and why.', stations.indexOf(document.getElementById('s5'))],
-    ['How we organise', 'An enablement team, and two ways to run it.', stations.indexOf(document.getElementById('s6'))],
-    ['Reporting and decisions', 'The same data, rerun every week.', stations.indexOf(document.getElementById('s8'))],
-    ['Communicating progress', 'How everyone stays informed.', stations.indexOf(document.getElementById('s9'))],
-    ['The first three weeks', 'What gets done before the first migration.', stations.indexOf(document.getElementById('s10'))]
-  ];
-  var DATA_LINKED = [2, 5, 6, 8, 10];
+    ['Why we are doing this', 'Risk and control, not new features.', 1]
+  ].concat(SC_MAP.map(function (t, k) { return [t[0], t[1], SCENES[k]]; })).concat([
+    ['Pace, and the ask', 'How fast we can go, and what we need.', stations.indexOf(document.getElementById('s11'))]
+  ]);
+  var DATA_LINKED = [3, 6, 7];
   var mapNodes = null, onMap = false, mapCaption = null, MAP_DEFAULT = 'The landscape runs through the whole programme.';
-  function mapMark() { if (mapNodes) mapNodes.forEach(function (b, i) { var at = i === 2 ? (isScene[current]) : (MAPTXT[i][2] === current); if (at && !onMap) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
+  function mapMark() { if (mapNodes) mapNodes.forEach(function (b, i) { var at = (MAPTXT[i][2] === current); if (at && !onMap) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
   function goMap() {
     overview = false; onMap = true; mapMark();
     stations.forEach(function (el) { el.classList.remove('active'); });
@@ -333,13 +336,13 @@
     mapCaption = h('p', { class: 'mapcap' }, MAP_DEFAULT);
     card.appendChild(mapCaption);
     function say(t) { mapCaption.textContent = t || MAP_DEFAULT; }
-    var hub = h('button', { type: 'button', class: 'mhub', style: 'left:' + CX + 'px;top:' + CY + 'px', 'aria-label': 'The landscape. Go to the order of work.' }, h('b', {}, 'The landscape'), h('span', {}, 'one dataset, rerun weekly'));
-    hub.addEventListener('click', function () { goTo(stations.indexOf(document.getElementById('s5'))); });
+    var hub = h('button', { type: 'button', class: 'mhub', style: 'left:' + CX + 'px;top:' + CY + 'px', 'aria-label': 'The landscape. Go to agree the order.' }, h('b', {}, 'The landscape'), h('span', {}, 'one dataset, rerun weekly'));
+    hub.addEventListener('click', function () { goTo(SCENES[1]); });
     hub.addEventListener('mouseenter', function () { say('One dataset. Built once, then rerun to guide progress and decisions.'); });
     hub.addEventListener('mouseleave', function () { say(); });
     card.appendChild(hub);
     mapNodes = MAPTXT.map(function (t, i) {
-      var b = h('button', { type: 'button', class: 'mnode' + (DATA_LINKED.indexOf(i) >= 0 ? ' data' : '') + (i >= 4 ? ' bk' : ''), style: 'left:' + pos[i].x + 'px;top:' + pos[i].y + 'px', 'aria-label': t[0] }, h('b', {}, i + 1), h('span', {}, t[0]));
+      var b = h('button', { type: 'button', class: 'mnode' + (DATA_LINKED.indexOf(i) >= 0 ? ' data' : '') + '', style: 'left:' + pos[i].x + 'px;top:' + pos[i].y + 'px', 'aria-label': t[0] }, h('b', {}, i + 1), h('span', {}, t[0]));
       b.addEventListener('click', function () { goTo(MAPTXT[i][2]); });
       b.addEventListener('mouseenter', function () { say(t[1]); });
       b.addEventListener('focus', function () { say(t[1]); });
@@ -386,7 +389,7 @@
 
   /* ---------- station 4: discovery flow ---------- */
   safe(function () {
-    var flow = $('#flow');
+    var flow = $('#flow'); if (!flow) return;
     var nodes = [
       ['1', 'Org owner', 'one per org'],
       ['2', 'Read-only script', 'security agrees it first'],
@@ -862,7 +865,7 @@
     PROG.order.forEach(function (q) { var d = h('i', { class: 'dt', title: q.squad }); dotEls[q.squad] = d; zones[PROG.zoneOf[q.squad]].appendChild(d); });
     var cnt = h('div', { class: 'hcnt' }), cOld = h('b', {}), cNew = h('b', { class: 'nw' }), cSl = h('b', {});
     cnt.appendChild(h('div', {}, cOld, h('span', {}, 'old'))); cnt.appendChild(h('div', { class: 'nw' }, cNew, h('span', {}, 'new'))); var slW = h('div', {}, cSl, h('span', {}, 'slipping')); cnt.appendChild(slW);
-    band.appendChild(cnt); inner.appendChild(band);
+    cnt.appendChild(h('p', { class: 'hnote' }, '70 squads, about 3 per dot')); band.appendChild(cnt); inner.appendChild(band);
     HUD = { root: root, inner: inner, mark: mark, wkBig: $('b', wkBig), cells: cellEls, line: line, dots: dotEls, last: -1, RX0: RX0, RW: RW, cOld: cOld, cNew: cNew, cSl: cSl, slW: slW, vis: 0 };
   }
   function hudWeek(wk) {
@@ -876,7 +879,7 @@
       d.className = 'dt s' + s2 + (wk < 3 ? ' pre' : '') + (badNow ? ' warn' : '');
       if (s2 >= 3) nNew++; if (badNow) slip = true;
     });
-    HUD.cOld.textContent = PROG.order.length - nNew; HUD.cNew.textContent = nNew; HUD.cSl.textContent = slip ? 1 : 0; HUD.slW.className = slip ? 'sl' : '';
+    var TOT = (PROG.cfg.total_squads || 70), sc70 = Math.round(nNew * TOT / PROG.order.length); HUD.cOld.textContent = TOT - sc70; HUD.cNew.textContent = sc70; HUD.cSl.textContent = slip ? 1 : 0; HUD.slW.className = slip ? 'sl' : '';
     PROG.hooks.forEach(function (fn) { fn(wk); });
   }
   function hudTick() {
@@ -930,36 +933,63 @@
     /* 2. Agree the order: the landscape on a page */
     (function () {
       var c = sc('s22'); wm('s22', '3');
-      var QW = 1040, QH = 600, svg = s('svg', { viewBox: '0 0 ' + QW + ' ' + QH, width: QW, height: QH, class: 'anim', style: '--d:.1s;position:absolute;left:0;top:0', role: 'img', 'aria-label': 'The squads plotted by complexity and criticality, numbered by wave.' });
-      var xOf = function (v) { return 50 + v / 100 * (QW - 80); }, yOf = function (cr) { return 24 + (5.8 - cr) / 5.4 * (QH - 70); };
-      var Z = D2.zones, lx = xOf(Z.complexity_line), ly = yOf(Z.critical_from - 0.5);
-      svg.appendChild(s('rect', { x: 50, y: 24, width: lx - 50, height: ly - 24, fill: '#ece6d6' }));
-      svg.appendChild(s('rect', { x: lx, y: ly, width: QW - 30 - lx, height: QH - 46 - ly, fill: '#ece6d6' }));
-      svg.appendChild(s('rect', { x: 50, y: 24, width: QW - 80, height: QH - 70, fill: 'none', stroke: '#c9c2b1', 'stroke-width': 2 }));
-      svg.appendChild(s('line', { x1: lx, x2: lx, y1: 24, y2: QH - 46, stroke: '#c9c2b1', 'stroke-width': 2 }));
-      svg.appendChild(s('line', { x1: 50, x2: QW - 30, y1: ly, y2: ly, stroke: '#c9c2b1', 'stroke-width': 2 }));
-      [[3, 76, 52], [4, QW - 56, 52], [2, 76, QH - 72], [1, QW - 56, QH - 72]].forEach(function (b) {
-        svg.appendChild(s('circle', { cx: b[1], cy: b[2], r: 20, fill: '#16212b' }));
-        svg.appendChild(s('text', { x: b[1], y: b[2] + 8, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#fff' }, String(b[0])));
+      var QW = 1040, QH = 620, PL = 70, PT = 20, PR = QW - 20, PB = 530, MX = (PL + PR) / 2, MY = (PT + PB) / 2;
+      var svg = s('svg', { viewBox: '0 0 ' + QW + ' ' + QH, width: QW, height: QH, class: 'anim', style: '--d:.1s;position:absolute;left:0;top:0', role: 'group', 'aria-label': 'The squads plotted by complexity and criticality in four equal zones. A sample of 24 of the 70 squads.' });
+      var Z = D2.zones, LB = Z.critical_from - 0.5, LN = Z.complexity_line;
+      var xOf = function (cx) { var f = cx <= LN ? 0.5 * cx / LN : 0.5 + 0.5 * (cx - LN) / (100 - LN); return PL + f * (PR - PL); };
+      var yOf = function (cr) { var f = cr >= LB ? 0.5 * (5.2 - cr) / (5.2 - LB) : 0.5 + 0.5 * (LB - cr) / (LB - 0.8); return PT + f * (PB - PT); };
+      var QZ = { 3: [PL, PT, MX, MY], 4: [MX, PT, PR, MY], 2: [PL, MY, MX, PB], 1: [MX, MY, PR, PB] };
+      var QL = { 1: 'Hardest, safest', 2: 'Easy, low risk', 3: 'Easy, critical', 4: 'Hard, critical' };
+      var zoneG = {}, dotG = {}, active = 0, lineEls = [];
+      var qg = s('g', {}); svg.appendChild(qg);
+      [3, 4, 2, 1].forEach(function (z) {
+        var r = QZ[z], g = s('g', { class: 'qz', tabindex: 0, role: 'button', 'aria-pressed': 'false', 'aria-label': 'Zone ' + z + ': ' + QL[z] });
+        g.appendChild(s('rect', { x: r[0], y: r[1], width: r[2] - r[0], height: r[3] - r[1], fill: (z === 3 || z === 1) ? '#ece6d6' : '#f6f3ec', stroke: '#c9c2b1', 'stroke-width': 2 }));
+        var bx = (z === 3 || z === 2) ? r[0] + 32 : r[2] - 32, by = (z === 3 || z === 4) ? r[1] + 32 : r[3] - 32;
+        g.appendChild(s('circle', { cx: bx, cy: by, r: 20, fill: '#16212b' }));
+        g.appendChild(s('text', { x: bx, y: by + 8, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#fff' }, String(z)));
+        var tx = (z === 3 || z === 2) ? bx + 30 : bx - 30;
+        g.appendChild(s('text', { x: tx, y: by + 8, 'text-anchor': (z === 3 || z === 2) ? 'start' : 'end', 'font-size': 22, 'font-weight': 600, fill: '#46525e' }, QL[z]));
+        function pick() { active = active === z ? 0 : z; refresh(); }
+        g.addEventListener('click', pick);
+        g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); pick(); } });
+        zoneG[z] = g; qg.appendChild(g);
       });
-      svg.appendChild(s('text', { x: 50, y: QH - 14, 'font-size': 24, fill: '#46525e' }, 'Simple'));
-      svg.appendChild(s('text', { x: QW - 30, y: QH - 14, 'font-size': 24, fill: '#46525e', 'text-anchor': 'end' }, 'Complex, from the rules'));
-      svg.appendChild(s('text', { x: 30, y: 30, 'font-size': 24, fill: '#46525e', transform: 'rotate(-90 30 ' + (QH / 2) + ')', 'text-anchor': 'middle', y: QH / 2 }, 'Criticality'));
-      var pts = D2.squads.map(function (q) { var p = PROG.pos[q.squad]; return { n: q.squad, x: xOf(p.cx), y: yOf(p.crit), wave: p.wave }; });
-      for (var it = 0; it < 90; it++) for (var u = 0; u < pts.length; u++) for (var v = u + 1; v < pts.length; v++) {
+      // axes
+      var AX = '#46525e';
+      svg.appendChild(s('path', { d: 'M' + PL + ',552 H' + (PR - 6) + ' M' + (PR - 22) + ',542 L' + (PR - 4) + ',552 L' + (PR - 22) + ',562', fill: 'none', stroke: AX, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      svg.appendChild(s('text', { x: PL, y: 596, 'font-size': 24, fill: AX }, 'Simple'));
+      svg.appendChild(s('text', { x: MX, y: 596, 'font-size': 26, 'font-weight': 700, fill: '#16212b', 'text-anchor': 'middle' }, 'Complexity'));
+      svg.appendChild(s('text', { x: PR, y: 596, 'font-size': 24, fill: AX, 'text-anchor': 'end' }, 'Complex'));
+      svg.appendChild(s('path', { d: 'M44,' + PB + ' V' + (PT + 6) + ' M34,' + (PT + 22) + ' L44,' + (PT + 4) + ' L54,' + (PT + 22), fill: 'none', stroke: AX, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      [['Low', PB - 4, 'start'], ['Criticality', MY, 'middle'], ['High', PT + 4, 'end']].forEach(function (t) {
+        svg.appendChild(s('text', { x: 0, y: 0, transform: 'translate(20,' + t[1] + ') rotate(-90)', 'font-size': t[0] === 'Criticality' ? 26 : 24, 'font-weight': t[0] === 'Criticality' ? 700 : 400, fill: t[0] === 'Criticality' ? '#16212b' : AX, 'text-anchor': t[2] }, t[0]));
+      });
+      var pts = D2.squads.map(function (q) { var p = PROG.pos[q.squad]; return { n: q.squad, z: PROG.zoneOf[q.squad], x: xOf(p.cx), y: yOf(p.crit) }; });
+      function clampP(p) { var r = QZ[p.z]; p.x = clamp(p.x, r[0] + 26, r[2] - 26); p.y = (p.z === 3 || p.z === 4) ? clamp(p.y, r[1] + 70, r[3] - 26) : clamp(p.y, r[1] + 26, r[3] - 70); }
+      pts.forEach(clampP);
+      for (var it = 0; it < 120; it++) { for (var u = 0; u < pts.length; u++) for (var v = u + 1; v < pts.length; v++) {
         var dx = pts[v].x - pts[u].x, dy = pts[v].y - pts[u].y, d = Math.hypot(dx, dy) || 0.01;
-        if (d < 46) { var m = (46 - d) / 2; pts[u].x -= dx / d * m; pts[u].y -= dy / d * m; pts[v].x += dx / d * m; pts[v].y += dy / d * m; }
-      }
+        if (d < 50) { var m = (50 - d) / 2; pts[u].x -= dx / d * m; pts[u].y -= dy / d * m; pts[v].x += dx / d * m; pts[v].y += dy / d * m; }
+      } pts.forEach(clampP); }
       var P = {}; pts.forEach(function (p) { P[p.n] = p; });
-      LINKS.forEach(function (l) { var p1 = P[l[0]], p2 = P[l[1]]; if (p1 && p2) svg.appendChild(s('line', { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, stroke: '#16212b', 'stroke-opacity': 0.35, 'stroke-width': 3 })); });
+      LINKS.forEach(function (l) { var p1 = P[l[0]], p2 = P[l[1]]; if (p1 && p2) { var ln = s('line', { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, stroke: '#16212b', 'stroke-opacity': 0.35, 'stroke-width': 3, 'pointer-events': 'none' }); ln._z = [p1.z, p2.z]; lineEls.push(ln); svg.appendChild(ln); } });
+      var zc = { 1: '#0a3f40', 2: '#a9d6d0', 3: '#5aa7a0', 4: '#0b6b6b' };
       pts.forEach(function (p) {
-        var col = mix('#a9d6d0', '#0a3f40', (p.wave - 1) / 3);
-        svg.appendChild(s('circle', { cx: p.x, cy: p.y, r: 21, fill: col, stroke: '#16212b', 'stroke-width': 2 }));
-        svg.appendChild(s('text', { x: p.x, y: p.y + 8, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: textOn(col) }, String(p.wave)));
+        var col = zc[p.z], g = s('g', { 'pointer-events': 'none' });
+        g.appendChild(s('circle', { cx: p.x, cy: p.y, r: 21, fill: col, stroke: '#16212b', 'stroke-width': 2 }));
+        g.appendChild(s('text', { x: p.x, y: p.y + 8, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: textOn(col) }, String(p.z)));
+        dotG[p.n] = g; svg.appendChild(g);
       });
       ['Scopus Search', 'Scopus Alerts and Export'].forEach(function (n) {
-        var p = P[n]; if (p) svg.appendChild(s('text', { x: p.x, y: p.y - 30, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#16212b', stroke: '#f6f3ec', 'stroke-width': 6, 'paint-order': 'stroke' }, sn(n)));
+        var p = P[n]; if (p) svg.appendChild(s('text', { x: p.x, y: p.y - 30, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#16212b', stroke: '#f6f3ec', 'stroke-width': 6, 'paint-order': 'stroke', 'pointer-events': 'none' }, sn(n)));
       });
+      function refresh() {
+        [1, 2, 3, 4].forEach(function (z) { zoneG[z].setAttribute('aria-pressed', active === z ? 'true' : 'false'); zoneG[z].firstChild.setAttribute('fill', active === z ? '#d5e8e5' : ((z === 3 || z === 1) ? '#ece6d6' : '#f6f3ec')); });
+        pts.forEach(function (p) { dotG[p.n].style.opacity = (!active || p.z === active) ? 1 : 0.2; });
+        lineEls.forEach(function (ln) { ln.style.opacity = (!active || (ln._z[0] === active && ln._z[1] === active)) ? 1 : 0.1; });
+      }
+      PROG.hooks.push(function (wk) { if (wk === 1 && active) { active = 0; refresh(); } });
       c.appendChild(svg);
       var side = h('div', { class: 'sside' });
       side.appendChild(h('p', { class: 'scl anim', style: '--d:.5s' }, 'Leaders agree three things'));
@@ -968,6 +998,7 @@
       });
       var shown = 0;
       COHORTS.forEach(function (co) { var dr = {}; co.members.forEach(function (n) { var p = PROG.pos[n]; if (p.dragged) { (dr[p.dragger] = dr[p.dragger] || []).push(sn(n)); } }); Object.keys(dr).forEach(function (by) { if (shown < 2) { shown++; side.appendChild(h('p', { class: 'dep anim', style: '--d:' + (2 + shown * 0.3) + 's' }, h('b', {}, sn(by)), ' shares repos with ' + dr[by].join(', ') + ', so they move together.')); } }); });
+      side.appendChild(h('p', { class: 'dep anim', style: '--d:3s' }, 'A sample: 24 of the 70 squads.'));
       c.appendChild(side);
     })();
 
@@ -1022,10 +1053,8 @@
       });
       var left = h('div', { class: 'sleft wide w5' }); left.appendChild(table); c.appendChild(left);
       var right = h('div', { class: 'sright' });
-      right.appendChild(h('p', { class: 'scl anim', style: '--d:1.2s' }, 'When it differs, a named leader decides'));
-      D2.ladder.forEach(function (rg, i) { right.appendChild(h('div', { class: 'rung2 anim', style: '--d:' + (1.4 + i * 0.3) + 's' }, h('b', {}, rg.who), h('span', {}, 'within ' + rg.days + ' working days'))); });
       var ds = D2.delivery.squads[2];
-      right.appendChild(h('div', { class: 'safety anim', style: '--d:2.6s' }, h('p', { class: 'scl' }, 'The safety net'), h('div', { class: 'sk' }, h('div', {}, h('span', {}, 'Deploys'), spark(ds.deploys, true)), h('div', {}, h('span', {}, 'Lead time'), spark(ds.lead_days, true))), h('p', { class: 'cap' }, 'Down 20% for two weeks: we ask, we do not blame.')));
+      right.appendChild(h('div', { class: 'safety bigsafe anim', style: '--d:1.2s' }, h('p', { class: 'scl' }, 'The safety net'), h('p', { class: 'cap' }, sn(ds.squad) + ': deploys and lead time, week by week.'), h('div', { class: 'sk' }, h('div', {}, h('span', {}, 'Deploys'), spark(ds.deploys, true)), h('div', {}, h('span', {}, 'Lead time'), spark(ds.lead_days, true)))));
       c.appendChild(right);
     })();
 
@@ -1183,7 +1212,7 @@
     safe(function () { if (QUAD && QUAD.stop) QUAD.stop(); }, 'stop');
     safe(function () { if (PACE && PACE.stop) PACE.stop(); }, 'stop');
     safe(function () {  }, 'stop');
-    safe(buildQuadrant, 'quadrant'); safe(buildHub, 'hub'); safe(buildReport, 'report'); safe(buildWeeks, 'weeks'); safe(buildTimeline, 'timeline'); safe(buildPace, 'pace');
+    safe(buildTimeline, 'timeline'); safe(buildPace, 'pace');
   }
   resetModels();
   addEventListener('beforeprint', resetModels);

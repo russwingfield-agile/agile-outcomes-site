@@ -376,3 +376,9 @@ table.rep.sm{position:static;width:100%;font-size:28px}.rep.sm td{height:62px}.r
 .sleft.w5{width:880px}.w5 table.rep.sm{font-size:26px}.w5 .rep.sm td{height:58px;padding:4px 10px}
 .sright.r5,.scene .sright{width:720px}
 .rung2{display:flex;justify-content:space-between;align-items:baseline;gap:14px}.rung2 b{display:inline;font-size:30px}.rung2 span{font-size:26px}
+
+.qz{cursor:pointer;outline:none}.qz:focus-visible rect{stroke:#0b6b6b;stroke-width:5}
+.hcnt{position:relative}.hnote{position:absolute;right:0;top:-34px;white-space:nowrap;font:400 22px var(--sans);color:var(--ink2);margin:0}
+
+.hnote{top:2px;font-size:20px}.bigsafe .spk{height:150px}.bigsafe .sk span{font-size:28px}.bigsafe{margin-top:30px}
+.bigsafe .cap{margin-bottom:26px}
