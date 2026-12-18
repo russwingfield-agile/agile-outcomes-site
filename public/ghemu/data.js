@@ -107,7 +107,7 @@ window.GHEMU_DATA = {
       { "from": 17, "to": 18, "name": "Retire" }
     ],
     "weekly": [
-      { "w": 1,  "mood": "ok",  "head": "I run the read-only script. First picture of every org, repo and account.", "to": "Every squad", "send": "What we are collecting, why, and when you will see it." },
+      { "w": 1,  "mood": "ok",  "head": "", "to": "Every squad", "send": "What we are collecting, why, and when you will see it." },
       { "w": 2,  "mood": "ok",  "head": "Squads confirm their own picture. I chase the gaps." },
       { "w": 3,  "mood": "ok",  "head": "Leaders agree the rules, the order and the capacity.", "to": "Delivery group leads", "send": "One page: the order of work, and what each group is asked for." },
       { "w": 4,  "mood": "ok",  "head": "The pilots go first: two easy squads, to prove the path. I am in the room.", "to": "All squads", "send": "Weekly update: the first two are across. What we learned." },

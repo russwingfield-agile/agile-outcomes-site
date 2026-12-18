@@ -768,10 +768,11 @@
     var pilots = order.filter(function (q) { return zoneOf[q.squad] === 2 && !/Identity|Admin/.test(q.squad); }).sort(function (a, b) { return pos[a.squad].cx - pos[b.squad].cx; }).slice(0, 2);
     pilots.forEach(function (q) { cw[q.squad] = 4; });
     // real programmes slip: six squads, building to a peak at week 11-12 and clearing by week 16, each told early and replanned
-    var SLIPS = [[10, 2, 8], [10, 1, 10], [11, 2, 11], [12, 1, 12], [14, 2, 14], [15, 1, 15]], slips = [], used = {};
+    var SLIPS = [[10, 2, 8], [10, 1, 9], [11, 2, 11], [14, 2, 14], [15, 1, 15]], slips = [], used = {};
+    (pilots || []).forEach(function (q) { used[q.squad] = 1; });
     SLIPS.forEach(function (sp) { // [original cutover week, weeks later, week it comes to light]
-      var q = order.filter(function (o) { return cw[o.squad] === sp[0] && !used[o.squad] && !/Identity|Admin/.test(o.squad); })[0];
-      if (!q) return;
+      var cand = order.filter(function (o) { return !used[o.squad] && !/Identity|Admin/.test(o.squad) && cw[o.squad] + sp[1] <= 16; }).sort(function (a, b) { return Math.abs(cw[a.squad] - sp[0]) - Math.abs(cw[b.squad] - sp[0]); });
+      var q = cand[0]; if (!q) return;
       used[q.squad] = 1; slips.push({ squad: q.squad, due: sp[2], to: cw[q.squad] + sp[1] }); cw[q.squad] += sp[1];
     });
     var bad = BYNAME[slips[0].squad];
@@ -819,7 +820,7 @@
       for (var j = 0; j < n; j++) { var q = byZ[z][Math.min(byZ[z].length - 1, Math.floor(j * byZ[z].length / n))], d = h('i', { class: 'dt' }); dotEls.push({ el: d, name: q.squad, first: j === 0 || Math.floor((j - 1) * byZ[z].length / n) !== Math.floor(j * byZ[z].length / n) }); zones[z].appendChild(d); }
     });
     var cnt = h('div', { class: 'hcnt' }), cOld = h('b', {}), cNew = h('b', { class: 'nw' }), cSl = h('b', {});
-    cnt.appendChild(h('div', {}, cOld, h('span', {}, 'old'))); cnt.appendChild(h('div', { class: 'nw' }, cNew, h('span', {}, 'new'))); var slW = h('div', {}, cSl, h('span', {}, 'slipping')); cnt.appendChild(slW);
+    cnt.appendChild(h('div', {}, cOld, h('span', {}, 'to do'))); cnt.appendChild(h('div', { class: 'nw' }, cNew, h('span', {}, 'done'))); var slW = h('div', {}, cSl, h('span', {}, 'slipping')); cnt.appendChild(slW);
     cnt.appendChild(h('p', { class: 'hnote' }, '70 squads')); band.appendChild(cnt); inner.appendChild(band);
     HUD = { ovr: null, root: root, inner: inner, mark: mark, wkBig: $('b', wkBig), cells: cellEls, line: line, dots: dotEls, last: -1, RX0: RX0, RW: RW, cOld: cOld, cNew: cNew, cSl: cSl, slW: slW, vis: 0 };
   }
@@ -881,11 +882,10 @@
       c.appendChild(left);
       var right = h('div', { class: 'sright' });
       right.appendChild(h('p', { class: 'scl anim', style: '--d:1.8s' }, 'What week one confirms'));
-      ['The exact starting setup.', 'Availability from central identity and the GitHub team.'].forEach(function (t, i) {
+      ['The exact starting setup.', 'Who owns each org and repo.', 'Availability from central identity and the GitHub team.'].forEach(function (t, i) {
         right.appendChild(h('div', { class: 'tick anim', style: '--d:' + (2.1 + i * 0.35) + 's' }, h('i', {}, i + 1), h('div', {}, h('b', {}, t))));
       });
-      right.appendChild(h('p', { class: 'dep anim', style: '--d:3s' }, 'It is a one-way door, so the unknowns are found early.'));
-      c.appendChild(right);
+            c.appendChild(right);
     })();
 
     /* 1. Collect the landscape */
@@ -893,7 +893,7 @@
       var c = sc('s21'); wm('s21', '2');
       c.appendChild(sub('Discover first. Confirm second.'));
       var flow = h('div', { class: 'flow' });
-      [['1', 'Org owner', 'one per org'], ['2', 'Read-only script', 'security agrees it first'], ['3', 'Central data', 'one place'], ['4', 'AI merge', 'merges, flags the odd'], ['5', 'Squad confirms', 'five minutes']].forEach(function (n, i, arr) {
+      [['1', 'Org owner', 'one per org'], ['2', 'Read-only script', 'security agrees it first'], ['3', 'Central data', 'one place'], ['4', 'Automated reconciliation', 'matches the sources, flags the odd'], ['5', 'Squad confirms', 'a quick check']].forEach(function (n, i, arr) {
         flow.appendChild(h('div', { class: 'node anim', style: '--d:' + (0.2 + i * 0.4) + 's' }, h('i', {}, n[0]), h('b', {}, n[1]), h('span', {}, n[2])));
         if (i < arr.length - 1) flow.appendChild(s('svg', { class: 'arrow', viewBox: '0 0 70 40', 'aria-hidden': 'true' }, s('path', { d: 'M4,20 H62 M48,8 L62,20 L48,32', pathLength: '1', style: '--d:' + (0.45 + i * 0.4) + 's' })));
       });
@@ -944,9 +944,9 @@
       var pts = D2.squads.map(function (q) { var p = PROG.pos[q.squad]; return { n: q.squad, z: PROG.zoneOf[q.squad], x: xOf(p.cx) + (D2.squads.indexOf(q) % 5) * 0.7, y: yOf(p.crit) + (D2.squads.indexOf(q) % 3) * 0.7 }; });
       function clampP(p) { var r = QZ[p.z]; p.x = clamp(p.x, r[0] + 26, r[2] - 26); p.y = clamp(p.y, r[1] + 70, r[3] - 26); }
       pts.forEach(clampP);
-      for (var it = 0; it < 120; it++) { for (var u = 0; u < pts.length; u++) for (var v = u + 1; v < pts.length; v++) {
+      for (var it = 0; it < 200; it++) { for (var u = 0; u < pts.length; u++) for (var v = u + 1; v < pts.length; v++) {
         var dx = pts[v].x - pts[u].x, dy = pts[v].y - pts[u].y, d = Math.hypot(dx, dy); if (d < 1) { dx = 1; dy = 0.3; d = Math.hypot(dx, dy); }
-        if (d < 50) { var m = (50 - d) / 2; pts[u].x -= dx / d * m; pts[u].y -= dy / d * m; pts[v].x += dx / d * m; pts[v].y += dy / d * m; }
+        if (d < 74) { var m = (74 - d) / 2; pts[u].x -= dx / d * m; pts[u].y -= dy / d * m; pts[v].x += dx / d * m; pts[v].y += dy / d * m; }
       } pts.forEach(clampP); }
       var P = {}; pts.forEach(function (p) { P[p.n] = p; });
       LINKS.forEach(function (l) { var p1 = P[l[0]], p2 = P[l[1]]; if (p1 && p2) { var ln = s('line', { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, stroke: '#16212b', 'stroke-opacity': 0.35, 'stroke-width': 3, 'pointer-events': 'none' }); ln._z = [p1.z, p2.z]; lineEls.push(ln); svg.appendChild(ln); } });
@@ -957,9 +957,6 @@
         if (PROG.pilots.indexOf(p.n) >= 0) g.appendChild(s('circle', { cx: p.x, cy: p.y, r: 29, fill: 'none', stroke: '#a85d00', 'stroke-width': 4, 'stroke-dasharray': '6 5' }));
         g.appendChild(s('text', { x: p.x, y: p.y + 8, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: textOn(col) }, PROG.pilots.indexOf(p.n) >= 0 ? '0' : String(p.z)));
         dotG[p.n] = g; svg.appendChild(g);
-      });
-      ['Scopus Search', 'Scopus Alerts and Export'].forEach(function (n, li) {
-        var p = P[n]; if (p) svg.appendChild(s('text', { x: p.x, y: n === 'Scopus Search' ? p.y - 34 : p.y + 52, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#16212b', stroke: '#f6f3ec', 'stroke-width': 6, 'paint-order': 'stroke', 'pointer-events': 'none' }, sn(n)));
       });
       var pp = PROG.pilots.map(function (n) { return P[n]; }).filter(Boolean);
       if (pp.length) svg.appendChild(s('text', { x: Math.max.apply(null, pp.map(function (p) { return p.x; })) + 40, y: pp[0].y + 8, 'font-size': 24, 'font-weight': 700, fill: '#a85d00', stroke: '#f6f3ec', 'stroke-width': 6, 'paint-order': 'stroke', 'pointer-events': 'none' }, 'Pilots'));
@@ -972,13 +969,11 @@
       c.appendChild(svg);
       var side = h('div', { class: 'sside' });
       side.appendChild(h('p', { class: 'scl anim', style: '--d:.5s' }, 'Leaders agree three things'));
-      [['The rules', 'What counts as complex, and what counts as critical.'], ['The order', 'Two easy squads first, to prove the path. Then zones 1, 2, 3 and 4.'], ['The capacity', 'A rough range per squad, a few days each.']].forEach(function (t, i) {
+      [['The rules', 'What counts as complex, and what counts as critical.'], ['The order', 'Two easy squads first, to prove the path. Then zones 1, 2, 3 and 4.'], ['The capacity', 'A time commitment from each squad, agreed up front.']].forEach(function (t, i) {
         side.appendChild(h('div', { class: 'tick anim', style: '--d:' + (0.8 + i * 0.35) + 's' }, h('i', {}, '\u2713'), h('div', {}, h('b', {}, t[0]), h('span', {}, t[1]))));
       });
-      var shown = 0;
-      COHORTS.forEach(function (co) { var dr = {}; co.members.forEach(function (n) { var p = PROG.pos[n]; if (p.dragged) { (dr[p.dragger] = dr[p.dragger] || []).push(sn(n)); } }); Object.keys(dr).forEach(function (by) { if (shown < 2) { shown++; side.appendChild(h('p', { class: 'dep anim', style: '--d:' + (2 + shown * 0.3) + 's' }, h('b', {}, sn(by)), ' shares repos with ' + dr[by].join(', ') + ', so they move together.')); } }); });
-      side.appendChild(h('p', { class: 'dep anim', style: '--d:3s' }, 'A sample: 24 of the 70 squads.'));
       c.appendChild(side);
+      c.appendChild(h('p', { class: 'dep anim', style: '--d:1s;position:absolute;right:0;top:-56px;margin:0' }, 'A sample: 24 of the 70 squads.'));
     })();
 
     /* 3. The first moves */
@@ -1001,9 +996,9 @@
       var c = sc('s24'); wm('s24', '6');
       var left = h('div', { class: 'sleft' });
       left.appendChild(h('p', { class: 'scl' }, 'The team leads. Squads do it.'));
-      [['Detailed runbooks', 'Written from the first moves.'], ['Support beside every squad', 'We are there, they drive.'], ['A few days each', 'A rough range, agreed up front.']].forEach(function (t, i) { left.appendChild(h('div', { class: 'tick anim', style: '--d:' + (0.3 + i * 0.35) + 's' }, h('i', {}, '\u2713'), h('div', {}, h('b', {}, t[0]), h('span', {}, t[1])))); });
+      [['Detailed runbooks', 'Written from the first moves.'], ['Support beside every squad', 'We are there, they drive.'], ['Feedback from every squad', 'What worked, and what to fix in the runbook and the plan.']].forEach(function (t, i) { left.appendChild(h('div', { class: 'tick anim', style: '--d:' + (0.3 + i * 0.35) + 's' }, h('i', {}, '\u2713'), h('div', {}, h('b', {}, t[0]), h('span', {}, t[1])))); });
       c.appendChild(left);
-      var CWK = 16, cnt = []; for (var w = 1; w <= CWK; w++) cnt[w] = PROG.order.filter(function (q) { return PROG.cw[q.squad] === w; }).length;
+      var CWK = 16, cnt = []; for (var w = 1; w <= CWK; w++) cnt[w] = HUD.dots.filter(function (o) { return PROG.cw[o.name] === w; }).length;
       var mx = Math.max.apply(null, cnt.slice(1)), BW = 800, BH = 420, bw = (BW - 40) / CWK;
       var svg = s('svg', { viewBox: '0 0 ' + BW + ' ' + (BH + 60), class: 'bars anim', style: '--d:.5s;position:absolute;right:0;top:0', width: BW, height: BH + 60, role: 'img', 'aria-label': 'Squads across per week' });
       var rects2 = [];
@@ -1016,8 +1011,8 @@
       }
       svg.appendChild(s('line', { x1: 20, x2: BW - 20, y1: BH, y2: BH, stroke: '#16212b', 'stroke-width': 3 }));
       c.appendChild(svg);
-      c.appendChild(h('p', { class: 'cap', style: 'position:absolute;right:0;top:' + (BH + 70) + 'px;width:' + BW + 'px;text-align:center' }, 'Squads across, per week. Peak: ' + mx + '.'));
-      PROG.hooks.push(function (wk) { rects2.forEach(function (r3, k) { r3.setAttribute('class', (k + 1) <= wk ? 'bar1' : 'bar0'); }); });
+      c.appendChild(h('p', { class: 'cap', style: 'position:absolute;right:0;top:' + (BH + 70) + 'px;width:' + BW + 'px;text-align:center' }, 'Squads across each week. All 70 shown.'));
+      PROG.hooks.push(function (wk) { rects2.forEach(function (r3, k) { r3.setAttribute('class', (k + 1) < wk ? 'bar1' : 'bar0'); }); });
     })();
 
     /* 5. Not to plan */
@@ -1041,7 +1036,7 @@
     /* 6. A steady rhythm: what each audience hears, live for the week on screen */
     (function () {
       var c = sc('s26'); wm('s26', '11');
-      c.appendChild(sub('Same data, different zoom.'));
+      c.appendChild(sub('Communication: the same data, a different zoom for each audience.'));
       var grid = h('div', { class: 'msgs' }), M = [];
       [['Squads', 'Weekly'], ['Group leaders', 'Weekly'], ['Central teams', 'Weekly'], ['Senior leaders', 'Fortnightly']].forEach(function (a2, i) {
         var subj = h('b', { class: 'ms' }), body = h('span', { class: 'mb' });
@@ -1049,35 +1044,76 @@
         M.push([subj, body]);
       });
       c.appendChild(grid);
-      c.appendChild(h('p', { class: 'cap anim', style: '--d:1.6s;margin-top:20px' }, 'Engineers who miss a notice are a known failure. We reach them directly.'));
       PROG.hooks.push(function (wk) {
         var sn1 = HUD.snap || { nNew: 0, nSlip: 0, slips: [] }, nxt = PROG.order.filter(function (q) { return PROG.cw[q.squad] > wk; })[0], soon = PROG.order.filter(function (q) { var w9 = PROG.cw[q.squad]; return w9 > wk && w9 <= wk + 3; }).length;
         var slipTxt = sn1.slips.length ? sn1.slips.join(' and ') : '', soon70 = Math.round(soon * 70 / PROG.order.length);
         M[0][0].textContent = nxt ? sn(nxt.squad) + ': cutover in week ' + PROG.cw[nxt.squad] : 'All squads are across.';
         M[0][1].textContent = nxt ? 'Rehearsed. Two accounts to confirm. Ask the enablement team.' : 'Thank you. Your old org is retired.';
-        M[1][0].textContent = sn1.nNew + ' of 70 squads across' + (sn1.nSlip ? ', ' + sn1.nSlip + ' slipping.' : '.');
-        M[1][1].textContent = sn1.slips.length ? 'Needs you: ' + slipTxt + '. Options and a date attached.' : 'Nothing needs you this week.';
+        M[1][0].textContent = 'Your squads: ' + sn1.nNew + ' across, ' + soon70 + ' due in three weeks.';
+        M[1][1].textContent = sn1.slips.length ? 'Slipping: ' + slipTxt + '. Blockers that need you, with options and a date.' : 'Nothing slipping. Nothing needs you this week.';
         M[2][0].textContent = 'Next three weeks: about ' + soon70 + ' squads cut over.';
         M[2][1].textContent = soon70 ? 'Identity and GitHub requests, with the availability we need.' : 'No new requests.';
-        M[3][0].textContent = sn1.nNew + ' of 70 across. ' + (sn1.nSlip ? sn1.slips.length + (sn1.slips.length === 1 ? ' risk' : ' risks') + ', replanned.' : 'On track.');
-        M[3][1].textContent = sn1.nSlip ? 'No decision needed yet. We say so if that changes.' : 'No decisions needed.';
+        M[3][0].textContent = Math.round(sn1.nNew * 100 / 70) + '% complete. ' + (sn1.nSlip >= 9 ? 'Behind plan, recovering.' : 'On track.');
+        M[3][1].textContent = 'One page. Decisions only if we need them.';
       });
     })();
 
-    /* 7. The last squads */
+    /* 7. The last squads: the quadrant again, with what is still to do */
     (function () {
       var c = sc('s27'); wm('s27', '15');
-      var left = h('div', { class: 'sleft' });
+      var left = h('div', { class: 'sleft spread', style: 'width:700px' });
       left.appendChild(h('p', { class: 'scl' }, 'Hardest and most critical, last'));
       ['Runbooks are proven by now.', 'Each one is rehearsed before it counts.', 'Each one is verified against the data.'].forEach(function (t, i) { left.appendChild(h('div', { class: 'tick anim', style: '--d:' + (0.3 + i * 0.35) + 's' }, h('i', {}, '\u2713'), h('div', {}, h('b', {}, t))))});
       c.appendChild(left);
-      var right = h('div', { class: 'sright' });
-      var z4 = PROG.order.filter(function (q) { return PROG.zoneOf[q.squad] === 4; });
-      right.appendChild(h('p', { class: 'scl' }, 'Zone 4: ' + z4.length + ' squads'));
-      var wrap = h('div', { class: 'chips' }), chipEls = [];
-      z4.forEach(function (q, i) { var d = h('i', { class: 'dt' }), ch = h('div', { class: 'pillq anim', style: '--d:' + (0.4 + i * 0.12) + 's' }, d, h('span', {}, sn(q.squad))); wrap.appendChild(ch); chipEls.push([q, d]); });
-      right.appendChild(wrap); c.appendChild(right);
-      PROG.hooks.push(function (wk) { chipEls.forEach(function (p) { p[1].className = 'dt s' + PROG.stat(p[0].squad, wk); }); });
+      var QW = 1040, QH = 620, PL = 70, PT = 20, PR = QW - 20, PB = 530, MX = (PL + PR) / 2, MY = (PT + PB) / 2;
+      var svg = s('svg', { viewBox: '0 0 ' + QW + ' ' + QH, width: 900, height: Math.round(900 * QH / QW), class: 'anim', style: '--d:.3s;position:absolute;right:0;top:0', role: 'img', 'aria-label': 'The same quadrant, showing only the squads still to do' });
+      var Z = D2.zones, LB = Z.critical_from - 0.5, LN = Z.complexity_line;
+      var xOf = function (cx) { var f = cx <= LN ? 0.5 * cx / LN : 0.5 + 0.5 * (cx - LN) / (100 - LN); return PL + f * (PR - PL); };
+      var yOf = function (cr) { var f = cr >= LB ? 0.5 * (5.2 - cr) / (5.2 - LB) : 0.5 + 0.5 * (LB - cr) / (LB - 0.8); return PT + f * (PB - PT); };
+      var QZ = { 3: [PL, PT, MX, MY], 4: [MX, PT, PR, MY], 2: [PL, MY, MX, PB], 1: [MX, MY, PR, PB] };
+      var QL = { 1: 'Hardest, safest', 2: 'Easy, low risk', 3: 'Easy, critical', 4: 'Hard, critical' };
+      [3, 4, 2, 1].forEach(function (z) {
+        var r = QZ[z];
+        svg.appendChild(s('rect', { x: r[0], y: r[1], width: r[2] - r[0], height: r[3] - r[1], fill: z === 4 ? '#d5e8e5' : '#f6f3ec', stroke: '#c9c2b1', 'stroke-width': 2 }));
+        svg.appendChild(s('circle', { cx: r[0] + 32, cy: r[1] + 32, r: 20, fill: '#16212b' }));
+        svg.appendChild(s('text', { x: r[0] + 32, y: r[1] + 40, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#fff' }, String(z)));
+        svg.appendChild(s('text', { x: r[0] + 62, y: r[1] + 40, 'font-size': 22, 'font-weight': 600, fill: z === 4 ? '#16212b' : '#46525e' }, QL[z]));
+      });
+      var AX = '#46525e';
+      svg.appendChild(s('path', { d: 'M' + PL + ',552 H' + (PR - 6) + ' M' + (PR - 22) + ',542 L' + (PR - 4) + ',552 L' + (PR - 22) + ',562', fill: 'none', stroke: AX, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      svg.appendChild(s('text', { x: PL, y: 596, 'font-size': 24, fill: AX }, 'Simple'));
+      svg.appendChild(s('text', { x: MX, y: 596, 'font-size': 26, 'font-weight': 700, fill: '#16212b', 'text-anchor': 'middle' }, 'Complexity'));
+      svg.appendChild(s('text', { x: PR, y: 596, 'font-size': 24, fill: AX, 'text-anchor': 'end' }, 'Complex'));
+      svg.appendChild(s('path', { d: 'M44,' + PB + ' V' + (PT + 6) + ' M34,' + (PT + 22) + ' L44,' + (PT + 4) + ' L54,' + (PT + 22), fill: 'none', stroke: AX, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      [['Low', PB - 4, 'start'], ['Criticality', MY, 'middle'], ['High', PT + 4, 'end']].forEach(function (t) {
+        svg.appendChild(s('text', { x: 0, y: 0, transform: 'translate(20,' + t[1] + ') rotate(-90)', 'font-size': t[0] === 'Criticality' ? 26 : 24, 'font-weight': t[0] === 'Criticality' ? 700 : 400, fill: t[0] === 'Criticality' ? '#16212b' : AX, 'text-anchor': t[2] }, t[0]));
+      });
+      var pts = D2.squads.map(function (q, ix) { var p = PROG.pos[q.squad]; return { n: q.squad, z: PROG.zoneOf[q.squad], x: xOf(p.cx) + (ix % 5) * 0.7, y: yOf(p.crit) + (ix % 3) * 0.7 }; });
+      function clampP(p) { var r = QZ[p.z]; p.x = clamp(p.x, r[0] + 40, r[2] - 40); p.y = clamp(p.y, r[1] + 70, r[3] - 40); }
+      pts.forEach(clampP);
+      for (var it = 0; it < 200; it++) { for (var u = 0; u < pts.length; u++) for (var v = u + 1; v < pts.length; v++) {
+        var dx = pts[v].x - pts[u].x, dy = pts[v].y - pts[u].y, d = Math.hypot(dx, dy); if (d < 1) { dx = 1; dy = 0.3; d = Math.hypot(dx, dy); }
+        if (d < 84) { var m = (84 - d) / 2; pts[u].x -= dx / d * m; pts[u].y -= dy / d * m; pts[v].x += dx / d * m; pts[v].y += dy / d * m; }
+      } pts.forEach(clampP); }
+      var P = {}; pts.forEach(function (p) { P[p.n] = p; });
+      var seen = {}, dotEls = [];
+      HUD.dots.forEach(function (o) {
+        var p = P[o.name]; if (!p) return;
+        var k = seen[o.name] = (seen[o.name] || 0) + 1, tot = HUD.dots.filter(function (x) { return x.name === o.name; }).length, an = 2 * Math.PI * (k - 1) / tot - Math.PI / 2, rr = tot > 1 ? 17 : 0;
+        var ci = s('circle', { cx: p.x + rr * Math.cos(an), cy: p.y + rr * Math.sin(an), r: 11, fill: '#fdfbf6', stroke: '#0b6b6b', 'stroke-width': 3, style: 'transition:all .5s' });
+        svg.appendChild(ci); dotEls.push([o.name, ci]);
+      });
+      c.appendChild(svg);
+      c.appendChild(h('p', { class: 'cap', style: 'position:absolute;right:0;top:' + (Math.round(900 * QH / QW) + 6) + 'px;width:900px;text-align:center' }, 'Still to do, by zone. Done squads fade out.'));
+      PROG.hooks.push(function (wk) {
+        var act = {}; PROG.slipNow(wk).forEach(function (x) { act[x.squad] = 1; });
+        dotEls.forEach(function (e) {
+          var st = PROG.stat(e[0], wk), ci = e[1];
+          if (st >= 3) { ci.setAttribute('fill', '#0b6b6b'); ci.setAttribute('stroke', '#0b6b6b'); ci.style.opacity = 0.12; }
+          else if (act[e[0]]) { ci.setAttribute('fill', '#f8e3c5'); ci.setAttribute('stroke', '#a85d00'); ci.style.opacity = 1; }
+          else { ci.setAttribute('fill', '#fdfbf6'); ci.setAttribute('stroke', '#0b6b6b'); ci.style.opacity = 1; }
+        });
+      });
     })();
 
     /* 8. Old orgs retired */
