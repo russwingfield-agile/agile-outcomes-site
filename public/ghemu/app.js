@@ -764,6 +764,9 @@
     SQUADS.forEach(function (q) { pos[q.squad] = { cx: q.cx, crit: q.criticality, zone: q.zone, wave: q.wave, dragged: q.dragged, dragger: q.dragger }; zoneOf[q.squad] = q.zone; waveOf[q.squad] = q.wave; });
     SQUADS.forEach(function (q, i) { q.zone = keep[i][0]; q.rank = keep[i][1]; q.wave = keep[i][2]; q.cx = keep[i][3]; q.dragged = keep[i][4]; q.dragger = keep[i][5]; });
     var cw = {}; order.forEach(function (q) { cw[q.squad] = sch.cw[q.squad]; });
+    // the pilot: two easy, low-risk squads go first (week 4) to prove the path before the hardest-and-safest start
+    var pilots = order.filter(function (q) { return zoneOf[q.squad] === 2 && !/Identity|Admin/.test(q.squad); }).sort(function (a, b) { return pos[a.squad].cx - pos[b.squad].cx; }).slice(0, 2);
+    pilots.forEach(function (q) { cw[q.squad] = 4; });
     // real programmes slip: six squads, building to a peak at week 11-12 and clearing by week 16, each told early and replanned
     var SLIPS = [[10, 2, 8], [10, 1, 10], [11, 2, 11], [12, 1, 12], [14, 2, 14], [15, 1, 15]], slips = [], used = {};
     SLIPS.forEach(function (sp) { // [original cutover week, weeks later, week it comes to light]
@@ -778,7 +781,7 @@
       if (w >= RET) return 4; var c = cw[name];
       if (w > c) return 3; if (w === c) return 2; if (w >= c - PREP) return 1; return 0;
     }
-    PROG = { cfg: cfg, order: order, cw: cw, bad: bad, slips: slips, stat: stat, pos: pos, zoneOf: zoneOf, waveOf: waveOf, sch: sch, hooks: [], fill: function (t) { return t.replace(/\{squad\}/g, sn(bad.squad)).replace(/\{s(\d)\}/g, function (m, k) { return slips[k - 1] ? sn(slips[k - 1].squad) : 'A squad'; }); }, slipNow: function (wk) { return slips.filter(function (x) { return wk >= x.due && wk <= x.to; }); } };
+    PROG = { cfg: cfg, order: order, cw: cw, bad: bad, slips: slips, pilots: pilots.map(function (q) { return q.squad; }), stat: stat, pos: pos, zoneOf: zoneOf, waveOf: waveOf, sch: sch, hooks: [], fill: function (t) { return t.replace(/\{squad\}/g, sn(bad.squad)).replace(/\{s(\d)\}/g, function (m, k) { return slips[k - 1] ? sn(slips[k - 1].squad) : 'A squad'; }); }, slipNow: function (wk) { return slips.filter(function (x) { return wk >= x.due && wk <= x.to; }); } };
   }
   var WK2SC = [0, 1, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 6, 7, 7, 8, 8];
   function buildHud() {
@@ -878,7 +881,7 @@
       c.appendChild(left);
       var right = h('div', { class: 'sright' });
       right.appendChild(h('p', { class: 'scl anim', style: '--d:1.8s' }, 'What week one confirms'));
-      ['The exact starting setup.', 'Dates from central identity and the GitHub team.'].forEach(function (t, i) {
+      ['The exact starting setup.', 'Availability from central identity and the GitHub team.'].forEach(function (t, i) {
         right.appendChild(h('div', { class: 'tick anim', style: '--d:' + (2.1 + i * 0.35) + 's' }, h('i', {}, i + 1), h('div', {}, h('b', {}, t))));
       });
       right.appendChild(h('p', { class: 'dep anim', style: '--d:3s' }, 'It is a one-way door, so the unknowns are found early.'));
@@ -918,7 +921,7 @@
       [3, 4, 2, 1].forEach(function (z) {
         var r = QZ[z], g = s('g', { class: 'qz', tabindex: 0, role: 'button', 'aria-pressed': 'false', 'aria-label': 'Zone ' + z + ': ' + QL[z] });
         g.appendChild(s('rect', { x: r[0], y: r[1], width: r[2] - r[0], height: r[3] - r[1], fill: (z === 3 || z === 1) ? '#ece6d6' : '#f6f3ec', stroke: '#c9c2b1', 'stroke-width': 2 }));
-        var bx = (z === 3 || z === 2) ? r[0] + 32 : r[2] - 32, by = (z === 3 || z === 4) ? r[1] + 32 : r[3] - 32;
+        var bx = (z === 3 || z === 2) ? r[0] + 32 : r[2] - 32, by = r[1] + 32;
         g.appendChild(s('circle', { cx: bx, cy: by, r: 20, fill: '#16212b' }));
         g.appendChild(s('text', { x: bx, y: by + 8, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#fff' }, String(z)));
         var tx = (z === 3 || z === 2) ? bx + 30 : bx - 30;
@@ -938,11 +941,11 @@
       [['Low', PB - 4, 'start'], ['Criticality', MY, 'middle'], ['High', PT + 4, 'end']].forEach(function (t) {
         svg.appendChild(s('text', { x: 0, y: 0, transform: 'translate(20,' + t[1] + ') rotate(-90)', 'font-size': t[0] === 'Criticality' ? 26 : 24, 'font-weight': t[0] === 'Criticality' ? 700 : 400, fill: t[0] === 'Criticality' ? '#16212b' : AX, 'text-anchor': t[2] }, t[0]));
       });
-      var pts = D2.squads.map(function (q) { var p = PROG.pos[q.squad]; return { n: q.squad, z: PROG.zoneOf[q.squad], x: xOf(p.cx), y: yOf(p.crit) }; });
-      function clampP(p) { var r = QZ[p.z]; p.x = clamp(p.x, r[0] + 26, r[2] - 26); p.y = (p.z === 3 || p.z === 4) ? clamp(p.y, r[1] + 70, r[3] - 26) : clamp(p.y, r[1] + 26, r[3] - 70); }
+      var pts = D2.squads.map(function (q) { var p = PROG.pos[q.squad]; return { n: q.squad, z: PROG.zoneOf[q.squad], x: xOf(p.cx) + (D2.squads.indexOf(q) % 5) * 0.7, y: yOf(p.crit) + (D2.squads.indexOf(q) % 3) * 0.7 }; });
+      function clampP(p) { var r = QZ[p.z]; p.x = clamp(p.x, r[0] + 26, r[2] - 26); p.y = clamp(p.y, r[1] + 70, r[3] - 26); }
       pts.forEach(clampP);
       for (var it = 0; it < 120; it++) { for (var u = 0; u < pts.length; u++) for (var v = u + 1; v < pts.length; v++) {
-        var dx = pts[v].x - pts[u].x, dy = pts[v].y - pts[u].y, d = Math.hypot(dx, dy) || 0.01;
+        var dx = pts[v].x - pts[u].x, dy = pts[v].y - pts[u].y, d = Math.hypot(dx, dy); if (d < 1) { dx = 1; dy = 0.3; d = Math.hypot(dx, dy); }
         if (d < 50) { var m = (50 - d) / 2; pts[u].x -= dx / d * m; pts[u].y -= dy / d * m; pts[v].x += dx / d * m; pts[v].y += dy / d * m; }
       } pts.forEach(clampP); }
       var P = {}; pts.forEach(function (p) { P[p.n] = p; });
@@ -951,12 +954,15 @@
       pts.forEach(function (p) {
         var col = zc[p.z], g = s('g', { 'pointer-events': 'none' });
         g.appendChild(s('circle', { cx: p.x, cy: p.y, r: 21, fill: col, stroke: '#16212b', 'stroke-width': 2 }));
-        g.appendChild(s('text', { x: p.x, y: p.y + 8, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: textOn(col) }, String(p.z)));
+        if (PROG.pilots.indexOf(p.n) >= 0) g.appendChild(s('circle', { cx: p.x, cy: p.y, r: 29, fill: 'none', stroke: '#a85d00', 'stroke-width': 4, 'stroke-dasharray': '6 5' }));
+        g.appendChild(s('text', { x: p.x, y: p.y + 8, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: textOn(col) }, PROG.pilots.indexOf(p.n) >= 0 ? '0' : String(p.z)));
         dotG[p.n] = g; svg.appendChild(g);
       });
-      ['Scopus Search', 'Scopus Alerts and Export'].forEach(function (n) {
-        var p = P[n]; if (p) svg.appendChild(s('text', { x: p.x, y: p.y - 30, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#16212b', stroke: '#f6f3ec', 'stroke-width': 6, 'paint-order': 'stroke', 'pointer-events': 'none' }, sn(n)));
+      ['Scopus Search', 'Scopus Alerts and Export'].forEach(function (n, li) {
+        var p = P[n]; if (p) svg.appendChild(s('text', { x: p.x, y: n === 'Scopus Search' ? p.y - 34 : p.y + 52, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#16212b', stroke: '#f6f3ec', 'stroke-width': 6, 'paint-order': 'stroke', 'pointer-events': 'none' }, sn(n)));
       });
+      var pp = PROG.pilots.map(function (n) { return P[n]; }).filter(Boolean);
+      if (pp.length) svg.appendChild(s('text', { x: Math.max.apply(null, pp.map(function (p) { return p.x; })) + 40, y: pp[0].y + 8, 'font-size': 24, 'font-weight': 700, fill: '#a85d00', stroke: '#f6f3ec', 'stroke-width': 6, 'paint-order': 'stroke', 'pointer-events': 'none' }, 'Pilots'));
       function refresh() {
         [1, 2, 3, 4].forEach(function (z) { zoneG[z].setAttribute('aria-pressed', active === z ? 'true' : 'false'); zoneG[z].firstChild.setAttribute('fill', active === z ? '#d5e8e5' : ((z === 3 || z === 1) ? '#ece6d6' : '#f6f3ec')); });
         pts.forEach(function (p) { dotG[p.n].style.opacity = (!active || p.z === active) ? 1 : 0.2; });
@@ -966,7 +972,7 @@
       c.appendChild(svg);
       var side = h('div', { class: 'sside' });
       side.appendChild(h('p', { class: 'scl anim', style: '--d:.5s' }, 'Leaders agree three things'));
-      [['The rules', 'What counts as complex, and what counts as critical.'], ['The order', 'Zone 1 first, then 2, 3 and 4.'], ['The capacity', 'A rough range per squad, a few days each.']].forEach(function (t, i) {
+      [['The rules', 'What counts as complex, and what counts as critical.'], ['The order', 'Two easy squads first, to prove the path. Then zones 1, 2, 3 and 4.'], ['The capacity', 'A rough range per squad, a few days each.']].forEach(function (t, i) {
         side.appendChild(h('div', { class: 'tick anim', style: '--d:' + (0.8 + i * 0.35) + 's' }, h('i', {}, '\u2713'), h('div', {}, h('b', {}, t[0]), h('span', {}, t[1]))));
       });
       var shown = 0;
@@ -985,7 +991,7 @@
       left.appendChild(ol); c.appendChild(left);
       var right = h('div', { class: 'sright' });
       right.appendChild(h('p', { class: 'scl' }, 'What I need in place'));
-      [['The enablement team', 'Does the first few. Learns the traps.'], ['Central identity and the GitHub team', 'Named people, with dates.'], ['A named contact in each squad', 'Signs off their own move.']].forEach(function (t, i) { right.appendChild(h('div', { class: 'tick anim', style: '--d:' + (1.8 + i * 0.35) + 's' }, h('i', {}, '\u25cf'), h('div', {}, h('b', {}, t[0]), h('span', {}, t[1])))); });
+      [['The enablement team', 'Runs the first two, easy squads. Learns the traps.'], ['Central identity and the GitHub team', 'Named people, with availability.'], ['A named contact in each squad', 'Signs off their own move.']].forEach(function (t, i) { right.appendChild(h('div', { class: 'tick anim', style: '--d:' + (1.8 + i * 0.35) + 's' }, h('i', {}, '\u25cf'), h('div', {}, h('b', {}, t[0]), h('span', {}, t[1])))); });
       c.appendChild(right);
       c.appendChild(h('div', { class: 'env anim', style: '--d:3s' }, h('small', {}, 'Weekly update \u00b7 to every squad'), h('b', {}, 'The first two are across.'), h('span', {}, 'What we learned. What is next.')));
     })();
@@ -1028,7 +1034,7 @@
       left.appendChild(h('p', { class: 'dep anim', style: '--d:1.6s' }, h('b', {}, 'When the data differs:'), ' the options go to the named leader, early, with a date.')); c.appendChild(left);
       var right = h('div', { class: 'sright' });
       var ds = D2.delivery.squads[2];
-      right.appendChild(h('div', { class: 'safety bigsafe anim', style: '--d:1.2s' }, h('p', { class: 'scl' }, 'The safety net'), h('p', { class: 'cap' }, sn(ds.squad) + ': deploys and lead time, week by week.'), h('div', { class: 'sk' }, h('div', {}, h('span', {}, 'Deploys'), spark(ds.deploys, true)), h('div', {}, h('span', {}, 'Lead time'), spark(ds.lead_days, true)))));
+      right.appendChild(h('div', { class: 'safety bigsafe anim', style: '--d:1.2s' }, h('p', { class: 'scl' }, 'The safety net'), h('p', { class: 'cap' }, 'Live delivery data: deploys and lead time, week by week.'), h('div', { class: 'sk' }, h('div', {}, h('span', {}, 'Deploys'), spark(ds.deploys, true)), h('div', {}, h('span', {}, 'Lead time'), spark(ds.lead_days, true)))));
       c.appendChild(right);
     })();
 
@@ -1052,7 +1058,7 @@
         M[1][0].textContent = sn1.nNew + ' of 70 squads across' + (sn1.nSlip ? ', ' + sn1.nSlip + ' slipping.' : '.');
         M[1][1].textContent = sn1.slips.length ? 'Needs you: ' + slipTxt + '. Options and a date attached.' : 'Nothing needs you this week.';
         M[2][0].textContent = 'Next three weeks: about ' + soon70 + ' squads cut over.';
-        M[2][1].textContent = soon70 ? 'Identity and GitHub requests, with the dates we need them.' : 'No new requests.';
+        M[2][1].textContent = soon70 ? 'Identity and GitHub requests, with the availability we need.' : 'No new requests.';
         M[3][0].textContent = sn1.nNew + ' of 70 across. ' + (sn1.nSlip ? sn1.slips.length + (sn1.slips.length === 1 ? ' risk' : ' risks') + ', replanned.' : 'On track.');
         M[3][1].textContent = sn1.nSlip ? 'No decision needed yet. We say so if that changes.' : 'No decisions needed.';
       });
@@ -1139,7 +1145,7 @@
     st.stop = stopTimer;
     // asks
     var asks = h('div', { class: 'abs asks', style: 'left:90px;right:90px;top:' + (PT + 640) + 'px' },
-      ['Named owners and dates for central identity and the GitHub team.', 'Agree the scoring rules and the capacity range.', 'People for a small enablement team.'].map(function (t, i) { return h('div', { class: 'ask' }, h('b', {}, i + 1), h('span', {}, t)); }));
+      ['Named owners and availability for central identity and the GitHub team.', 'Agree the scoring rules and the capacity range.', 'People for a small enablement team.'].map(function (t, i) { return h('div', { class: 'ask' }, h('b', {}, i + 1), h('span', {}, t)); }));
     root.appendChild(h('div', { class: 'abs', style: 'left:90px;top:' + (PT + 600) + 'px;font:700 28px var(--sans);color:#064a4a;letter-spacing:.04em' }, 'THE ASK'));
     root.appendChild(asks);
 
