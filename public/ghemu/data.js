@@ -97,8 +97,8 @@ window.GHEMU_DATA = {
     "slip": { "deploys": 0.6, "lead_days": 1.4 }
   },
 
-  /* The programme over time: six keyframes on an 18-week line. Old to new counts come from schedules.steady. */
-  "story": {
+  /* The programme room: what each week feels like, in the first person. {squad} is the squad whose cutover week is 8. */
+  "room": {
     "weeks": 18,
     "phases": [
       { "from": 1,  "to": 2,  "name": "Collect" },
@@ -106,25 +106,25 @@ window.GHEMU_DATA = {
       { "from": 4,  "to": 16, "name": "Deliver" },
       { "from": 17, "to": 18, "name": "Retire" }
     ],
-    "frames": [
-      { "week": 1,  "mood": "ok",  "title": "The landscape comes in",
-        "what": "A read-only script runs. Squads see their own picture first.",
-        "to": "Every squad", "send": "What we are collecting, why, and when you will see it." },
-      { "week": 3,  "mood": "ok",  "title": "Rules and order agreed",
-        "what": "Leaders sign off the rules, the order and the capacity.",
-        "to": "Delivery group leads", "send": "One page: the order of work, and what each group is asked for." },
-      { "week": 5,  "mood": "ok",  "title": "First moves go well",
-        "what": "The first squads are rehearsed, cut over and verified.",
-        "to": "All squads, weekly", "send": "Three moved. What we learned. What is next." },
-      { "week": 8,  "mood": "bad", "title": "The data shows a gap",
-        "what": "The data differs from what a squad said: a personal token still runs a pipeline. One squad slips two weeks.",
-        "to": "Delivery group lead, then steering group", "send": "The gap, the cause, the revised date. Raised within days, not hidden." },
-      { "week": 12, "mood": "ok",  "title": "Settled rhythm",
-        "what": "Runbooks are written. Squads run their own moves with support.",
-        "to": "Senior leaders, fortnightly", "send": "Progress, risks, and the decisions we need." },
-      { "week": 17, "mood": "ok",  "title": "Old orgs retired",
-        "what": "Every squad is across. The old orgs are retired, not just copied.",
-        "to": "Everyone", "send": "What changed, what we learned, and thanks." }
+    "weekly": [
+      { "w": 1,  "mood": "ok",  "head": "I run the read-only script. First picture of every org, repo and account.", "to": "Every squad", "send": "What we are collecting, why, and when you will see it." },
+      { "w": 2,  "mood": "ok",  "head": "Squads confirm their own picture. I chase the gaps." },
+      { "w": 3,  "mood": "ok",  "head": "Leaders agree the rules, the order and the capacity.", "to": "Delivery group leads", "send": "One page: the order of work, and what each group is asked for." },
+      { "w": 4,  "mood": "ok",  "head": "The first squads go. I am in the room for both.", "to": "All squads", "send": "Weekly update: the first two are across. What we learned." },
+      { "w": 5,  "mood": "ok",  "head": "One more across. Everything the team learns goes into a runbook." },
+      { "w": 6,  "mood": "ok",  "head": "Runbooks drafted from the first three.", "to": "All squads", "send": "Weekly update: three across, runbook v1 is out." },
+      { "w": 7,  "mood": "ok",  "head": "Four squads this week. Squads start running their own moves, with us beside them." },
+      { "w": 8,  "mood": "bad", "head": "The data shows a personal token still running a pipeline in {squad}. The squad said it was ready.", "to": "Delivery group lead", "send": "The gap, the cause, and a revised date. Raised within days, not hidden." },
+      { "w": 9,  "mood": "ok",  "head": "Plan updated, not hidden. {squad} moves two weeks later. Nothing else shifts." },
+      { "w": 10, "mood": "ok",  "head": "The steering group hears it from me first, with the fix.", "to": "Steering group", "send": "What went wrong, what we changed, and the revised plan." },
+      { "w": 11, "mood": "ok",  "head": "Back to a steady rhythm: two or three squads a week." },
+      { "w": 12, "mood": "ok",  "head": "Two more across. The report matches the data again.", "to": "Senior leaders", "send": "Fortnightly: progress, risks, and the decisions we need." },
+      { "w": 13, "mood": "ok",  "head": "A lighter week. I use it to clear the small blockers." },
+      { "w": 14, "mood": "ok",  "head": "Three across. Squads now do most of it themselves.", "to": "Senior leaders", "send": "Fortnightly: on track, one risk closed." },
+      { "w": 15, "mood": "ok",  "head": "Three across. The old orgs start to go quiet." },
+      { "w": 16, "mood": "ok",  "head": "The last squads cross. I check every one against the data." },
+      { "w": 17, "mood": "ok",  "head": "The old orgs are retired, not just copied.", "to": "Everyone", "send": "What changed, what we learned, and thank you." },
+      { "w": 18, "mood": "ok",  "head": "Lessons go into the next plan. The landscape stays current." }
     ]
   },
 

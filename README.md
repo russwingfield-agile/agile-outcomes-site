@@ -51,3 +51,5 @@ A single pannable page Russ presents from a screen share: eleven stations on one
 Presenter notes live in `presenter-notes.md` at the repo root, outside `public/`, so they are never served. The page has no timer or notes overlay, so nothing leaks into a screen share.
 
 The stations sit on a ring, in talk order clockwise from the top, around a central map (key `M`, the diamond at the top of the right-hand rail, or `#map`). The map shows all eleven stations; click one to fly to it. The centre is the landscape dataset, with lines to the stations that use it.
+
+Talk structure: 1 The approach, 2 Why, 3 Running it week by week (the main piece: a week scrubber, drag or Play, drives the estate in four zones, a first-person line for each week, the old-to-new counts and what has been sent), 4 Pace and the ask. Stations B1 to B7 are backup detail (what moves, build the landscape, order of work, delivery team, reporting, communicating, first three weeks), reachable from the map. The week-by-week script is `room` in `data.js`.

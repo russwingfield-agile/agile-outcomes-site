@@ -300,17 +300,17 @@
   var MAPTXT = [
     ['The approach', 'Know what we have. Then move it safely.'],
     ['Why we are doing this', 'Risk and control, not new features.'],
+    ['Running it, week by week', 'What it feels like to have this programme run, from week 1 to retirement.'],
+    ['Pace, and the ask', 'How fast we can go, and what we need.'],
     ['What moves', 'Four things move, and what we assume about them.'],
     ['Build the landscape', 'Discover first. Confirm second.'],
     ['The order of work', 'Who goes first, and why.'],
     ['How we organise', 'An enablement team, and two ways to run it.'],
     ['Reporting and decisions', 'The same data, rerun every week.'],
     ['Communicating progress', 'How everyone stays informed.'],
-    ['The first three weeks', 'What gets done before the first migration.'],
-    ['The programme over time', 'Going well, off plan, and the data moving.'],
-    ['Pace, and the ask', 'How fast we can go, and what we need.']
+    ['The first three weeks', 'What gets done before the first migration.']
   ];
-  var DATA_LINKED = [3, 4, 6, 8];
+  var DATA_LINKED = [2, 5, 6, 8, 10];
   var mapNodes = null, onMap = false, mapCaption = null, MAP_DEFAULT = 'The landscape runs through the whole programme.';
   function mapMark() { if (mapNodes) mapNodes.forEach(function (b, i) { if (i === current && !onMap) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
   function goMap() {
@@ -332,12 +332,12 @@
     card.appendChild(mapCaption);
     function say(t) { mapCaption.textContent = t || MAP_DEFAULT; }
     var hub = h('button', { type: 'button', class: 'mhub', style: 'left:' + CX + 'px;top:' + CY + 'px', 'aria-label': 'The landscape. Go to the order of work.' }, h('b', {}, 'The landscape'), h('span', {}, 'one dataset, rerun weekly'));
-    hub.addEventListener('click', function () { goTo(4); });
+    hub.addEventListener('click', function () { goTo(stations.indexOf(document.getElementById('s5'))); });
     hub.addEventListener('mouseenter', function () { say('One dataset. Built once, then rerun to guide progress and decisions.'); });
     hub.addEventListener('mouseleave', function () { say(); });
     card.appendChild(hub);
     mapNodes = MAPTXT.map(function (t, i) {
-      var b = h('button', { type: 'button', class: 'mnode' + (DATA_LINKED.indexOf(i) >= 0 ? ' data' : ''), style: 'left:' + pos[i].x + 'px;top:' + pos[i].y + 'px', 'aria-label': 'Station ' + (i + 1) + ': ' + t[0] }, h('b', {}, i + 1), h('span', {}, t[0]));
+      var b = h('button', { type: 'button', class: 'mnode' + (DATA_LINKED.indexOf(i) >= 0 ? ' data' : '') + (i >= 4 ? ' bk' : ''), style: 'left:' + pos[i].x + 'px;top:' + pos[i].y + 'px', 'aria-label': 'Station ' + (i + 1) + ': ' + t[0] }, h('b', {}, i + 1), h('span', {}, t[0]));
       b.addEventListener('click', function () { goTo(i); });
       b.addEventListener('mouseenter', function () { say(t[1]); });
       b.addEventListener('focus', function () { say(t[1]); });
@@ -792,64 +792,96 @@
   }
 
 
-  /* ---------- station: the programme over time ---------- */
-  var STORY = null;
-  function buildStory() {
-    if (STORY && STORY.stop) STORY.stop();
-    var cfg = D.story, root = $('#story'); root.innerHTML = '';
-    var st = { i: 0, timer: null }; STORY = st;
-    var sc = D.schedules.steady, total = SQUADS.length;
-    function cum(week) { var n = 0; Object.keys(sc.cutover).forEach(function (w) { if (+w <= week) n += sc.cutover[w]; }); return Math.min(n, total); }
-    var LW = 1740, X = function (w) { return (w - 1) * LW / cfg.weeks; };
-    // timeline
-    var tl = h('div', { class: 'stl' });
-    cfg.phases.forEach(function (p) { tl.appendChild(h('div', { class: 'ph', style: 'left:' + X(p.from) + 'px;width:' + ((p.to - p.from + 1) * LW / cfg.weeks - 6) + 'px' }, p.name)); });
-    var marks = cfg.frames.map(function (f, i) {
-      var b = h('button', { type: 'button', class: 'mk ' + f.mood, style: 'left:' + (X(f.week) + LW / cfg.weeks / 2) + 'px', 'aria-label': 'Week ' + f.week + ': ' + f.title }, h('b', {}, f.week), h('span', {}, f.mood === 'bad' ? 'Not to plan' : ''));
-      b.addEventListener('click', function () { st.stop(); show(i); });
-      tl.appendChild(b); return b;
-    });
-    tl.appendChild(h('div', { class: 'wl' }, 'Week'));
-    root.appendChild(tl);
-    var body = h('div', { class: 'sbody' }); root.appendChild(body);
-    var play = h('button', { type: 'button', class: 'btn go sp' }, '\u25b6 Play');
-    root.appendChild(play);
-    function show(i) {
-      st.i = i; var f = cfg.frames[i], n = cum(f.week);
-      marks.forEach(function (m, j) { m.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
-      body.innerHTML = '';
-      body.className = 'sbody ' + f.mood;
-      body.appendChild(h('div', { class: 'scol' },
-        h('div', { class: 'swk' }, 'Week ' + f.week, h('em', {}, f.mood === 'bad' ? 'Not to plan' : 'Going well')),
-        h('h3', {}, f.title), h('p', {}, f.what)));
-      body.appendChild(h('div', { class: 'scol mail' },
-        h('div', { class: 'swk' }, 'What we send'),
-        h('div', { class: 'to' }, 'To: ' + f.to), h('p', {}, f.send)));
-      // data: old to new
-      var grid = h('div', { class: 'sg' });
-      for (var k = 0; k < total; k++) grid.appendChild(h('i', { class: k < total - n ? 'old' : 'new' }));
-      var xs = [];
-      for (var w = 1; w <= cfg.weeks; w++) xs.push(cum(w));
-      var LWd = 480, LH = 110, PD = 12;
-      var pts = xs.map(function (v, w) { return (PD + w * (LWd - 2 * PD) / (cfg.weeks - 1)) + ',' + (LH - 8 - v / total * (LH - 16)); }).join(' ');
-      var cx = PD + (f.week - 1) * (LWd - 2 * PD) / (cfg.weeks - 1), cy = LH - 8 - n / total * (LH - 16);
-      var line = s('svg', { viewBox: '0 0 ' + LWd + ' ' + LH, class: 'sl', 'aria-hidden': 'true' },
-        s('polyline', { points: pts, fill: 'none', stroke: '#8d856f', 'stroke-width': 4, 'stroke-linejoin': 'round' }),
-        s('polyline', { points: pts.split(' ').slice(0, f.week).join(' '), fill: 'none', stroke: f.mood === 'bad' ? '#a85d00' : '#0b6b6b', 'stroke-width': 6, 'stroke-linejoin': 'round' }),
-        s('circle', { cx: cx, cy: cy, r: 9, fill: f.mood === 'bad' ? '#a85d00' : '#0b6b6b' }));
-      body.appendChild(h('div', { class: 'scol data' },
-        h('div', { class: 'swk' }, 'The data moves'),
-        h('div', { class: 'cnt' }, h('b', {}, total - n), ' old', h('span', {}, '\u2192'), h('b', { class: 'nw' }, n), ' new'),
-        grid, line));
+  /* ---------- the programme room: what running it feels like, week by week ---------- */
+  var ROOM = null;
+  function buildRoom() {
+    if (ROOM && ROOM.stop) ROOM.stop();
+    var cfg = D.room, root = $('#room'); root.innerHTML = '';
+    var st = { week: 1, timer: null }; ROOM = st;
+    // order the squads as the agreed rules would (cohorts on), without disturbing the quadrant's own state
+    var keep = SQUADS.map(function (q) { return [q.zone, q.rank, q.wave, q.cx, q.dragged, q.dragger]; });
+    compute({ weights: JSON.parse(JSON.stringify(D.weights)), cap: 99, cohorts: true, split: new Set(D.split_cohorts || []) });
+    var sch = makeSchedule('steady'), order = sch.order.slice();
+    var zoneOf = {}; order.forEach(function (q) { zoneOf[q.squad] = q.zone; });
+    SQUADS.forEach(function (q, i) { q.zone = keep[i][0]; q.rank = keep[i][1]; q.wave = keep[i][2]; q.cx = keep[i][3]; q.dragged = keep[i][4]; q.dragger = keep[i][5]; });
+    var cw = {}; order.forEach(function (q) { cw[q.squad] = sch.cw[q.squad]; });
+    // the incident: the first squad due in week 8 slips two weeks
+    var bad = order.filter(function (q) { return cw[q.squad] === 8 && !/Identity|Admin/.test(q.squad); })[0] || order[Math.floor(order.length / 2)];
+    cw[bad.squad] += 2;
+    var RET = sch.sc.retired_week, PREP = sch.sc.rehearse_weeks_before;
+    function stat(name, w) { // 0 collected, 1 rehearsing, 2 cutover, 3 verified, 4 retired
+      if (w >= RET) return 4; var c = cw[name];
+      if (w > c) return 3; if (w === c) return 2; if (w >= c - PREP) return 1; return 0;
     }
+    function fill(t) { return t.replace('{squad}', sn(bad.squad)); }
+    var ZN = { 1: 'Hardest, safest', 2: 'Easy, low risk', 3: 'Easy, critical', 4: 'Hard, critical' };
+
+    // scrubber
+    var slider = h('input', { type: 'range', min: 1, max: cfg.weeks, step: 1, value: 1, class: 'rsl', 'aria-label': 'Week of the programme' });
+    var strip = h('div', { class: 'rstrip' });
+    cfg.phases.forEach(function (p) { strip.appendChild(h('div', { class: 'rph', style: 'left:' + ((p.from - 1) / cfg.weeks * 100) + '%;width:calc(' + ((p.to - p.from + 1) / cfg.weeks * 100) + '% - 6px)' }, p.name)); });
+    var ticks = h('div', { class: 'rtk' });
+    cfg.weekly.forEach(function (wk) { ticks.appendChild(h('span', { class: wk.mood === 'bad' ? 'bad' : (wk.send ? 'snd' : '') }, wk.w)); });
+    var play = h('button', { type: 'button', class: 'btn go rplay' }, '\u25b6 Play');
+    root.appendChild(h('div', { class: 'rbar' }, h('div', { class: 'rsw' }, strip, slider, ticks), play));
+
+    // left: the estate in four zones
+    var estate = h('div', { class: 'rest' });
+    var boxes = {}, dots = {};
+    [3, 4, 2, 1].forEach(function (z) {
+      var box = h('div', { class: 'rz' }, h('div', { class: 'rzt' }, h('b', {}, z), ' ' + ZN[z]), h('div', { class: 'rzd' }));
+      estate.appendChild(box); boxes[z] = $('.rzd', box);
+    });
+    order.forEach(function (q) {
+      var d = h('i', { class: 'dt', title: q.squad }); dots[q.squad] = d; boxes[zoneOf[q.squad]].appendChild(d);
+    });
+    root.appendChild(estate);
+
+    // right: this week, counters, sent
+    var right = h('div', { class: 'rright' });
+    var card = h('div', { class: 'rcard' }), counts = h('div', { class: 'rcnt' }), feed = h('div', { class: 'rfeed' });
+    right.appendChild(card); right.appendChild(counts); right.appendChild(feed);
+    root.appendChild(right);
+
+    function show(w) {
+      st.week = w; slider.value = w;
+      var cur = cfg.weekly[w - 1];
+      ticks.childNodes.forEach(function (t, i) { t.className = (cfg.weekly[i].mood === 'bad' ? 'bad ' : (cfg.weekly[i].send ? 'snd ' : '')) + (i + 1 === w ? 'on' : ''); });
+      // estate
+      var nNew = 0, movers = [], slip = null;
+      order.forEach(function (q) {
+        var s2 = w < 3 ? 0 : stat(q.squad, w), d = dots[q.squad];
+        d.className = 'dt s' + s2 + (w < 3 ? ' pre' : '') + (q.squad === bad.squad && w >= 8 && w < cw[bad.squad] + 1 ? ' warn' : '');
+        if (s2 >= 3) nNew++;
+        if (w >= 3 && cw[q.squad] === w) movers.push(sn(q.squad));
+        if (q.squad === bad.squad && w >= 8 && w <= cw[bad.squad]) slip = sn(q.squad);
+      });
+      // this week
+      card.innerHTML = '';
+      card.className = 'rcard ' + cur.mood;
+      card.appendChild(h('div', { class: 'rwk' }, 'Week ' + w, h('em', {}, cur.mood === 'bad' ? 'Not to plan' : 'Going well')));
+      card.appendChild(h('p', {}, fill(cur.head)));
+      card.appendChild(h('div', { class: 'rmv' }, movers.length ? [h('b', {}, 'Across this week: '), movers.join(', ')] : (w < 3 ? 'Nothing has moved yet.' : 'No cutovers this week.')));
+      // counters
+      counts.innerHTML = '';
+      counts.appendChild(h('div', {}, h('b', {}, order.length - nNew), h('span', {}, 'in old orgs')));
+      counts.appendChild(h('div', { class: 'nw' }, h('b', {}, nNew), h('span', {}, 'in the new enterprise')));
+      counts.appendChild(h('div', { class: slip ? 'sl' : '' }, h('b', {}, slip ? 1 : 0), h('span', {}, 'slipping')));
+      // sent feed
+      feed.innerHTML = ''; feed.appendChild(h('div', { class: 'rwk' }, 'What I have sent'));
+      var sent = cfg.weekly.filter(function (x) { return x.send && x.w <= w; }).slice(-3).reverse();
+      if (!sent.length) feed.appendChild(h('div', { class: 'rmsg none' }, 'Nothing yet.'));
+      sent.forEach(function (x) { feed.appendChild(h('div', { class: 'rmsg' + (x.w === w ? ' now' : '') }, h('b', {}, 'Week ' + x.w + ' \u00b7 ' + x.to), h('span', {}, fill(x.send)))); });
+    }
+    slider.addEventListener('input', function () { st.stop(); show(+slider.value); });
     st.stop = function () { if (st.timer) { clearInterval(st.timer); st.timer = null; } play.textContent = '\u25b6 Play'; };
     play.addEventListener('click', function () {
       if (st.timer) { st.stop(); return; }
       play.textContent = '\u25a0 Stop';
-      if (st.i >= cfg.frames.length - 1) show(0);
-      st.timer = setInterval(function () { if (st.i >= cfg.frames.length - 1) { st.stop(); return; } show(st.i + 1); }, 3200);
+      if (st.week >= cfg.weeks) show(1);
+      st.timer = setInterval(function () { if (st.week >= cfg.weeks) { st.stop(); return; } show(st.week + 1); }, 1800);
     });
-    show(0);
+    show(1);
   }
 
   /* ---------- station 11: old org to new, pace, asks ---------- */
@@ -961,8 +993,8 @@
   function resetModels() {
     safe(function () { if (QUAD && QUAD.stop) QUAD.stop(); }, 'stop');
     safe(function () { if (PACE && PACE.stop) PACE.stop(); }, 'stop');
-    safe(function () { if (STORY && STORY.stop) STORY.stop(); }, 'stop');
-    safe(buildQuadrant, 'quadrant'); safe(buildHub, 'hub'); safe(buildReport, 'report'); safe(buildWeeks, 'weeks'); safe(buildStory, 'story'); safe(buildPace, 'pace');
+    safe(function () { if (ROOM && ROOM.stop) ROOM.stop(); }, 'stop');
+    safe(buildQuadrant, 'quadrant'); safe(buildHub, 'hub'); safe(buildReport, 'report'); safe(buildWeeks, 'weeks'); safe(buildRoom, 'room'); safe(buildPace, 'pace');
   }
   resetModels();
   addEventListener('beforeprint', resetModels);
