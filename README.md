@@ -49,3 +49,5 @@ A single pannable page Russ presents from a screen share: ten stations on one ca
 - Defaults chosen so the story holds: complexity line 50, critical from 3, the Summit cohort split by leaders (otherwise Summit is dragged later by Tide and Umbra). Change both in `data.js`.
 
 Presenter notes live in `presenter-notes.md` at the repo root, outside `public/`, so they are never served. The page has no timer or notes overlay, so nothing leaks into a screen share.
+
+The stations sit on a ring, in talk order clockwise from the top, around a central map (key `M`, the diamond at the top of the right-hand rail, or `#map`). The map shows all ten stations; click one to fly to it. The centre is the landscape dataset, with lines to the stations that use it.

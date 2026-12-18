@@ -151,32 +151,24 @@
 
   /* ---------- station layout and camera ---------- */
   var SW = 1920, SH = 1080, GX = 2300, GY = 1500;
-  var WOB = [0, 120, -60, 100, 80, -80, 120, -40, 0, 100, -60];
   var stations = $$('.station');
   var N = stations.length;
   var viewport = $('#viewport'), world = $('#world');
+  // the stations sit on a ring around a central map; the talk runs clockwise from the top
+  var RX = 5200, RY = 3000, OX = RX + SW, OY = RY + SH;
   var rects = stations.map(function (el, i) {
-    var row = i < 4 ? 0 : (i < 8 ? 1 : 2);
-    var c = row === 0 ? i : (row === 1 ? 7 - i : i - 8);
-    var r = { x: c * GX, y: row * GY + WOB[i], w: SW, h: SH };
+    var a = (-90 + i * 360 / N) * Math.PI / 180;
+    var cx = OX + RX * Math.cos(a), cy = OY + RY * Math.sin(a);
+    var r = { x: cx - SW / 2, y: cy - SH / 2, w: SW, h: SH, cx: cx, cy: cy };
     el.style.left = r.x + 'px'; el.style.top = r.y + 'px';
-    r.cx = r.x + SW / 2; r.cy = r.y + SH / 2;
     return r;
   });
+  var mapRect = { x: OX - SW / 2, y: OY - SH / 2, w: SW, h: SH, cx: OX, cy: OY };
   var titles = stations.map(function (el) { var t = $('h1,h2', el); return t ? t.textContent.replace(/\s+/g, ' ').trim() : ''; });
 
   safe(function () {
     var svg = $('#path'), d = '';
-    for (var i = 0; i < N - 1; i++) {
-      var a = rects[i], b = rects[i + 1];
-      if (Math.abs(a.y - b.y) > 700) { // row change: bottom centre to top centre
-        d += 'M' + a.cx + ',' + (a.y + SH) + ' C' + a.cx + ',' + (a.y + SH + 260) + ' ' + b.cx + ',' + (b.y - 260) + ' ' + b.cx + ',' + b.y + ' ';
-      } else if (b.x > a.x) {
-        d += 'M' + (a.x + SW) + ',' + a.cy + ' C' + (a.x + SW + 200) + ',' + a.cy + ' ' + (b.x - 200) + ',' + b.cy + ' ' + b.x + ',' + b.cy + ' ';
-      } else {
-        d += 'M' + a.x + ',' + a.cy + ' C' + (a.x - 200) + ',' + a.cy + ' ' + (b.x + SW + 200) + ',' + b.cy + ' ' + (b.x + SW) + ',' + b.cy + ' ';
-      }
-    }
+    for (var i = 0; i < N - 1; i++) d += 'M' + rects[i].cx + ',' + rects[i].cy + ' L' + rects[i + 1].cx + ',' + rects[i + 1].cy + ' ';
     svg.appendChild(s('path', { d: d }));
   }, 'path');
 
@@ -221,7 +213,7 @@
   }
   function goTo(i, instant) {
     i = clamp(i, 0, N - 1);
-    overview = false;
+    overview = false; onMap = false;
     current = i; markRail(); onStationChange();
     flyTo(stationTarget(i), instant ? 0 : 820, function () { activate(i); });
     if (reduce || instant) activate(i);
@@ -264,6 +256,7 @@
     if (cam.k < fitStationK() * 0.6) {
       var el = e.target.closest('.station');
       if (el) { e.preventDefault(); e.stopPropagation(); goTo(stations.indexOf(el)); }
+      else if (e.target.closest('.mapcard')) { e.preventDefault(); e.stopPropagation(); goMap(); }
     }
   }, true);
   viewport.addEventListener('wheel', function (e) {
@@ -300,7 +293,63 @@
     b.addEventListener('click', function () { goTo(i); b.blur(); });
     rail.appendChild(b); return b;
   });
-  function markRail() { railBtns.forEach(function (b, i) { if (i === current) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
+  function markRail() { mapMark(); railBtns.forEach(function (b, i) { if (i === current) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
+
+
+  /* ---------- the central map: how the whole thing fits together ---------- */
+  var MAPTXT = [
+    ['The approach', 'Know what we have. Then move it safely.'],
+    ['Why we are doing this', 'Risk and control, not new features.'],
+    ['What moves', 'Four things move, and what we assume about them.'],
+    ['Build the landscape', 'Discover first. Confirm second.'],
+    ['The order of work', 'Who goes first, and why.'],
+    ['How we organise', 'An enablement team, and two ways to run it.'],
+    ['Reporting and decisions', 'The same data, rerun every week.'],
+    ['Communicating progress', 'How everyone stays informed.'],
+    ['The first three weeks', 'What gets done before the first migration.'],
+    ['Pace, and the ask', 'How fast we can go, and what we need.']
+  ];
+  var DATA_LINKED = [3, 4, 6, 8];
+  var mapNodes = null, onMap = false, mapCaption = null, MAP_DEFAULT = 'The landscape runs through the whole programme.';
+  function mapMark() { if (mapNodes) mapNodes.forEach(function (b, i) { if (i === current && !onMap) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
+  function goMap() {
+    overview = false; onMap = true; mapMark();
+    stations.forEach(function (el) { el.classList.remove('active'); });
+    flyTo({ x: mapRect.cx, y: mapRect.cy, k: fitStationK() }, 820);
+  }
+  safe(function () {
+    if (MAPTXT.length !== N) return;
+    var card = h('section', { class: 'mapcard', id: 'programme-map', 'aria-label': 'Map of the whole programme', style: 'left:' + mapRect.x + 'px;top:' + mapRect.y + 'px' });
+    card.appendChild(h('header', { class: 'sh' }, h('span', { class: 'tag' }, '\u25ce'), h('h2', {}, 'How it fits together')));
+    var CX = SW / 2, CY = 560, MRX = 700, MRY = 350;
+    var pos = MAPTXT.map(function (_, i) { var an = (-90 + i * 360 / N) * Math.PI / 180; return { x: CX + MRX * Math.cos(an), y: CY + MRY * Math.sin(an) }; });
+    var svg = s('svg', { width: SW, height: SH, viewBox: '0 0 ' + SW + ' ' + SH, style: 'position:absolute;left:0;top:0;pointer-events:none', 'aria-hidden': 'true' });
+    svg.appendChild(s('ellipse', { cx: CX, cy: CY, rx: MRX, ry: MRY, fill: 'none', stroke: '#c9c0aa', 'stroke-width': 4, 'stroke-dasharray': '4 14', 'stroke-linecap': 'round' }));
+    DATA_LINKED.forEach(function (i) { svg.appendChild(s('line', { x1: CX, y1: CY, x2: pos[i].x, y2: pos[i].y, stroke: '#0b6b6b', 'stroke-width': 5, 'stroke-opacity': 0.55 })); });
+    card.appendChild(svg);
+    mapCaption = h('p', { class: 'mapcap' }, MAP_DEFAULT);
+    card.appendChild(mapCaption);
+    function say(t) { mapCaption.textContent = t || MAP_DEFAULT; }
+    var hub = h('button', { type: 'button', class: 'mhub', style: 'left:' + CX + 'px;top:' + CY + 'px', 'aria-label': 'The landscape. Go to the order of work.' }, h('b', {}, 'The landscape'), h('span', {}, 'one dataset, rerun weekly'));
+    hub.addEventListener('click', function () { goTo(4); });
+    hub.addEventListener('mouseenter', function () { say('One dataset. Built once, then rerun to guide progress and decisions.'); });
+    hub.addEventListener('mouseleave', function () { say(); });
+    card.appendChild(hub);
+    mapNodes = MAPTXT.map(function (t, i) {
+      var b = h('button', { type: 'button', class: 'mnode' + (DATA_LINKED.indexOf(i) >= 0 ? ' data' : ''), style: 'left:' + pos[i].x + 'px;top:' + pos[i].y + 'px', 'aria-label': 'Station ' + (i + 1) + ': ' + t[0] }, h('b', {}, i + 1), h('span', {}, t[0]));
+      b.addEventListener('click', function () { goTo(i); });
+      b.addEventListener('mouseenter', function () { say(t[1]); });
+      b.addEventListener('focus', function () { say(t[1]); });
+      b.addEventListener('mouseleave', function () { say(); });
+      b.addEventListener('blur', function () { say(); });
+      card.appendChild(b); return b;
+    });
+    world.appendChild(card);
+    var rm = h('button', { type: 'button', class: 'rm', 'aria-label': 'Map of the whole programme', title: 'Map' }, h('i'));
+    rm.addEventListener('click', function () { goMap(); rm.blur(); });
+    rail.insertBefore(rm, rail.firstChild);
+    mapMark();
+  }, 'map');
 
   var helpEl = $('#keys-help');
   function onStationChange() {}
@@ -314,6 +363,7 @@
     if (k === 'ArrowRight' || k === 'PageDown' || k === 'ArrowDown') { e.preventDefault(); next(); }
     else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp') { e.preventDefault(); prev(); }
     else if (k === ' ' || k === 'Spacebar') { if (kb) return; e.preventDefault(); next(); }
+    else if (k === 'm' || k === 'M') { goMap(); }
     else if (k === 'Escape') { e.preventDefault(); toggleOverview(); }
     else if (k === 'Home') { e.preventDefault(); goTo(0); }
     else if (k === 'End') { e.preventDefault(); goTo(N - 1); }
@@ -857,6 +907,6 @@
   // static meter and other bits need nothing. Start on station 1.
   safe(function () { var t = stationTarget(0); cam.x = t.x; cam.y = t.y; cam.k = t.k; apply(); activate(0); markRail(); }, 'start');
   // jump straight to a station with #5 in the address, handy for testing
-  safe(function () { var m = /^#(\d+)$/.exec(location.hash); if (m && +m[1] >= 1 && +m[1] <= N) goTo(+m[1] - 1, true); }, 'hash');
+  safe(function () { var m = /^#(\d+)$/.exec(location.hash); if (m && +m[1] >= 1 && +m[1] <= N) goTo(+m[1] - 1, true); else if (location.hash === '#map') { goMap(); } }, 'hash');
   window.ghemu = { goTo: goTo, overview: toggleOverview };
 })();
