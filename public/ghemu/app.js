@@ -160,7 +160,7 @@
   var rects = [], xa = 0, xb = SW + GAP;
   stations.forEach(function (el, i) {
     var rowB = el.getAttribute('data-row') === 'b', x, y;
-    if (rowB) { x = xb; y = ROWB; xb += SW + GAP; } else { x = xa; y = 0; xa += SW + ((isScene[i] && isScene[i + 1]) ? 0 : GAP); }
+    if (rowB) { var s21 = document.getElementById('s21'); x = s21 ? rects[stations.indexOf(s21)].x : xb; y = ROWB; xb += SW + GAP; } else { x = xa; y = 0; xa += SW + ((isScene[i] && isScene[i + 1]) ? 0 : GAP); }
     el.style.left = x + 'px'; el.style.top = y + 'px';
     rects.push({ x: x, y: y, w: SW, h: SH, cx: x + SW / 2, cy: y + SH / 2, rowB: rowB });
   });
@@ -220,7 +220,8 @@
     flyTo(stationTarget(i), instant ? 0 : 820, function () { activate(i); });
     if (reduce || instant) activate(i);
   }
-  function next() { goTo(overview ? current : Math.min(current + 1, N - 1)); }
+  function lastA() { var n = N - 1; while (n > 0 && rects[n].rowB) n--; return n; }
+  function next() { if (!overview && !rects[current].rowB && current >= lastA()) return; goTo(overview ? current : Math.min(current + 1, N - 1)); }
   function prev() { goTo(overview ? current : Math.max(current - 1, 0)); }
   function toggleOverview() {
     if (overview) { goTo(current); return; }
@@ -314,7 +315,8 @@
     else if (k === ' ' || k === 'Spacebar') { if (kb) return; e.preventDefault(); next(); }
     else if (k === 'Escape') { e.preventDefault(); toggleOverview(); }
     else if (k === 'Home') { e.preventDefault(); goTo(0); }
-    else if (k === 'End') { e.preventDefault(); goTo(N - 1); }
+    else if (k === 'End') { e.preventDefault(); goTo(lastA()); }
+    else if (k === 'l' || k === 'L') { e.preventDefault(); var ls = stations.indexOf(document.getElementById('s30')); if (ls >= 0) goTo(rects[current].rowB ? 3 : ls); }
     else if (/^[0-9]$/.test(k)) {
       if (t && t.tagName === 'INPUT' && t.type !== 'range') return;
       digitBuf += k; clearTimeout(digitT);
@@ -865,6 +867,56 @@
     if (wk !== HUD.last) hudWeek(wk);
     SCENES.forEach(function (si) { var p = (cam.x - rects[si].cx) / SW; if (Math.abs(p) < 1.6) stations[si].style.setProperty('--p', p.toFixed(3)); });
   }
+
+  /* ---------- backup: the landscape once the scripts have run (illustrative) ---------- */
+  function buildLandscape() {
+    var c = $('#s30-c'); if (!c) return; c.innerHTML = '';
+    var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    c.appendChild(h('p', { class: 'scs' }, 'What comes back before anyone confirms it. Each dot is about four repos.'));
+    var W = 1180, H = 600;
+    var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'ls-svg', role: 'img', 'aria-label': 'Orgs as bubbles of repos. Most match. Some are flagged for a check. A few have no owner.' });
+    var ORGS = [
+      ['Submissions', 150, 150, 92, 46], ['Usage', 380, 110, 70, 26], ['Discovery', 560, 170, 86, 40], ['Entitlements', 800, 120, 78, 34], ['Reader', 1020, 175, 84, 38],
+      ['Data Feeds', 230, 390, 96, 50], ['Accessibility', 470, 430, 66, 22], ['Identity', 690, 400, 80, 36], ['Content API', 930, 430, 88, 42], ['Search', 1070, 330, 40, 10]
+    ];
+    var links = [], tallies = { dots: 0, flag: 0, none: 0 }, delay = 0.3, PA = [];
+    ORGS.forEach(function (o, oi) {
+      var g = s('g', { class: 'ls-org anim', style: '--d:' + (0.2 + oi * 0.18) + 's' });
+      g.appendChild(s('circle', { cx: o[1], cy: o[2], r: o[3], class: 'ls-bub' }));
+      for (var i = 0; i < o[4]; i++) {
+        var rr = 9.5 * Math.sqrt(i + 0.6), an = i * 2.39996 + oi, x = o[1] + rr * Math.cos(an), y = o[2] + rr * Math.sin(an), f = rnd();
+        var cls = f < 0.07 ? 'ls-d none' : (f < 0.24 ? 'ls-d flag' : 'ls-d ok');
+        tallies.dots++; if (f < 0.07) tallies.none++; else if (f < 0.24) tallies.flag++;
+        g.appendChild(s('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 4.6, class: cls, style: '--t:' + (1.6 + rnd() * 1.4).toFixed(2) + 's' }));
+      }
+      g.appendChild(s('text', { x: o[1], y: o[2] + o[3] + 28, 'text-anchor': 'middle', class: 'ls-lbl' }, o[0]));
+      svg.appendChild(g);
+    });
+    // personal accounts: small squares outside the bubbles, each tied to an org
+    [[0, 200, 3], [0, 250, 3], [1, 330, 2], [2, 250, 3], [3, 330, 2], [4, 345, 3], [5, 160, 3], [5, 215, 2], [6, 210, 2], [7, 320, 3], [8, 255, 3], [9, 320, 2]].forEach(function (p, i) {
+      var o = ORGS[p[0]], an = p[1] * Math.PI / 180, d = o[3] + 30;
+      for (var k = 0; k < p[2]; k++) {
+        var a2 = an + (k - (p[2] - 1) / 2) * 0.28, px = o[1] + d * Math.cos(a2), py = o[2] + d * Math.sin(a2);
+        svg.insertBefore(s('line', { x1: px.toFixed(1), y1: py.toFixed(1), x2: o[1] + o[3] * Math.cos(a2), y2: o[2] + o[3] * Math.sin(a2), class: 'ls-ln anim', style: '--d:' + (2.2 + i * 0.08) + 's' }), svg.firstChild);
+        svg.appendChild(s('rect', { x: px - 6, y: py - 6, width: 12, height: 12, rx: 2, class: 'ls-p anim', style: '--d:' + (2.0 + i * 0.08) + 's' }));
+      }
+    });
+    c.appendChild(svg);
+    var side = h('div', { class: 'ls-side' });
+    side.appendChild(h('p', { class: 'scl anim', style: '--d:.3s' }, 'What the scripts find'));
+    [['10', 'orgs'], ['1,380', 'repos'], ['3,100', 'identities'], ['180', 'service accounts and tokens']].forEach(function (t, i) {
+      side.appendChild(h('div', { class: 'ls-num anim', style: '--d:' + (0.5 + i * 0.2) + 's' }, h('b', {}, t[0]), h('span', {}, t[1])));
+    });
+    side.appendChild(h('p', { class: 'scl anim', style: '--d:2.2s' }, 'What the reconciliation flags'));
+    var key = h('ul', { class: 'ls-key' });
+    [['ok', 'Matches the squad\u2019s own picture'], ['flag', 'Needs a quick check'], ['none', 'No owner found']].forEach(function (t, i) {
+      key.appendChild(h('li', { class: 'anim', style: '--d:' + (2.4 + i * 0.2) + 's' }, h('i', { class: t[0] }), t[1]));
+    });
+    side.appendChild(key);
+    side.appendChild(h('p', { class: 'cap anim', style: '--d:3.1s' }, 'Squares are personal accounts, tied to the org they work in. Illustrative.'));
+    c.appendChild(side);
+  }
+
   function buildScenes() {
     var D2 = D, W0 = 1740;
     function sc(id) { var el = $('#' + id + '-c'); el.innerHTML = ''; return el; }
@@ -1138,7 +1190,7 @@
       ['Lessons go into the next plan.', 'The landscape stays current: the same data, rerun.'].forEach(function (t, i) { c.appendChild(h('div', { class: 'tick anim', style: '--d:' + (1.6 + i * 0.35) + 's' }, h('i', {}, '\u2713'), h('div', {}, h('b', {}, t)))); });
     })();
   }
-  function buildTimeline() { buildProg(); buildHud(); buildScenes(); hudWeek(1); hudTick(); }
+  function buildTimeline() { buildProg(); buildHud(); buildScenes(); safe(buildLandscape, 'landscape'); hudWeek(1); hudTick(); }
 
   /* ---------- station 11: old org to new, pace, asks ---------- */
   var PACE = null;
