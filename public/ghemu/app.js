@@ -773,8 +773,8 @@
     (function () {
       var tgt = [1, 1, 2, 2, 3, 3, 3, 2, 2, 1, 2], wk = 5, left = tgt[0], ti = 0, pil = {};
       pilots.forEach(function (q) { pil[q.squad] = 1; });
-      order.forEach(function (q) {
-        if (pil[q.squad]) return;
+      order.map(function (q, i) { return [q, i]; }).sort(function (x, y) { return zoneOf[x[0].squad] - zoneOf[y[0].squad] || x[1] - y[1]; }).forEach(function (pq) {
+        var q = pq[0]; if (pil[q.squad]) return;
         while (left === 0 && ti < tgt.length - 1) { ti++; left = tgt[ti]; wk++; }
         cw[q.squad] = wk; left--;
       });
@@ -783,7 +783,7 @@
     var SLIPS = [[9, 2, 8], [10, 2, 9], [11, 2, 11], [13, 2, 13], [15, 1, 15]], slips = [], used = {};
     (pilots || []).forEach(function (q) { used[q.squad] = 1; });
     SLIPS.forEach(function (sp) { // [original cutover week, weeks later, week it comes to light]
-      var cand = order.filter(function (o) { return !used[o.squad] && !/Identity|Admin/.test(o.squad) && cw[o.squad] + sp[1] <= 16; }).sort(function (a, b) { return Math.abs(cw[a.squad] - sp[0]) - Math.abs(cw[b.squad] - sp[0]); });
+      var cand = order.filter(function (o) { return !used[o.squad] && zoneOf[o.squad] >= 3 && !/Identity|Admin/.test(o.squad) && cw[o.squad] + sp[1] <= 16; }).sort(function (a, b) { return Math.abs(cw[a.squad] - sp[0]) - Math.abs(cw[b.squad] - sp[0]); });
       var q = cand[0]; if (!q) return;
       used[q.squad] = 1; slips.push({ squad: q.squad, due: sp[2], to: cw[q.squad] + sp[1] }); cw[q.squad] += sp[1];
     });
@@ -1166,7 +1166,7 @@
         svg.appendChild(ci); dotEls.push([o.name, ci]);
       });
       c.appendChild(svg);
-      c.appendChild(h('p', { class: 'cap', style: 'position:absolute;right:0;top:' + (Math.round(900 * QH / QW) + 6) + 'px;width:900px;text-align:center' }, 'Still to do, by zone. Done squads fade out.'));
+      c.appendChild(h('p', { class: 'cap', style: 'position:absolute;right:0;top:' + (Math.round(900 * QH / QW) + 6) + 'px;width:900px;text-align:center' }, ''));
       PROG.hooks.push(function (wk) {
         var act = {}; PROG.slipNow(wk).forEach(function (x) { act[x.squad] = 1; });
         dotEls.forEach(function (e) {
