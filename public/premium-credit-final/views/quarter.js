@@ -15,18 +15,41 @@ const CHOICE_HINT = {
   retire: 'Stop tracking it',
 };
 
-function track(kr, start, target, result, predicted) {
-  const scale = 1.3;
-  const p = (v) => Math.max(0, Math.min(scale, kr_progress(start, target, v))) / scale * 100;
-  const fill = p(result);
-  const pm = predicted != null ? p(predicted) : null;
-  return `<div class="track" aria-hidden="true">
-    <span class="fill" style="width:${fill}%"></span>
-    ${pm != null ? `<span class="pred" style="left:${pm}%"></span>` : ''}
-    <span class="tgt" style="left:${100 / scale}%"></span>
-  </div>`;
+/** Where we are, as a chart. Review: start of the quarter to where it landed, against the target line.
+ *  Close-out: the measured line and the predicted line across the twelve sprints, against the target line. */
+function chart(kr, row) {
+  const W = 300, H = 118, L = 10, R = 196, T = 12, B = 26;
+  const ser = row.series;
+  const vals = [row.start, row.target, row.result, ...(ser ? [...ser.actual, ...ser.predicted].filter((v) => v != null) : [])];
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = (hi - lo || 1) * 0.2; lo -= pad; hi += pad;
+  const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const x = (t) => L + (t / (ser ? 12 : 1)) * (R - L);
+  const cls = row.state !== 'under' ? 'good' : 'short';
+  const fv = (v) => (kr.unit === 'per release' ? fmtBare(kr, v) : fmtVal(kr, v));
+  const yt = y(row.target), yr = y(row.result), ys = y(row.start);
+  // direct labels in the right-hand gutter, pushed apart if the two would overlap
+  let ly = yr + 5, ty = yt + 4;
+  if (Math.abs(ly - ty) < 17) { if (ly <= ty) { ly -= 8; ty += 8; } else { ly += 8; ty -= 8; } }
+  const labels = `<text class="cv ${cls}" x="${R + 12}" y="${ly.toFixed(1)}">${esc(fv(row.result))}</text>
+    <text class="ct" x="${R + 12}" y="${ty.toFixed(1)}">target ${esc(fv(row.target))}</text>`;
+  let body, foot;
+  if (ser) {
+    const line = (arr) => arr.map((v, t) => (v == null ? '' : `${t === 0 || arr[t - 1] == null ? 'M' : 'L'}${x(t).toFixed(1)} ${y(v).toFixed(1)}`)).join(' ');
+    body = `<path class="pred" d="${line(ser.predicted)}"/><path class="act ${cls}" d="${line(ser.actual)}"/>
+      <circle class="beg" cx="${x(0)}" cy="${ys.toFixed(1)}" r="4.5"/><circle class="end ${cls}" cx="${x(12)}" cy="${yr.toFixed(1)}" r="5.5"/>`;
+    foot = `<text class="cs" x="${x(0)}" y="${H - 8}">start ${esc(fv(row.start))}</text><text class="cs" x="${x(12)}" y="${H - 8}" text-anchor="end">sprint 12</text>`;
+  } else {
+    body = `<line class="gap ${cls}" x1="${x(1)}" x2="${x(1)}" y1="${yr.toFixed(1)}" y2="${yt.toFixed(1)}"/>
+      <path class="act ${cls}" d="M${x(0)} ${ys.toFixed(1)} L${x(1)} ${yr.toFixed(1)}"/>
+      <circle class="beg" cx="${x(0)}" cy="${ys.toFixed(1)}" r="4.5"/><circle class="end ${cls}" cx="${x(1)}" cy="${yr.toFixed(1)}" r="5.5"/>`;
+    foot = `<text class="cs" x="${x(0)}" y="${H - 8}">start ${esc(fv(row.start))}</text><text class="cs" x="${x(1)}" y="${H - 8}" text-anchor="end">end</text>`;
+  }
+  const alt = `${kr.name}: started at ${fmtVal(kr, row.start)}, ${ser ? 'ended' : 'landed'} at ${fmtVal(kr, row.result)}, target ${fmtVal(kr, row.target)}${kr.dir < 0 ? ' (lower is better)' : ''}.`;
+  return `<svg class="kchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(alt)}">
+    <line class="tgtline" x1="${L}" x2="${R + 6}" y1="${yt.toFixed(1)}" y2="${yt.toFixed(1)}"/>
+    ${body}${labels}${foot}</svg>`;
 }
-const kr_progress = (start, target, v) => (target === start ? 0 : (v - start) / (target - start));
 
 function overshootNote(kr) {
   const top = workFor(kr.id).filter((i) => i.realisation > 1.3).sort((a, b) => b.realisation - a.realisation)[0];
@@ -51,15 +74,28 @@ function card(cfg, row) {
   return `<li class="lcard ${row.state}" ${cfg.locked ? '' : 'draggable="true"'} data-kr="${kr.id}" data-fid="row-${kr.id}" tabindex="-1">
     <div class="lc-top"><span class="code">${kr.code}</span><span class="verdict ${row.state}"><span aria-hidden="true">${v.icon}</span> ${v.text}</span></div>
     <div class="krname">${esc(kr.name)}</div>
-    ${track(kr, row.start, row.target, row.result, row.predicted)}
-    <div class="vals"><span>Landed <b>${fmtVal(kr, row.result)}</b></span><span>Target <b>${fmtVal(kr, row.target)}</b></span></div>
+    ${chart(kr, row)}
+    ${kr.dir < 0 ? `<p class="dirnote">${kr.unit === 'per release' ? 'per release \u00B7 ' : ''}lower is better</p>` : ''}
     ${row.reason ? `<p class="reason">${esc(row.reason)}</p>` : ''}
     ${cfg.locked ? '' : `<div class="lc-foot">${proposed ? '<i class="prop">proposed</i>' : '<span></span>'}<span class="moves">${moves}</span></div>`}
   </li>`;
 }
 
+function tray(cfg) {
+  if (cfg.locked || !cfg.cand.length) return '';
+  return `<section class="tray" aria-labelledby="tray-h"><h3 id="tray-h">New key results to consider</h3>
+    <p class="faint small">Drag one into the list below, or press Add.</p>
+    <ul class="ccards">${cfg.cand.map((c) => `<li class="ccard" draggable="true" data-cand="${c.id}">
+      <div class="lc-top"><span class="code">${c.code}</span><span class="tag new">New</span></div>
+      <div class="krname">${esc(c.name)}</div>
+      <div class="vals"><span>Start <b>${fmtVal(c, c.start)}</b></span><span aria-hidden="true">\u2192</span><span>Target <b>${fmtVal(c, c.target)}</b></span></div>
+      <button type="button" class="btn small primary" data-act="add" data-kr="${c.id}" aria-label="Add ${esc(c.name)} to next quarter"><span aria-hidden="true">+</span> Add to next quarter</button>
+    </li>`).join('')}</ul></section>`;
+}
+
 function lanes(cfg) {
-  return `<div class="lanes">${LANES.map(([id, label, hint]) => {
+  const wide = cfg.rows.filter((r) => cfg.decisions[r.kr.id] === 'carry').length > 4;
+  return `<div class="lanes${wide ? ' wide' : ''}">${LANES.map(([id, label, hint]) => {
     const rows = cfg.rows.filter((r) => cfg.decisions[r.kr.id] === id);
     return `<section class="qlane ${id}" data-lane="${id}" aria-label="${label}: ${hint}">
       <header><h3>${label}</h3><p>${hint}</p><span class="count" aria-hidden="true">${rows.length}</span></header>
@@ -113,7 +149,7 @@ export function renderQuarter(root, ctx) {
     const { krs, results } = q2Krs(s, outs);
     if (!s.q2) s.q2 = E.proposeCarry(krs, results, (id) => krs.find((k) => k.id === id).continues2);
     const rows = outs.map((o) => ({
-      kr: o.kr, start: o.kr.start, target: o.kr.target, result: o.result, predicted: o.predicted, state: o.state,
+      kr: o.kr, start: o.kr.start, target: o.kr.target, result: o.result, predicted: o.predicted, state: o.state, series: E.krSeries(data, o.kr, derive(s).play.released, 12),
       reason: o.state === 'under' ? o.kr.why1 || 'Fell short of the prediction' : o.state === 'over' ? overshootNote(o.kr) : '',
     }));
     const next = E.nextQuarter(krs, results, s.q2, s.q2add.map((id) => CAND[id]).filter(Boolean));
@@ -128,7 +164,6 @@ export function renderQuarter(root, ctx) {
     const ks = cfg.next.filter((k) => k.objective === o.id);
     return `<section class="obj"><h4>${esc(o.title)}</h4>${ks.length ? `<ul>${ks.map((k) => rightKr(cfg, k)).join('')}</ul>` : '<p class="flag"><span aria-hidden="true">!</span> No key result yet: this objective has nothing to measure it by.</p>'}</section>`;
   }).join('');
-  const addList = cfg.cand.length && !cfg.locked ? `<div class="adds"><h3>Add a key result</h3><ul>${cfg.cand.map((c) => `<li><button type="button" class="btn small" data-act="add" data-kr="${c.id}"><span aria-hidden="true">+</span> ${esc(c.name)}</button></li>`).join('')}</ul></div>` : '';
   let status = '';
   if (cfg.link) {
     status = `<p class="trace" aria-live="polite">${cfg.link.linked.length} of ${data.workItems.length} work items trace to a key result${cfg.link.unlinked.length ? `, <b class="warnt">${cfg.link.unlinked.length} would be left without one</b>` : ''}. ${plural(cfg.link.neutral.length, 'item')} are mandatory change or technology health and carry no predicted change.</p>`;
@@ -153,8 +188,9 @@ export function renderQuarter(root, ctx) {
       </section>
       <section class="qright" aria-label="${cfg.nextTitle[0]}, ${cfg.nextTitle[1]}">
         <header class="qhead"><p class="eyebrow">${cfg.nextTitle[0]}</p><h2>${cfg.nextTitle[1]}</h2><p class="faint small">${cfg.nextSub}</p></header>
+        ${tray(cfg)}
+        <div class="dropzone" aria-hidden="true">Drop here to add to next quarter</div>
         ${objs}
-        ${addList}
         ${cfg.caps ? capacityBars() : ''}
       </section>
     </div>
@@ -177,27 +213,38 @@ function attach(root, ctx, cfg) {
     if (el) el.focus({ preventScroll: true });
   }
   if (cfg.locked) return;
-  let dragging = null;
+  let dragging = null, dragKind = null;
   root.ondragstart = (e) => {
-    const row = e.target.closest('.lcard');
-    if (!row) return;
-    dragging = row.dataset.kr;
+    const row = e.target.closest('.lcard'), cand = e.target.closest('.ccard');
+    if (!row && !cand) return;
+    dragging = row ? row.dataset.kr : cand.dataset.cand;
+    dragKind = row ? 'move' : 'add';
     e.dataTransfer.setData('text/plain', dragging);
     e.dataTransfer.effectAllowed = 'move';
-    row.classList.add('lifted');
-    root.classList.add('dragging');
+    (row || cand).classList.add('lifted');
+    root.classList.add(row ? 'dragging' : 'dragadd');
   };
-  const clear = () => { dragging = null; root.classList.remove('dragging'); root.querySelectorAll('.qlane.over,.lcard.lifted').forEach((n) => n.classList.remove('over', 'lifted')); };
+  const clear = () => { dragging = null; dragKind = null; root.classList.remove('dragging', 'dragadd', 'over'); root.querySelectorAll('.qlane.over,.lcard.lifted').forEach((n) => n.classList.remove('over', 'lifted')); root.querySelectorAll('.ccard.lifted').forEach((n) => n.classList.remove('lifted')); };
   root.ondragend = clear;
   root.querySelectorAll('.qlane').forEach((lane) => {
-    lane.ondragover = (e) => { if (dragging) { e.preventDefault(); lane.classList.add('over'); } };
+    lane.ondragover = (e) => { if (dragging && dragKind === 'move') { e.preventDefault(); lane.classList.add('over'); } };
     lane.ondragleave = (e) => { if (!lane.contains(e.relatedTarget)) lane.classList.remove('over'); };
     lane.ondrop = (e) => {
       e.preventDefault();
       const id = e.dataTransfer.getData('text/plain') || dragging;
       const v = lane.dataset.lane;
-      clear();
-      if (id && cfg.decisions[id] !== v) { ctx.state.focusCard = id; ctx.act('decide', { kr: id, v, scope, viaDrag: '1' }); }
+      const kind = dragKind; clear(); dragKind = kind;
+      if (id && dragKind !== 'add' && cfg.decisions[id] !== v) { ctx.state.focusCard = id; ctx.act('decide', { kr: id, v, scope, viaDrag: '1' }); }
     };
   });
+  const right = root.querySelector('.qright');
+  right.ondragover = (e) => { if (dragging && dragKind === 'add') { e.preventDefault(); root.classList.add('over'); } };
+  right.ondragleave = (e) => { if (!right.contains(e.relatedTarget)) root.classList.remove('over'); };
+  right.ondrop = (e) => {
+    if (dragKind !== 'add') return;
+    e.preventDefault();
+    const id = e.dataTransfer.getData('text/plain') || dragging;
+    clear();
+    if (id) ctx.act('add', { kr: id, scope });
+  };
 }

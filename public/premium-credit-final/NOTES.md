@@ -43,3 +43,6 @@ The page does not claim to know how Premium Credit works today.
 
 - **Last quarter review** is now three lanes (Carry, Reshape, Retire). Drag a card between lanes, or use the two small "move to" buttons on the card (the keyboard route). Focus stays on the moved card. The same board is used at close-out.
 - **Month one** is quieter: each sprint header shows one "Sprint events" chip (all six events as tabs on its card) instead of five, and empty release points are a small diamond instead of repeated text. Only meaningful release states keep their words.
+- **Charts on the review cards** replace the little bars. Last quarter review: start of quarter to where it landed, against a dashed target line. Close-out: the measured line and the dotted predicted line across the twelve sprints, against the target line. Values are labelled directly; lower-is-better results say so. Colour follows the verdict (blue on or over target, orange under) and the shape never relies on colour alone.
+- **New key results** are a tray at the top of the next-quarter panel: drag a card into the list, or press "Add to next quarter". Added ones show a Remove link.
+- A busy Carry lane flows into two columns so the board stays on one screen.

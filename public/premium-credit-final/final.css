@@ -144,7 +144,7 @@ kbd { font: 600 .72rem var(--mono); padding: 1px 6px; border: 1px solid var(--ed
 .qright { background: var(--panel2); border: 2px dashed var(--line); border-radius: 16px; padding: 14px 16px 16px; position: relative; }
 .quarter.over .qright { border-color: var(--blue-edge); background: var(--blue-bg); }
 .dropzone { display: none; padding: 12px; text-align: center; border: 2px dashed var(--blue-edge); border-radius: 10px; margin-bottom: 10px; font-weight: 650; color: var(--blue-ink); }
-.quarter.dragging .dropzone { display: block; }
+.quarter.dragadd .dropzone { display: block; }
 .obj { margin-bottom: 12px; }
 .obj h4 { font-size: 1rem; line-height: 1.25; margin-bottom: 6px; }
 .obj ul { display: grid; gap: 6px; }
@@ -462,3 +462,35 @@ dialog form { margin-top: 14px; }
 .qright .caps li { display: grid; grid-template-columns: 11em minmax(0, 1fr) 9.5em; gap: 10px; align-items: center; }
 .qright .caps .cfig { white-space: nowrap; font-size: .9rem; }
 .qright .caps > p { margin: 6px 0 0; }
+
+/* ---- charts on the cards ---- */
+.kchart { width: 100%; height: auto; display: block; overflow: visible; }
+.kchart text { font-family: inherit; fill: var(--muted); font-size: 11px; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; }
+.kchart .cv { font-size: 15px; font-weight: 700; } .kchart .cv.good { fill: var(--blue-ink); } .kchart .cv.short { fill: var(--orange); }
+.kchart .ct { font-weight: 600; fill: var(--ink); }
+.kchart .tgtline { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.kchart .act { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.kchart .act.good, .kchart .end.good { stroke: var(--blue); } .kchart .act.short, .kchart .end.short { stroke: var(--orange-edge); }
+.kchart .end { stroke-width: 0; } .kchart .end.good { fill: var(--blue); } .kchart .end.short { fill: var(--orange-edge); }
+.kchart .beg { fill: var(--panel); stroke: var(--edge); stroke-width: 2.5; }
+.kchart .gap { stroke-width: 2; stroke-dasharray: 2 3; } .kchart .gap.good { stroke: var(--blue); } .kchart .gap.short { stroke: var(--orange-edge); }
+.kchart .pred { fill: none; stroke: var(--edge); stroke-width: 2; stroke-dasharray: 3 4; }
+.dirnote { margin: -2px 0 0; font-size: .74rem; color: var(--muted); }
+/* ---- new key results tray ---- */
+.tray { margin-top: 14px; border: 2px dashed var(--blue-edge); border-radius: 14px; padding: 10px 12px 12px; background: var(--blue-bg); }
+.tray h3 { margin: 0; font-size: 1.05rem; color: var(--blue-ink); } .tray > p { margin: 2px 0 8px; }
+.ccards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ccard { background: var(--panel); border: 1.5px solid var(--edge); border-radius: 10px; padding: 8px 10px; display: grid; gap: 5px; cursor: grab; justify-items: start; }
+.ccard.lifted { opacity: .45; }
+.quarter.dragadd .qright { border-color: var(--blue-edge); }
+.quarter.over .qright { border-color: var(--blue); }
+
+.kchart text.cs { font-size: 11px; }
+.kchart .ct { font-size: 12px; }
+.tray { margin: 0 0 12px; }
+.tray .ccards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.lanes.wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lanes.wide .qlane.carry { grid-column: span 2; }
+.lanes.wide .qlane.carry .lcards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.kchart text.cs { font-size: 12px; } .kchart .cv { font-size: 16px; }
