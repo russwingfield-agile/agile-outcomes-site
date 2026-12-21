@@ -34,7 +34,13 @@ export function openCard(dialog, ids, sprint, active) {
 }
 
 /** Compact chips for the events of one sprint. */
-export function eventChips(n, withQuarterly) {
+export function eventChips(n, withQuarterly, compact = false) {
+  if (compact) {
+    return `<span class="evchips">
+    ${withQuarterly ? `<button type="button" class="chip big" data-act="event" data-events="quarterly" data-sprint="${n}"><span aria-hidden="true">\u2605</span> Quarterly planning</button>` : ''}
+    <button type="button" class="chip" data-act="event" data-events="review,retro,planning,share,dependency,release" data-sprint="${n}" title="Review, retro, planning, share progress, dependency check, release decision">Sprint events</button>
+  </span>`;
+  }
   return `<span class="evchips">
     ${withQuarterly ? `<button type="button" class="chip big" data-act="event" data-events="quarterly" data-sprint="${n}"><span aria-hidden="true">\u2605</span> Quarterly planning</button>` : ''}
     <button type="button" class="chip" data-act="event" data-events="review,retro,planning" data-sprint="${n}" title="Tuesday: review, retrospective and planning">Tue review \u00B7 retro \u00B7 plan</button>

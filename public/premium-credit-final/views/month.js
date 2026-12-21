@@ -105,7 +105,7 @@ function decisionCell(s, d, sq, n) {
   switch (st) {
     case 'future':
       return pre ? wrap(pre.pinned ? 'pinned' : 'planned', `<span aria-hidden="true">${pre.pinned ? '\u2316' : '\u25C7'}</span> ${esc(pre.short || pre.label)}`, pre.label + ': ' + pre.reason)
-        : wrap('quiet', '<span aria-hidden="true">\u25C7</span> release point', `${nm}: Release or Hold`);
+        : wrap('quiet', '<span aria-hidden="true">\u25C7</span><span class="sr-only">release point</span>', `${nm}: release point`);
     case 'nothing': return wrap('quiet', 'Nothing to release', nm);
     case 'pending':
       return wrap('pendingdec', `<button type="button" class="rbtn go" data-act="release" data-squad="${sq.id}" data-sprint="${n}" data-fid="rel-${sq.id}-${n}" aria-label="Release ${plural(count, 'completed item')} for ${esc(nm)}: ${esc(names)}">Release ${count}</button>
@@ -180,7 +180,7 @@ export function renderMonth(root, ctx) {
   const head = sprints.map((n) => {
     const sp = SPRINT(n);
     const state = n <= s.closed ? 'closed' : n === s.closed + 1 ? 'now' : '';
-    return `<div class="shead ${state}${s.sprint === n ? ' sel' : ''}" data-sprint="${n}"><b>Sprint ${n}${state === 'closed' ? ' <i class="st">\u2713 closed</i>' : state === 'now' ? ' <i class="st">\u25B6 in progress</i>' : ''}</b><span>${sprintRange(sp)}</span>${sp.note ? `<em>${esc(sp.note)}</em>` : ''}${eventChips(n, m === 0 && n === 1)}</div>`;
+    return `<div class="shead ${state}${s.sprint === n ? ' sel' : ''}" data-sprint="${n}"><b>Sprint ${n}${state === 'closed' ? ' <i class="st">\u2713 closed</i>' : state === 'now' ? ' <i class="st">\u25B6 in progress</i>' : ''}</b><span>${sprintRange(sp)}</span>${sp.note ? `<em>${esc(sp.note)}</em>` : ''}${eventChips(n, m === 0 && n === 1, true)}</div>`;
   }).join('');
   const nextLabel = s.closed >= 12 ? 'Quarter complete' : `Next sprint`;
   root.innerHTML = `<section class="monthview" aria-labelledby="mh">

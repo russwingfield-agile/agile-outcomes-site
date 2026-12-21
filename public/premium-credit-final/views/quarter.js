@@ -33,30 +33,40 @@ function overshootNote(kr) {
   return top ? `${top.short} moved this more than predicted` : 'Landed further than predicted';
 }
 
-function leftRow(cfg, row) {
+const LANES = [
+  ['carry', 'Carry', 'Same target, from where it landed'],
+  ['reshape', 'Reshape', 'New target, from where it landed'],
+  ['retire', 'Retire', 'Stop tracking it'],
+];
+
+/** A key result as a small card in the lane for its decision. Draggable between lanes; two buttons do the same without a mouse. */
+function card(cfg, row) {
   const { kr } = row;
   const v = VERDICT[row.state];
   const decision = cfg.decisions[kr.id];
-  const proposed = cfg.proposals[kr.id];
-  const reason = row.reason;
+  const proposed = cfg.proposals[kr.id] === decision;
   const name = `${kr.code} ${kr.name}`;
-  const picks = ['carry', 'reshape', 'retire'].map((c) => `
-      <button type="button" class="seg" data-act="decide" data-kr="${kr.id}" data-v="${c}" aria-pressed="${decision === c}" ${cfg.locked ? 'disabled' : ''}
-        aria-label="${CHOICE[c]} ${esc(name)}${proposed === c ? ' (proposed)' : ''}" title="${CHOICE_HINT[c]}">${CHOICE[c]}${proposed === c ? '<i class="prop" aria-hidden="true"> proposed</i>' : ''}</button>`).join('');
-  return `<li class="krrow ${row.state} d-${decision}" ${cfg.locked ? '' : 'draggable="true"'} data-kr="${kr.id}" data-fid="row-${kr.id}" tabindex="-1">
-    <span class="code">${kr.code}</span>
-    <div class="krmain">
-      <div class="krname">${esc(kr.name)}</div>
-      ${track(kr, row.start, row.target, row.result, row.predicted)}
-      <div class="vals"><span>Start <b>${fmtVal(kr, row.start)}</b></span><span>Target <b>${fmtVal(kr, row.target)}</b></span><span>${cfg.landed} <b>${fmtVal(kr, row.result)}</b></span>${row.predicted != null ? `<span class="faint">Predicted <b>${fmtVal(kr, row.predicted)}</b></span>` : ''}</div>
-      ${reason ? `<p class="reason"><span aria-hidden="true">\u21B3</span> ${esc(reason)}</p>` : ''}
-    </div>
-    <div class="krside">
-      <span class="verdict ${row.state}"><span aria-hidden="true">${v.icon}</span> ${v.text}</span>
-      <div class="decide" role="group" aria-label="What happens to ${esc(name)} next quarter">${picks}</div>
-      ${cfg.locked ? '' : '<span class="drag" aria-hidden="true">\u2807 drag to carry</span>'}
-    </div>
+  const moves = LANES.filter(([id]) => id !== decision).map(([id, label]) => `
+      <button type="button" class="mv" data-act="decide" data-kr="${kr.id}" data-v="${id}" aria-label="Move ${esc(name)} to ${label}" title="${esc(CHOICE_HINT[id])}"><span aria-hidden="true">\u2192</span> ${label}</button>`).join('');
+  return `<li class="lcard ${row.state}" ${cfg.locked ? '' : 'draggable="true"'} data-kr="${kr.id}" data-fid="row-${kr.id}" tabindex="-1">
+    <div class="lc-top"><span class="code">${kr.code}</span><span class="verdict ${row.state}"><span aria-hidden="true">${v.icon}</span> ${v.text}</span></div>
+    <div class="krname">${esc(kr.name)}</div>
+    ${track(kr, row.start, row.target, row.result, row.predicted)}
+    <div class="vals"><span>Landed <b>${fmtVal(kr, row.result)}</b></span><span>Target <b>${fmtVal(kr, row.target)}</b></span></div>
+    ${row.reason ? `<p class="reason">${esc(row.reason)}</p>` : ''}
+    ${cfg.locked ? '' : `<div class="lc-foot">${proposed ? '<i class="prop">proposed</i>' : '<span></span>'}<span class="moves">${moves}</span></div>`}
   </li>`;
+}
+
+function lanes(cfg) {
+  return `<div class="lanes">${LANES.map(([id, label, hint]) => {
+    const rows = cfg.rows.filter((r) => cfg.decisions[r.kr.id] === id);
+    return `<section class="qlane ${id}" data-lane="${id}" aria-label="${label}: ${hint}">
+      <header><h3>${label}</h3><p>${hint}</p><span class="count" aria-hidden="true">${rows.length}</span></header>
+      <ul class="lcards">${rows.map((r) => card(cfg, r)).join('')}</ul>
+      ${cfg.locked ? '' : `<p class="lanehint" aria-hidden="true">Drop a card here</p>`}
+    </section>`;
+  }).join('')}</div>`;
 }
 
 function rightKr(cfg, k) {
@@ -113,7 +123,7 @@ export function renderQuarter(root, ctx) {
       cand: candidates.filter((c) => !s.q2add.includes(c.id) && !s.additions.includes(c.id)), act: 'q2', showWork: false, workCount: () => 1, link: null, caps: false,
     };
   }
-  const left = cfg.rows.map((r) => leftRow(cfg, r)).join('');
+  const left = lanes(cfg);
   const objs = data.objectives.map((o) => {
     const ks = cfg.next.filter((k) => k.objective === o.id);
     return `<section class="obj"><h4>${esc(o.title)}</h4>${ks.length ? `<ul>${ks.map((k) => rightKr(cfg, k)).join('')}</ul>` : '<p class="flag"><span aria-hidden="true">!</span> No key result yet: this objective has nothing to measure it by.</p>'}</section>`;
@@ -138,12 +148,11 @@ export function renderQuarter(root, ctx) {
     <h1 id="qh" class="sr-only" tabindex="-1">${close ? 'Close-out and next quarter' : 'The quarter: last quarter reviewed, next quarter planned'}</h1>
     <div class="qgrid" data-act-scope="${cfg.act}">
       <section class="qleft" aria-label="${cfg.title[0]}, ${cfg.title[1]}">
-        <header class="qhead"><p class="eyebrow">${cfg.title[0]}</p><h2>${cfg.title[1]}</h2>${cfg.locked ? '<p class="faint small">The quarter has started: these choices are locked in.</p>' : close ? '<p class="faint small">Next quarter is already half shaped from what we learned. Change any of it: drag a row to the right to carry it, or use the buttons.</p>' : '<p class="faint small">Choose what carries forward. Proposals are pre-selected. Drag a row to the right to carry it, or use the buttons.</p>'}</header>
-        <ul class="krlist">${left}</ul>
+        <header class="qhead"><p class="eyebrow">${cfg.title[0]}</p><h2>${cfg.title[1]}</h2>${cfg.locked ? '<p class="faint small">The quarter has started: these choices are locked in.</p>' : close ? '<p class="faint small">Next quarter is already half shaped from what we learned. Change any of it: drag a card between the lanes, or use the buttons on the card.</p>' : '<p class="faint small">Choose what carries forward. Proposals are pre-selected. Drag a card between the lanes, or use the buttons on the card.</p>'}</header>
+        ${left}
       </section>
-      <section class="qright" aria-label="${cfg.nextTitle[0]}, ${cfg.nextTitle[1]}" data-drop="1">
+      <section class="qright" aria-label="${cfg.nextTitle[0]}, ${cfg.nextTitle[1]}">
         <header class="qhead"><p class="eyebrow">${cfg.nextTitle[0]}</p><h2>${cfg.nextTitle[1]}</h2><p class="faint small">${cfg.nextSub}</p></header>
-        <div class="dropzone" aria-hidden="true">Drop here to carry</div>
         ${objs}
         ${addList}
         ${cfg.caps ? capacityBars() : ''}
@@ -159,26 +168,36 @@ function attach(root, ctx, cfg) {
   root.onclick = (e) => {
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
+    if (b.dataset.act === 'decide') ctx.state.focusCard = b.dataset.kr;
     ctx.act(b.dataset.act, { ...b.dataset, scope });
   };
+  if (ctx.state.focusCard) {
+    const el = root.querySelector(`[data-fid="row-${ctx.state.focusCard}"]`);
+    ctx.state.focusCard = null;
+    if (el) el.focus({ preventScroll: true });
+  }
   if (cfg.locked) return;
   let dragging = null;
   root.ondragstart = (e) => {
-    const row = e.target.closest('.krrow');
+    const row = e.target.closest('.lcard');
     if (!row) return;
     dragging = row.dataset.kr;
     e.dataTransfer.setData('text/plain', dragging);
     e.dataTransfer.effectAllowed = 'move';
+    row.classList.add('lifted');
     root.classList.add('dragging');
   };
-  root.ondragend = () => { dragging = null; root.classList.remove('dragging', 'over'); };
-  const zone = root.querySelector('[data-drop]');
-  zone.ondragover = (e) => { if (dragging) { e.preventDefault(); root.classList.add('over'); } };
-  zone.ondragleave = (e) => { if (!zone.contains(e.relatedTarget)) root.classList.remove('over'); };
-  zone.ondrop = (e) => {
-    e.preventDefault();
-    const id = e.dataTransfer.getData('text/plain') || dragging;
-    root.classList.remove('dragging', 'over');
-    if (id) ctx.act('decide', { kr: id, v: 'carry', scope, viaDrag: '1' });
-  };
+  const clear = () => { dragging = null; root.classList.remove('dragging'); root.querySelectorAll('.qlane.over,.lcard.lifted').forEach((n) => n.classList.remove('over', 'lifted')); };
+  root.ondragend = clear;
+  root.querySelectorAll('.qlane').forEach((lane) => {
+    lane.ondragover = (e) => { if (dragging) { e.preventDefault(); lane.classList.add('over'); } };
+    lane.ondragleave = (e) => { if (!lane.contains(e.relatedTarget)) lane.classList.remove('over'); };
+    lane.ondrop = (e) => {
+      e.preventDefault();
+      const id = e.dataTransfer.getData('text/plain') || dragging;
+      const v = lane.dataset.lane;
+      clear();
+      if (id && cfg.decisions[id] !== v) { ctx.state.focusCard = id; ctx.act('decide', { kr: id, v, scope, viaDrag: '1' }); }
+    };
+  });
 }

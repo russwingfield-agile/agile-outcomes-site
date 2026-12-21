@@ -38,3 +38,8 @@ The page does not claim to know how Premium Credit works today.
 - **Table view (V)** shows the same information as the canvas as plain tables: key results (start, target, predicted, measured, lag, close-out verdict), work items, release decisions, capacity, health. Canvas keys other than V, R and ? are ignored while it is open.
 - **Print** always prints the table view (injected on `beforeprint`, restored on `afterprint`), so Save as PDF works from any screen of the canvas. Intro and outro print as they are.
 - **Accessibility checks run**: no horizontal scroll at 200% zoom (960px wide viewport), dark scheme renders, reduced motion has no zoom animation, no unnamed buttons, no unlabelled SVGs, no page errors. Not tested with a real screen reader.
+
+## Revision after review
+
+- **Last quarter review** is now three lanes (Carry, Reshape, Retire). Drag a card between lanes, or use the two small "move to" buttons on the card (the keyboard route). Focus stays on the moved card. The same board is used at close-out.
+- **Month one** is quieter: each sprint header shows one "Sprint events" chip (all six events as tabs on its card) instead of five, and empty release points are a small diamond instead of repeated text. Only meaningful release states keep their words.
