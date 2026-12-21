@@ -46,3 +46,10 @@ The page does not claim to know how Premium Credit works today.
 - **Charts on the review cards** replace the little bars. Last quarter review: start of quarter to where it landed, against a dashed target line. Close-out: the measured line and the dotted predicted line across the twelve sprints, against the target line. Values are labelled directly; lower-is-better results say so. Colour follows the verdict (blue on or over target, orange under) and the shape never relies on colour alone.
 - **New key results** are a tray at the top of the next-quarter panel: drag a card into the list, or press "Add to next quarter". Added ones show a Remove link.
 - A busy Carry lane flows into two columns so the board stays on one screen.
+
+## Look and feel (updated at the author's request)
+
+- The original brief said not to use Premium Credit's branding. The author then asked for the page to take its look from their website, so colours and typeface are now drawn from it: crimson `#9d0e17` for buttons and the top rule, deep navy `#20305c` for headings and data, cool greys, and Lato (self-hosted from `fonts/`, so it still works offline; open-source licence).
+- **Not used**: their logo, name lock-up, imagery or copy. The page still says "Prepared for Premium Credit" in plain text, carries the "Illustrative data" mark and a quiet "Agile Outcomes" footer, so it cannot be mistaken for one of their pages.
+- Colour is still never the only signal: crimson means attention (under target, mandatory, blocked) and always comes with an icon or a word. Primary buttons are crimson too, which is why attention states also use patterns and icons.
+- Nothing is fetched from their site at runtime; values were read once when the styling was updated.
