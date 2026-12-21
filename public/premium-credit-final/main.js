@@ -5,6 +5,7 @@ import { renderIntro, renderOutro } from './views/intro.js';
 import { renderQuarter } from './views/quarter.js';
 import { renderMonth } from './views/month.js';
 import { renderSprint } from './views/sprint.js';
+import { openCard } from './views/cards.js';
 
 const $ = (s) => document.querySelector(s);
 const stageEl = $('#stage');
@@ -121,6 +122,7 @@ function advanceTo(n) { while (state.closed < n) stepSprint(true); }
 function zoomTo(view) {
   if (state.stage !== 'canvas') return;
   if (view === 'quarter') stopFF();
+  stopPlay();
   if (view !== 'quarter' && !state.locked) lock();
   if (view === state.view) return;
   const dir = LEVEL[view] - LEVEL[state.view];
@@ -204,6 +206,11 @@ function act(name, p = {}) {
     }
     case 'add': (p.scope === 'q2' ? state.q2add : state.additions).push(p.kr); rerender(); announce(`Added ${KR[p.kr].name}.`); break;
     case 'remove': { const a = p.scope === 'q2' ? state.q2add : state.additions; a.splice(a.indexOf(p.kr), 1); rerender(); announce(`Removed ${KR[p.kr].name}.`); break; }
+    case 'event': openCard($('#card'), p.events.split(','), Number(p.sprint) || state.sprint); break;
+    case 'squad': state.squad = p.squad; rerender(); announce(`${SQ[p.squad].short}, sprint ${state.sprint}.`); break;
+    case 'day': stopPlay(); state.day = Number(p.day); rerender(); break;
+    case 'play': togglePlay(); break;
+    case 'raise': { state.raised[p.item] = true; rerender(); const it = WI[p.item]; announce(`${it.title} raised at the dependency check. The owner confirms the landing date.`); break; }
     case 'next': if (state.view === 'quarter') break; stepSprint(); followTime(); rerender(); break;
     case 'ff': toggleFF(); break;
     case 'release': case 'hold': decide(name, p.squad, Number(p.sprint)); break;
@@ -250,7 +257,15 @@ function toggleFF() {
     if (!state.ff) announce(`Fast forward finished at sprint ${state.closed}. ${(state.news || []).map((n) => n.replace(/<[^>]+>/g, '')).join(' ')}`);
   }, 1000);
 }
-function reset() { stopFF(); state = initial(); mount(-1); announce('Reset. Back to the opening screen.'); }
+let playTimer = null;
+function stopPlay() { if (playTimer) { clearInterval(playTimer); playTimer = null; } state.play = false; }
+function togglePlay() {
+  if (state.play) { stopPlay(); rerender(); return; }
+  state.play = true; if ((state.day ?? 0) >= 4) state.day = 0; rerender();
+  playTimer = setInterval(() => { state.day = (state.day ?? 0) + 1; if (state.day >= 4) stopPlay(); rerender(); }, 900);
+}
+function reset() {
+  stopPlay(); stopFF(); state = initial(); mount(-1); announce('Reset. Back to the opening screen.'); }
 function toggleTable() {}
 
 function moveSel(k) {

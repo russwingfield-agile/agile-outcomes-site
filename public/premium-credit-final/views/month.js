@@ -2,6 +2,7 @@
 // sprint boundaries lining up for every squad. Core platform and Data and AI enablement run along the bottom.
 import { data, E, SQ, SH, WI, KR, sched, SPRINT, derive } from '../lib/store.js';
 import { stripHtml, krPanelHtml, clockText } from './panels.js';
+import { eventChips } from './cards.js';
 import { esc, fmtVal, fmtChange, fmtDay, fmtShort, sprintRange, SIZE_LABEL, MONTH_NAMES, MONTH_FOCUS, plural } from '../lib/format.js';
 
 export const LANES = [
@@ -68,7 +69,7 @@ function waitHtml(s, it, m) {
   const landSprint = SH[it.dependsOn] ? dep.end : sched.items[it.dependsOn].finishSprint;
   const lands = fmtDay(SPRINT(landSprint).end);
   return `<div class="wait" style="left:${left}%;width:${right - left}%" data-wait="${it.id}" role="note"
-    aria-label="${esc(it.short)} is waiting for ${esc(depName)} from ${esc(depSq)}, which lands ${lands}"><span aria-hidden="true">\u23F3</span> <b>${esc(it.short)}</b> waits for ${esc(depName)} <i>(${esc(depSq)}), lands ${lands}</i></div>`;
+    aria-label="${esc(it.short)} is waiting for ${esc(depName)} from ${esc(depSq)}, which lands ${lands}"><span aria-hidden="true">\u23F3</span> <b>${esc(it.short)}</b> waits for ${esc(depName)} <i>(${esc(depSq)}), lands ${lands}</i>${s.raised[it.id] ? ' <span class="rz">\u2713 raised</span>' : ''}</div>`;
 }
 
 function capCell(s, d, sq, sp, base) {
@@ -178,7 +179,7 @@ export function renderMonth(root, ctx) {
   const head = sprints.map((n) => {
     const sp = SPRINT(n);
     const state = n <= s.closed ? 'closed' : n === s.closed + 1 ? 'now' : '';
-    return `<div class="shead ${state}${s.sprint === n ? ' sel' : ''}" data-sprint="${n}"><b>Sprint ${n}${state === 'closed' ? ' <i class="st">\u2713 closed</i>' : state === 'now' ? ' <i class="st">\u25B6 in progress</i>' : ''}</b><span>${sprintRange(sp)}</span>${sp.note ? `<em>${esc(sp.note)}</em>` : ''}</div>`;
+    return `<div class="shead ${state}${s.sprint === n ? ' sel' : ''}" data-sprint="${n}"><b>Sprint ${n}${state === 'closed' ? ' <i class="st">\u2713 closed</i>' : state === 'now' ? ' <i class="st">\u25B6 in progress</i>' : ''}</b><span>${sprintRange(sp)}</span>${sp.note ? `<em>${esc(sp.note)}</em>` : ''}${eventChips(n, m === 0 && n === 1)}</div>`;
   }).join('');
   const nextLabel = s.closed >= 12 ? 'Quarter complete' : `Next sprint`;
   root.innerHTML = `<section class="monthview" aria-labelledby="mh">
