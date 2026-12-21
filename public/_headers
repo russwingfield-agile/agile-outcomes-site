@@ -1,0 +1,5 @@
+# The final-round page is unlisted: never indexed, never linked from the site.
+/premium-credit-final
+  X-Robots-Tag: noindex, nofollow, noarchive
+/premium-credit-final/*
+  X-Robots-Tag: noindex, nofollow, noarchive
