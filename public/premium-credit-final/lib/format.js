@@ -34,6 +34,7 @@ export function fmtBare(kr, v) {
 export const unitWord = (kr) => ({ '%': 'percent', 'days': 'days', '£k': 'pounds, run rate', 'brokers': 'brokers', 'count': 'integrations', 'per release': 'per release', 'seconds': 'seconds' }[kr.unit] || kr.unit);
 /** A change in its own unit: +4 pts, −1.2 days, +£300k. */
 export function fmtChange(kr, c) {
+  if (Math.abs(c) < 1e-9) return 'no change';
   const sign = c < 0 ? MINUS : '+';
   const a = Math.abs(c);
   switch (kr.unit) {

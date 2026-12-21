@@ -183,11 +183,11 @@ for (const it of data.workItems) {
 
 // ---- planned releases: a few pre-marked, one pinned to a regulatory date -----------------------------------------------
 data.plannedReleases = {
-  'collections:4': { pinned: true, label: 'Pinned: regulatory date', reason: 'The payment difficulty referral must be live by Monday 1 February' },
-  'quote:4': { label: 'Planned: monthly finance release', reason: 'Agreed with finance operations' },
-  'partners:6': { label: 'Planned: partner release window', reason: 'Partners publish their own change windows' },
-  'broker:8': { label: 'Planned: broker communications', reason: 'Broker newsletter goes out on Tuesday 2 March' },
-  'quote:8': { label: 'Planned: monthly finance release', reason: 'Agreed with finance operations' },
+  'collections:4': { pinned: true, label: 'Pinned: regulatory date', short: 'Pinned: regulatory date', reason: 'The payment difficulty referral must be live by Monday 1 February' },
+  'quote:4': { label: 'Planned: monthly finance release', short: 'Planned release', reason: 'Agreed with finance operations' },
+  'partners:6': { label: 'Planned: partner release window', short: 'Planned release', reason: 'Partners publish their own change windows' },
+  'broker:8': { label: 'Planned: broker communications', short: 'Planned release', reason: 'Broker newsletter goes out on Tuesday 2 March' },
+  'quote:8': { label: 'Planned: monthly finance release', short: 'Planned release', reason: 'Agreed with finance operations' },
 };
 
 // ---- outcomes per finished item (for the AI-assisted comparison) --------------------------------------------------------

@@ -1,6 +1,6 @@
 // A quarter in the new world: shell, state, zoom, switcher, keyboard.
-import { data, E, KR, initial, derive, quarterKrs, q4Results } from './lib/store.js';
-import { esc, MONTH_NAMES, MONTH_FOCUS } from './lib/format.js';
+import { data, E, KR, SQ, SPRINT, WI, initial, derive, quarterKrs, q4Results } from './lib/store.js';
+import { esc, MONTH_NAMES, MONTH_FOCUS, fmtChange, fmtDay, pct } from './lib/format.js';
 import { renderIntro, renderOutro } from './views/intro.js';
 import { renderQuarter } from './views/quarter.js';
 import { renderMonth } from './views/month.js';
@@ -120,6 +120,7 @@ function advanceTo(n) { while (state.closed < n) stepSprint(true); }
 
 function zoomTo(view) {
   if (state.stage !== 'canvas') return;
+  if (view === 'quarter') stopFF();
   if (view !== 'quarter' && !state.locked) lock();
   if (view === state.view) return;
   const dir = LEVEL[view] - LEVEL[state.view];
@@ -153,12 +154,43 @@ function goStop(id) {
 // ---- time: next sprint and fast forward (month view) -----------------------------------------------------------------------
 export function stepSprint(silent = false) {
   if (state.closed >= 12) return false;
+  const before = derive(state);
   state.closed += 1;
-  if (!silent) announceSprint();
+  const c = state.closed;
+  const after = derive(state);
+  const news = [];
+  // work released by default, because nobody decided
+  for (const sq of data.squads) {
+    const k = E.decisionKey(sq.id, c);
+    if (after.play.status[k] === 'auto' || after.play.status[k] === 'planned' || after.play.status[k] === 'pinned') {
+      const ids = data.workItems.filter((i) => i.squad === sq.id && after.play.released[i.id] === c);
+      if (ids.length && after.play.status[k] !== 'auto') news.push(`${esc(SQ[sq.id].short)}: ${after.play.status[k] === 'pinned' ? 'pinned release' : 'planned release'} went out (${ids.length}).`);
+    }
+  }
+  // sprint c-1 decisions that were left open have just defaulted
+  if (c > 1) for (const sq of data.squads) {
+    const k = E.decisionKey(sq.id, c - 1);
+    if (after.play.status[k] === 'auto') {
+      const ids = data.workItems.filter((i) => i.squad === sq.id && after.play.released[i.id] === c - 1);
+      if (ids.length) news.push(`${esc(SQ[sq.id].short)}: no decision at sprint ${c - 1}, so ${ids.length} complete ${ids.length === 1 ? 'item was' : 'items were'} released by default.`);
+    }
+  }
+  for (const a of E.arrivalsAt(data, after.krs, after.play.released, c)) {
+    news.push(`<b>Measurement arrived</b> for ${a.kr.code} ${esc(a.kr.name)}: ${fmtChange(a.kr, a.delta)} (predicted ${fmtChange(a.kr, a.predicted)}).`);
+  }
+  state.news = news.slice(-2);
+  if (c % 4 === 0 || c === 12) { /* month boundary: the view follows below */ }
+  if (!silent) {
+    announce(`Sprint ${c} closed, ${fmtDay(SPRINT(c).end)}. ${news.map((n) => n.replace(/<[^>]+>/g, '')).join(' ') || 'Nothing new to report.'} Delivery ${pct(after.strip.delivery[c])}, key results ${pct(after.strip.measured[c])}.`);
+  }
   return true;
 }
-function announceSprint() {}
 function stopFF() { if (timer) { clearInterval(timer); timer = null; } state.ff = false; }
+function followTime() {
+  if (state.view === 'quarter') return;
+  const m = E.monthOf(Math.max(1, Math.min(12, state.closed + (state.closed < 12 ? 1 : 0))));
+  if (m !== state.month) { state.month = m; state.stop = 'm' + m; }
+}
 
 // ---- actions from the views ---------------------------------------------------------------------------------------------------
 function act(name, p = {}) {
@@ -172,6 +204,17 @@ function act(name, p = {}) {
     }
     case 'add': (p.scope === 'q2' ? state.q2add : state.additions).push(p.kr); rerender(); announce(`Added ${KR[p.kr].name}.`); break;
     case 'remove': { const a = p.scope === 'q2' ? state.q2add : state.additions; a.splice(a.indexOf(p.kr), 1); rerender(); announce(`Removed ${KR[p.kr].name}.`); break; }
+    case 'next': if (state.view === 'quarter') break; stepSprint(); followTime(); rerender(); break;
+    case 'ff': toggleFF(); break;
+    case 'release': case 'hold': decide(name, p.squad, Number(p.sprint)); break;
+    case 'item': state.item = state.item === p.item ? null : p.item; rerender(); break;
+    case 'cell': {
+      const same = state.squad === p.squad && state.sprint === Number(p.sprint);
+      state.squad = p.squad; state.sprint = Number(p.sprint);
+      if (same) zoomTo('sprint'); else { rerender(); announce(`Selected ${SQ[state.squad].short}, sprint ${state.sprint}. Press 3 to look inside.`); }
+      break;
+    }
+    case 'cell-open': state.squad = p.squad; state.sprint = Number(p.sprint); zoomTo('sprint'); break;
     case 'start': lock(); zoomTo('month'); break;
     case 'zoom-month': zoomTo('month'); break;
     case 'zoom-quarter': zoomTo('quarter'); break;
@@ -181,8 +224,50 @@ function act(name, p = {}) {
     default: break;
   }
 }
+function decide(kind, squad, sprint) {
+  const key = E.decisionKey(squad, sprint);
+  const pre = data.plannedReleases[key];
+  if (kind === 'hold' && pre && pre.pinned) { announce('That release is pinned to a regulatory date and cannot be held.'); return; }
+  state.decisions[key] = kind;
+  const d = derive(state);
+  const items = data.workItems.filter((i) => i.squad === squad && d.play.released[i.id] === sprint);
+  state.news = [];
+  if (kind === 'release') {
+    const kr = [...new Set(items.filter((i) => i.kr).map((i) => KR[i.kr]))];
+    state.news = [`<b>${esc(SQ[squad].short)}</b> released ${items.length} ${items.length === 1 ? 'item' : 'items'}${kr.length ? `. Predicted to move ${kr.map((k) => k.code).join(', ')}; the measurement arrives in ${kr.length > 1 ? 'one to two sprints' : 'sprint ' + (sprint + kr[0].lag)}` : ''}.`];
+  } else state.news = [`<b>${esc(SQ[squad].short)}</b> held its release. The work stays complete and goes out with the next release.`];
+  rerender();
+  announce(state.news[0].replace(/<[^>]+>/g, '') + ` Delivery ${pct(d.strip.delivery[state.closed])}.`);
+}
+function toggleFF() {
+  if (state.view === 'quarter') return;
+  if (state.ff) { stopFF(); rerender(); announce('Fast forward stopped.'); return; }
+  if (state.closed >= 12) return;
+  state.ff = true; rerender(); announce('Fast forward.');
+  timer = setInterval(() => {
+    if (!stepSprint(true) || state.closed >= 12) { stopFF(); }
+    followTime(); rerender();
+    if (!state.ff) announce(`Fast forward finished at sprint ${state.closed}. ${(state.news || []).map((n) => n.replace(/<[^>]+>/g, '')).join(' ')}`);
+  }, 1000);
+}
 function reset() { stopFF(); state = initial(); mount(-1); announce('Reset. Back to the opening screen.'); }
 function toggleTable() {}
+
+function moveSel(k) {
+  const idx = data.squads.findIndex((q) => q.id === state.squad);
+  if (k === 'ArrowUp') state.squad = data.squads[Math.max(0, idx - 1)].id;
+  else if (k === 'ArrowDown') state.squad = data.squads[Math.min(data.squads.length - 1, idx + 1)].id;
+  else {
+    const n = Math.max(1, Math.min(12, state.sprint + (k === 'ArrowRight' ? 1 : -1)));
+    state.sprint = n;
+    const m = E.monthOf(n);
+    if (m !== state.month) { state.month = m; state.stop = 'm' + m; }
+  }
+  rerender();
+  const el = layerEl.querySelector(`[data-fid="cell-${state.squad}-${state.sprint}"]`);
+  if (el) el.focus({ preventScroll: false });
+  announce(`${SQ[state.squad].short}, sprint ${state.sprint}.`);
+}
 
 // ---- keyboard ---------------------------------------------------------------------------------------------------------------------
 function openKeys() {
@@ -217,11 +302,14 @@ document.addEventListener('keydown', (e) => {
     else if (k === 'r' || k === 'R') reset();
     return;
   }
+  if (k.startsWith('Arrow') && state.view !== 'quarter') { e.preventDefault(); moveSel(k); return; }
   if (k === '1') zoomTo('quarter');
   else if (k === '2') zoomTo('month');
   else if (k === '3') zoomTo('sprint');
   else if (k === 'Escape') { if (state.view === 'sprint') zoomTo('month'); else if (state.view === 'month') zoomTo('quarter'); }
   else if (k === 'r' || k === 'R') reset();
+  else if (k === 'n' || k === 'N') act('next');
+  else if (k === 'f' || k === 'F') toggleFF();
   else if (k === '?') openKeys();
   else if (k === 'v' || k === 'V') toggleTable();
   else return;
