@@ -27,8 +27,8 @@ export function renderIntro(root, ctx) {
               <path d="M50 30 L22 62 M50 30 L78 62 M30 70 L70 70" />
             </svg>
             <div class="role r-head"><b>Head of Agile Delivery</b><span>Sets the rhythm and the way outcomes are measured</span></div>
-            <div class="role r-mgr"><b>Agile Delivery Manager</b><span>Works across squads on cadence, dependencies and coaching</span></div>
-            <div class="role r-ana"><b>Agile Data and Tooling Analyst</b><span>Builds the trusted view from the data at source</span></div>
+            <div class="role r-mgr"><b>Agile Delivery Manager</b><span>Coaches squads, resolves dependencies and uses delivery measures to improve flow</span></div>
+            <div class="role r-ana"><b>Agile Data and Tooling Analyst</b><span>Builds trusted delivery insight and improves data quality at source</span></div>
           </div>
           <div class="around" aria-label="The squads, and the people we work with">
             <span class="squadchips"><i>Five journey squads</i></span>
