@@ -405,3 +405,26 @@ dialog form { margin-top: 14px; }
 .settle .sn { font-weight: 650; } .settle .sv { grid-column: 2; color: var(--muted); } .settle .sg { grid-column: 2; font-weight: 700; font-size: .8rem; }
 .sg.short { color: var(--orange); } .sg.over, .sg.near { color: var(--blue-ink); }
 @media (max-width: 1100px) { .spotgrid, .spotgrid.wide, .exps { grid-template-columns: 1fr; } }
+
+/* ---- table view ---- */
+.tableview { max-width: 1700px; margin: 0 auto; padding: 24px 32px 64px; }
+.tv-head h1 { font-size: 2rem; margin: 0 0 4px; }
+.tableview section { margin: 28px 0; overflow-x: auto; }
+.tableview h2 { font-size: 1.15rem; margin: 0 0 8px; }
+.tableview table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+.tableview th, .tableview td { border-bottom: 1px solid var(--line, #d9d4c8); padding: 6px 10px; text-align: left; vertical-align: top; }
+.tableview thead th { font-size: .8rem; text-transform: none; color: var(--muted, #55596a); border-bottom: 2px solid var(--line, #d9d4c8); }
+.tableview tbody th { font-weight: 600; }
+
+/* ---- print: the table view's content, no chrome ---- */
+@media print {
+  :root { color-scheme: light; }
+  body { background: #fff !important; color: #000 !important; }
+  .topbar .switcher, .topbar .crumbs, .topbar .tools, .skip, .foot button, #live, dialog, .tv-head .btn { display: none !important; }
+  body.printing #stage { display: none !important; }
+  .tableview { padding: 0; }
+  .tableview section { break-inside: avoid; overflow: visible; }
+  .tableview table { font-size: 9pt; }
+  .tableview th, .tableview td { border-color: #888; padding: 3px 5px; }
+  .topbar { position: static !important; border: 0; }
+}

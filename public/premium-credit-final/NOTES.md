@@ -29,3 +29,12 @@ The page does not claim to know how Premium Credit works today.
 - The seeded outcomes: most land near the prediction, some fall short, one item overshoots, one does not move at all. Measurement noise is baked into the data.
 - Late releases are still being measured at close-out; the page says so ("still arriving").
 - Jumping forward with the switcher moves time forward to the start of that month with default release decisions; it never rewinds. R resets everything and returns to the opening screen.
+
+## Steps 5 and 6 assumptions
+
+- **Spotlights**: month one opens on the grid (Delivery spotlight is a toggle, key S); months two and three open on their spotlight (Improvement, Measurement) when reached from the switcher.
+- **Health trends are seeded and varied on purpose** (some squads improve, some worsen, one is flat) so the "compare a squad to its own trend" line has something to say. The AI-assisted vs not comparison is deliberately mixed (faster cycle, slightly more rework and escaped defects) and framed as a small sample, not a conclusion.
+- **Close-out**: carry-overs are pre-selected from the same rule as the opening review (under target carries, landed reshapes, nothing left to move retires). Late measurements still arriving at sprint 12 are shown as such, not hidden.
+- **Table view (V)** shows the same information as the canvas as plain tables: key results (start, target, predicted, measured, lag, close-out verdict), work items, release decisions, capacity, health. Canvas keys other than V, R and ? are ignored while it is open.
+- **Print** always prints the table view (injected on `beforeprint`, restored on `afterprint`), so Save as PDF works from any screen of the canvas. Intro and outro print as they are.
+- **Accessibility checks run**: no horizontal scroll at 200% zoom (960px wide viewport), dark scheme renders, reduced motion has no zoom animation, no unnamed buttons, no unlabelled SVGs, no page errors. Not tested with a real screen reader.

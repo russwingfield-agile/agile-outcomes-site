@@ -6,6 +6,7 @@ import { renderQuarter } from './views/quarter.js';
 import { renderMonth } from './views/month.js';
 import { renderSprint } from './views/sprint.js';
 import { openCard } from './views/cards.js';
+import { tableHtml } from './views/table.js';
 
 const $ = (s) => document.querySelector(s);
 const stageEl = $('#stage');
@@ -266,8 +267,22 @@ function togglePlay() {
   playTimer = setInterval(() => { state.day = (state.day ?? 0) + 1; if (state.day >= 4) stopPlay(); rerender(); }, 900);
 }
 function reset() {
-  stopPlay(); stopFF(); state = initial(); mount(-1); announce('Reset. Back to the opening screen.'); }
-function toggleTable() {}
+  stopPlay(); stopFF(); state = initial(); $('#tableview').hidden = true; $('#tableview').innerHTML = ''; stageEl.hidden = false; mount(-1); announce('Reset. Back to the opening screen.'); }
+function toggleTable() {
+  if (state.stage !== 'canvas') return;
+  state.table = !state.table;
+  const tv = $('#tableview');
+  tv.hidden = !state.table; stageEl.hidden = state.table;
+  if (state.table) {
+    stopFF(); stopPlay();
+    tv.innerHTML = tableHtml(state, derive(state));
+    const h = tv.querySelector('h1'); if (h) h.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    announce('Table view. The same information as the canvas.');
+  } else { tv.innerHTML = ''; mount(0); announce('Back to the canvas.'); }
+  chrome();
+}
+$('#tableview').addEventListener('click', (e) => { if (e.target.closest('[data-tool="table"]')) toggleTable(); });
 
 function moveSel(k) {
   const idx = data.squads.findIndex((q) => q.id === state.squad);
@@ -318,6 +333,7 @@ document.addEventListener('keydown', (e) => {
     else if (k === 'r' || k === 'R') reset();
     return;
   }
+  if (state.table && !['v','V','r','R','?'].includes(k)) return;
   if (k.startsWith('Arrow') && state.view !== 'quarter') { e.preventDefault(); moveSel(k); return; }
   if (k === '1') zoomTo('quarter');
   else if (k === '2') zoomTo('month');
@@ -331,6 +347,19 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'v' || k === 'V') toggleTable();
   else return;
   if (['1', '2', '3'].includes(k)) e.preventDefault();
+});
+
+// printing always prints the table view (canvas is a screen thing)
+let printed = false;
+window.addEventListener('beforeprint', () => {
+  if (state.stage !== 'canvas') return;
+  const tv = $('#tableview');
+  if (!state.table) { printed = true; tv.innerHTML = tableHtml(state, derive(state)); tv.hidden = false; }
+  document.body.classList.add('printing');
+});
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('printing');
+  if (printed) { printed = false; const tv = $('#tableview'); tv.hidden = true; tv.innerHTML = ''; }
 });
 
 mount(0);
