@@ -145,7 +145,7 @@ function goStop(id) {
   else {
     const m = Number(id[1]);
     lock(); advanceTo(m * 4);
-    state.month = m; state.view = 'month';
+    state.month = m; state.view = 'month'; state.spot = m > 0;
     if (state.sprint < m * 4 + 1 || state.sprint > m * 4 + 4) state.sprint = m * 4 + 1;
   }
   state.stop = id;
@@ -206,6 +206,7 @@ function act(name, p = {}) {
     }
     case 'add': (p.scope === 'q2' ? state.q2add : state.additions).push(p.kr); rerender(); announce(`Added ${KR[p.kr].name}.`); break;
     case 'remove': { const a = p.scope === 'q2' ? state.q2add : state.additions; a.splice(a.indexOf(p.kr), 1); rerender(); announce(`Removed ${KR[p.kr].name}.`); break; }
+    case 'spot': state.spot = !state.spot; rerender(); announce(state.spot ? `Spotlight: ${MONTH_FOCUS[state.month]}.` : 'Delivery grid.'); break;
     case 'event': openCard($('#card'), p.events.split(','), Number(p.sprint) || state.sprint); break;
     case 'squad': state.squad = p.squad; rerender(); announce(`${SQ[p.squad].short}, sprint ${state.sprint}.`); break;
     case 'day': stopPlay(); state.day = Number(p.day); rerender(); break;
@@ -323,6 +324,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === '3') zoomTo('sprint');
   else if (k === 'Escape') { if (state.view === 'sprint') zoomTo('month'); else if (state.view === 'month') zoomTo('quarter'); }
   else if (k === 'r' || k === 'R') reset();
+  else if (k === 's' || k === 'S') { if (state.view === 'month') act('spot'); }
   else if (k === 'n' || k === 'N') act('next');
   else if (k === 'f' || k === 'F') toggleFF();
   else if (k === '?') openKeys();

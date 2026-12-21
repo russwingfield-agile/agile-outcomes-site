@@ -123,6 +123,13 @@ export function renderQuarter(root, ctx) {
   if (cfg.link) {
     status = `<p class="trace" aria-live="polite">${cfg.link.linked.length} of ${data.workItems.length} work items trace to a key result${cfg.link.unlinked.length ? `, <b class="warnt">${cfg.link.unlinked.length} would be left without one</b>` : ''}. ${plural(cfg.link.neutral.length, 'item')} are mandatory change or technology health and carry no predicted change.</p>`;
   }
+  if (close) {
+    const unfinished = data.workItems.filter((i) => sched.items[i.id].finishSprint === null);
+    const outs = closeOut(s);
+    const pend = outs.filter((o) => Math.abs(o.pending) > 1e-9);
+    const rel = derive(s).play.released;
+    status = `<p class="trace">${data.workItems.length - unfinished.length} of ${data.workItems.length} work items finished; ${unfinished.length} carry into next quarter (${unfinished.map((i) => esc(i.short)).join(', ')}).${pend.length ? ` Late releases are still being measured: ${pend.map((o) => o.kr.code).join(', ')}.` : ''}</p>`;
+  }
   const cta = close
     ? '<button type="button" class="btn primary big" data-act="outro">What I would focus on <span aria-hidden="true">\u2192</span></button>'
     : s.locked ? '<button type="button" class="btn primary big" data-act="zoom-month">Open the month <span aria-hidden="true">\u2192</span></button>'
@@ -131,7 +138,7 @@ export function renderQuarter(root, ctx) {
     <h1 id="qh" class="sr-only" tabindex="-1">${close ? 'Close-out and next quarter' : 'The quarter: last quarter reviewed, next quarter planned'}</h1>
     <div class="qgrid" data-act-scope="${cfg.act}">
       <section class="qleft" aria-label="${cfg.title[0]}, ${cfg.title[1]}">
-        <header class="qhead"><p class="eyebrow">${cfg.title[0]}</p><h2>${cfg.title[1]}</h2>${cfg.locked ? '<p class="faint small">The quarter has started: these choices are locked in.</p>' : '<p class="faint small">Choose what carries forward. Proposals are pre-selected. Drag a row to the right to carry it, or use the buttons.</p>'}</header>
+        <header class="qhead"><p class="eyebrow">${cfg.title[0]}</p><h2>${cfg.title[1]}</h2>${cfg.locked ? '<p class="faint small">The quarter has started: these choices are locked in.</p>' : close ? '<p class="faint small">Next quarter is already half shaped from what we learned. Change any of it: drag a row to the right to carry it, or use the buttons.</p>' : '<p class="faint small">Choose what carries forward. Proposals are pre-selected. Drag a row to the right to carry it, or use the buttons.</p>'}</header>
         <ul class="krlist">${left}</ul>
       </section>
       <section class="qright" aria-label="${cfg.nextTitle[0]}, ${cfg.nextTitle[1]}" data-drop="1">

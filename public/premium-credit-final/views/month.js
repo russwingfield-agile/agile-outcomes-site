@@ -3,6 +3,7 @@
 import { data, E, SQ, SH, WI, KR, sched, SPRINT, derive } from '../lib/store.js';
 import { stripHtml, krPanelHtml, clockText } from './panels.js';
 import { eventChips } from './cards.js';
+import { spotlightHtml } from './spotlight.js';
 import { esc, fmtVal, fmtChange, fmtDay, fmtShort, sprintRange, SIZE_LABEL, MONTH_NAMES, MONTH_FOCUS, plural } from '../lib/format.js';
 
 export const LANES = [
@@ -189,20 +190,21 @@ export function renderMonth(root, ctx) {
         <div class="mtitle"><h2>${MONTH_NAMES[m]} <span class="focus">${MONTH_FOCUS[m]}</span></h2>
           <div class="mtools" role="group" aria-label="Time">
             <span class="clock"><b>${s.closed} of 12</b> sprints closed \u00B7 ${clockText(s)}</span>
+            <button type="button" class="btn small" data-act="spot" aria-pressed="${!!s.spot}" title="Show this month's spotlight (S)">Spotlight: ${MONTH_FOCUS[m]} <kbd>S</kbd></button>
             <button type="button" class="btn small" data-act="next" ${s.closed >= 12 ? 'disabled' : ''} title="Close the sprint (N)">${nextLabel} <kbd>N</kbd></button>
             <button type="button" class="btn small" data-act="ff" aria-pressed="${s.ff}" ${s.closed >= 12 ? 'disabled' : ''} title="About one sprint a second (F)">${s.ff ? 'Stop' : 'Fast forward'} <kbd>F</kbd></button>
           </div>
         </div>
         ${stripHtml(s, d, m)}
         ${s.news && s.news.length ? `<ul class="news" aria-label="What just happened">${s.news.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
-        <div class="mgrid" id="mgrid">
+        ${s.spot ? spotlightHtml(s, d, m) : `<div class="mgrid" id="mgrid">
           <div class="mhead"><div></div><div class="sheads">${head}</div></div>
           ${data.squads.map((sq) => squadRow(s, d, sq, m, sprints)).join('')}
           ${LANES.map((l) => sharedLane(l, m)).join('')}
           <svg class="threads" id="threads" aria-hidden="true"></svg>
         </div>
-        <div class="inspector" aria-live="polite">${inspector(s)}</div>
-        <p class="legend small faint"><span>\u25CB planned</span> <span>\u25CF in progress</span> <span>\u2713 done</span> <span>\u25B2 live</span> <span class="lg-wait">\u23F3 waiting on a dependency</span> <span>\u2726 AI-assisted</span> <span>\u25BC capacity dip</span> <span>\u25C7 release point</span></p>
+        <div class="inspector" aria-live="polite">${inspector(s)}</div>`}
+        ${s.spot ? '' : `<p class="legend small faint"><span>\u25CB planned</span> <span>\u25CF in progress</span> <span>\u2713 done</span> <span>\u25B2 live</span> <span class="lg-wait">\u23F3 waiting on a dependency</span> <span>\u2726 AI-assisted</span> <span>\u25BC capacity dip</span> <span>\u25C7 release point</span></p>`}
       </div>
       ${krPanelHtml(s, d)}
     </div>
@@ -212,7 +214,7 @@ export function renderMonth(root, ctx) {
     if (b) ctx.act(b.dataset.act, { ...b.dataset });
   };
   root.ondblclick = (e) => { const b = e.target.closest('[data-act="cell"]'); if (b) ctx.act('cell-open', { ...b.dataset }); };
-  root.__closed = s.closed; requestAnimationFrame(() => drawThreads(root, s.closed));
+  root.__closed = s.closed; if (!s.spot) requestAnimationFrame(() => drawThreads(root, s.closed));
 }
 
 /** Dependency threads: from what is being waited for to the point where the waiting ends. Orange while it is still to land, grey once landed. */

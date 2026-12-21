@@ -56,7 +56,7 @@ const kr = (o) => o;
 const keyResults = [
   kr({ id: 'kr-rt', code: '1.1', objective: 'o1', name: 'Eligible quotes decided in real time', unit: '%', dir: 1, lag: 1, step: 0.1, state: 'core',
     q4: { start: 58, target: 74, result: 66, reason: 'A dependency on a platform change slipped by a sprint' }, reshapeTarget: 80, reshape2: 80, continues2: true, coverage: 1.06,
-    why1: 'Two decision items went live a sprint later than planned' }),
+    why1: 'Real-time decision at renewal waited three sprints for the partner data feed, then moved less than predicted' }),
   kr({ id: 'kr-value', code: '1.2', objective: 'o1', name: 'Annualised value in place (run rate)', unit: '£k', dir: 1, lag: 2, step: 10, state: 'core',
     q4: { start: 1200, target: 2000, result: 2300, reason: '' }, reshapeTarget: 3400, reshape2: 4300, continues2: true, coverage: 1.04,
     why1: '' }),
@@ -76,7 +76,7 @@ const keyResults = [
     why1: '' }),
   kr({ id: 'kr-leadtime', code: '4.1', objective: 'o4', name: 'Lead time from ready to live', unit: 'days', dir: -1, lag: 1, step: 0.1, state: 'core',
     q4: { start: 14, target: 9, result: 11, reason: 'Release approvals bunched at the end of the month' }, reshapeTarget: 6, reshape2: 6, continues2: true, coverage: 1.08,
-    why1: 'Smaller slices helped, but one squad still held releases to month end' }),
+    why1: 'The broker journey regression pack did not finish, so one release check stayed manual' }),
   kr({ id: 'kr-defects', code: '4.2', objective: 'o4', name: 'Escaped defects per release', unit: 'per release', dir: -1, lag: 2, step: 0.05, state: 'core',
     q4: { start: 3.2, target: 2, result: 1.8, reason: '' }, reshapeTarget: 1.2, reshape2: 1.0, continues2: false, coverage: 1.04,
     why1: '' }),
@@ -196,9 +196,13 @@ for (const it of data.workItems) {
   const dur = r.finishPos === null ? null : (r.finishPos - r.startPos) * 7;
   if (dur === null) { it.outcome = null; continue; }
   const cycle = Math.max(1.5, dur * (it.ai ? between(0.74, 0.92) : between(0.9, 1.12)) + between(0.5, 2.5));
-  const rework = Math.max(0, (it.ai ? 12 : 11) + between(-7, 8));
-  it.outcome = { cycleDays: r1(cycle), reworkPct: Math.round(rework), escaped: rnd() < (it.ai ? 0.18 : 0.15) ? 1 : 0 };
+  const rework = Math.max(0, (it.ai ? 13 : 11) + between(-6, 7));
+  it.outcome = { cycleDays: r1(cycle), reworkPct: Math.round(rework), escaped: 0 };
 }
+
+// escaped defects are pinned so the small-sample picture is mixed: AI-assisted work is faster, reworked slightly more, and escapes about as often
+for (const id of ['X02', 'M03', 'Q03']) { const it = data.workItems.find((i) => i.id === id); if (it && it.outcome) it.outcome.escaped = 1; }
+for (const id of ['W05', 'Q04', 'C05', 'M01']) { const it = data.workItems.find((i) => i.id === id); if (it && it.outcome) it.outcome.escaped = 1; }
 
 // ---- last quarter ------------------------------------------------------------------------------------------------------
 data.lastQuarter = keyResults.filter((k) => k.q4).map((k) => ({
@@ -256,20 +260,24 @@ data.experiments = [
 
 // ---- delivery health per squad per sprint (month three) ----------------------------------------------------------------
 const baseCycle = { broker: 11.5, quote: 12.5, midterm: 10, collections: 9, partners: 12 };
+// each squad has its own trend; they differ on purpose (cycle time per sprint, blocker age per sprint, work in progress)
+const cycleSlope = { broker: -0.03, quote: -0.02, midterm: -0.035, collections: -0.004, partners: 0.012 };
+const blockSlope = { broker: -0.04, quote: -0.01, midterm: -0.05, collections: 0.0, partners: 0.035 };
+const wipBase = { broker: 2.2, quote: 2.6, midterm: 1.8, collections: 2.0, partners: 2.4 };
 data.healthMeasures = [];
 for (const sq of squads) {
   for (const sp of sprints) {
     const s = sp.n, cap = sched.squads[sq.id].capacity[s - 1], delivered = sched.squads[sq.id].delivered[s - 1];
-    const trend = 1 - 0.022 * (s - 1) + (s >= 6 && s <= 7 && sq.id === 'collections' ? 0.07 : 0);
+    const trend = 1 + cycleSlope[sq.id] * (s - 1) + (s >= 6 && s <= 7 && sq.id === 'collections' ? 0.07 : 0);
     const planned = Math.max(1, cap * between(0.9, s < 7 ? 1.18 : 1.08));
     data.healthMeasures.push({
       squad: sq.id, sprint: s,
       cycleTime: r1(baseCycle[sq.id] * trend * between(0.92, 1.1)),
-      wip: Math.max(1, Math.round(between(1.4, 3.1) - (s > 5 ? 0.5 : 0))),
+      wip: Math.max(1, Math.round(wipBase[sq.id] + between(-0.9, 0.9) - (sq.id === 'broker' || sq.id === 'midterm' ? 0.07 * s : 0))),
       throughput: +delivered.toFixed(1),
       planned: +planned.toFixed(1),
       predictability: Math.min(115, Math.round(delivered / planned * 100)),
-      blockerAge: r1(Math.max(0.3, between(1.2, 3.2) * (1 - 0.03 * s) * (sched.squads[sq.id].blockedSprints.includes(s) ? 1.5 : 1))),
+      blockerAge: r1(Math.max(0.3, between(1.4, 2.8) * (1 + blockSlope[sq.id] * (s - 1)) * (sched.squads[sq.id].blockedSprints.includes(s) ? 1.5 : 1))),
       escaped: rnd() < 0.18 - 0.008 * s ? 1 : 0,
     });
   }
