@@ -1799,11 +1799,11 @@ export default {
   {
    "id": "e3",
    "title": "AI-assisted test drafting, with human review",
-   "hypothesis": "Drafting test cases with an assistant and reviewing them by hand saves time without letting rework creep up.",
-   "measure": "Hours to write the tests for one item",
-   "unit": "hours",
-   "before": 6,
-   "after": 4.1,
+   "hypothesis": "Drafting test cases with an assistant and reviewing them by hand shortens testing without letting rework creep up.",
+   "measure": "Days an item spends in the Test status",
+   "unit": "days",
+   "before": 3.4,
+   "after": 2.2,
    "lowerIsBetter": true,
    "sprints": [
     6,
