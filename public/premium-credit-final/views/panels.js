@@ -29,7 +29,7 @@ export function stripHtml(s, d, monthIdx) {
   const summary = `Progress after ${c} of 12 sprints. Delivery, work released: ${pct(dl)}. Key results, measured value: ${pct(kl)} of the way to target.`;
   return `<figure class="strip" aria-label="Progress strip">
     <figcaption><span class="sk sk-d"><svg width="22" height="12" aria-hidden="true"><line x1="0" y1="6" x2="22" y2="6" class="ldl"/><circle cx="11" cy="6" r="4.5" class="dot dl"/></svg><b>Delivery</b> work released: moves the moment you press Release</span>
-      <span class="sk sk-k"><svg width="22" height="12" aria-hidden="true"><line x1="0" y1="6" x2="22" y2="6" class="lkl"/><rect x="7" y="2" width="8" height="8" class="dot kl" transform="rotate(45 11 6)"/></svg><b>Key results</b> measured value: moves only when the measurement arrives</span>
+      <span class="sk sk-k"><svg width="22" height="12" aria-hidden="true"><line x1="0" y1="6" x2="22" y2="6" class="lkl"/><rect x="7" y="2" width="8" height="8" class="dot kl" transform="rotate(45 11 6)"/></svg><b>Key results</b> measured value: a little early feedback at release, the full measurement when it arrives</span>
       <span class="sk sk-p"><svg width="22" height="12" aria-hidden="true"><line x1="0" y1="6" x2="22" y2="6" class="lpl"/></svg>predicted</span></figcaption>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(summary)}" class="stripsvg">
       <rect class="band" x="${px(m0)}" y="${T - 4}" width="${px(m1) - px(m0)}" height="${H - T - B + 8}" rx="6"/>

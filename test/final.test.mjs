@@ -103,7 +103,7 @@ assert.deepEqual(SIZE_THREADS, { XS: 5, S: 10, M: 20, L: 40, XL: 80 });
   // i2 completed in sprint 2 and is released by default when the squad moves past sprint 2 (auto), landing at 3+2
   const strip = progressStrip(d, sched, { 'a:1': 'release' }, 3, [kr]);
   assert.ok(strip.delivery[3] > strip.delivery[1]);
-  assert.ok(strip.measured[1] <= 0.0001, 'key result line has not moved when delivery has');
+  assert.ok(strip.measured[1] > 0 && strip.measured[1] < strip.delivery[1] * 0.5, 'key results show only a small early signal before the measurement arrives');
   console.log('release and measurement ok');
 }
 

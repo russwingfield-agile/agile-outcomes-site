@@ -225,15 +225,18 @@ export function settle(kr, value) {
  * chosen key results on measured values (each clipped to 0..1, so one overshoot cannot hide a miss).
  * Also a faint predicted line from the same releases.
  */
+export const EARLY_SIGNAL = 0.15; // the share of an expected movement that shows up straight after release, as early feedback
 export function progressStrip(data, sched, decisions, closed, krs) {
   const play = playReleases(data, sched, decisions, closed);
   const delivery = play.deliveryBySprint;
   const series = krs.map((kr) => krSeries(data, kr, play.released, closed));
+  // early feedback: work that is live but not yet measured already nudges the line a little
+  const early = (kr, t) => itemsFor(data, kr.id).reduce((a, it) => { const r = play.released[it.id]; return r !== undefined && r <= t && r + kr.lag > t ? a + it.change * it.realisation * EARLY_SIGNAL : a; }, 0);
   const mean = (pick) => Array.from({ length: SPRINTS + 1 }, (_, t) => {
     if (t > closed) return null;
     if (!krs.length) return 0;
     let sum = 0;
-    krs.forEach((kr, i) => { const v = series[i][pick][t]; sum += Math.max(0, Math.min(1, progressOf(kr, v))); });
+    krs.forEach((kr, i) => { const v = series[i][pick][t] + (pick === 'actual' ? early(kr, t) : 0); sum += Math.max(0, Math.min(1, progressOf(kr, v))); });
     return sum / krs.length;
   });
   return { delivery, planned: plannedDelivery(data, sched), measured: mean('actual'), predicted: mean('predicted'), play, series };
