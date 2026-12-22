@@ -125,6 +125,7 @@ export function decisionStatus(data, squadId, sprint, decisions, closed, hasWork
   const chosen = decisions[key];
   if (sprint > closed) return 'future';
   if (!hasWork) return 'nothing';
+  if (chosen === 'defer') return 'held'; // a pinned release the presenter chooses to ship by hand
   if (pre && pre.pinned) return 'pinned';
   if (chosen === 'hold') return 'held';
   if (chosen === 'release') return 'released';
@@ -225,13 +226,13 @@ export function settle(kr, value) {
  * chosen key results on measured values (each clipped to 0..1, so one overshoot cannot hide a miss).
  * Also a faint predicted line from the same releases.
  */
-export const EARLY_SIGNAL = 0.15; // the share of an expected movement that shows up straight after release, as early feedback
+export const EARLY_SIGNAL = 0.2; // the share of an expected movement that shows up straight after a sprint-1 release, as early feedback; later releases give less
 export function progressStrip(data, sched, decisions, closed, krs) {
   const play = playReleases(data, sched, decisions, closed);
   const delivery = play.deliveryBySprint;
   const series = krs.map((kr) => krSeries(data, kr, play.released, closed));
   // early feedback: work that is live but not yet measured already nudges the line a little
-  const early = (kr, t) => itemsFor(data, kr.id).reduce((a, it) => { const r = play.released[it.id]; return r !== undefined && r <= t && r + kr.lag > t ? a + it.change * it.realisation * EARLY_SIGNAL : a; }, 0);
+  const early = (kr, t) => itemsFor(data, kr.id).reduce((a, it) => { const r = play.released[it.id]; return r !== undefined && r <= t && r + kr.lag > t ? a + it.change * it.realisation * EARLY_SIGNAL * ((13 - r) / 12) : a; }, 0);
   const mean = (pick) => Array.from({ length: SPRINTS + 1 }, (_, t) => {
     if (t > closed) return null;
     if (!krs.length) return 0;

@@ -121,7 +121,7 @@ function playMonth(m) {
   if (m === 0 && !state.m0) {
     // month one is hands-on: nothing is released until the presenter chooses to
     state.m0 = true;
-    for (const sq of data.squads) for (let n = 1; n <= 4; n++) { const k = E.decisionKey(sq.id, n); if (state.decisions[k] === undefined) state.decisions[k] = 'hold'; }
+    for (const sq of data.squads) for (let n = 1; n <= 4; n++) { const k = E.decisionKey(sq.id, n); if (state.decisions[k] === undefined) state.decisions[k] = data.plannedReleases[k] && data.plannedReleases[k].pinned ? 'defer' : 'hold'; }
     return;
   }
   const d = derive(state);
@@ -230,8 +230,9 @@ function act(name, p = {}) {
 function decide(kind, squad, sprint) {
   const key = E.decisionKey(squad, sprint);
   const pre = data.plannedReleases[key];
-  if (kind === 'hold' && pre && pre.pinned) { announce('That release is pinned to a regulatory date and cannot be held.'); return; }
-  state.decisions[key] = kind; state.rel = { squad, sprint }; state.item = null;
+  if (kind === 'hold' && pre && pre.pinned && sprint > 4) { announce('That release is pinned to a regulatory date and cannot be held.'); return; }
+  const kindStored = kind === 'hold' && pre && pre.pinned ? 'defer' : kind;
+  state.decisions[key] = kindStored; state.rel = { squad, sprint }; state.item = null;
   const d = derive(state);
   const items = data.workItems.filter((i) => i.squad === squad && d.play.released[i.id] === sprint);
   state.news = [];

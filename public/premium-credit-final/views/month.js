@@ -32,16 +32,16 @@ function relCard(s, d, sq, n) {
   const ready = (d.play.readyToShip[key] || []).map((id) => WI[id]);
   const nm = `${sq.short}, end of sprint ${n}`;
   const live = st === 'pinned' || st === 'released' || st === 'auto' || st === 'planned';
+  const pinned = st === 'pinned';
   const list = live ? out : ready;
   const day = fmtShort(SPRINT(n).end);
   const items = list.map((i) => { const k = i.kr ? KR[i.kr] : null; return `<li><span class="rsz">${i.size}</span><span class="rtt">${esc(i.short)}</span><span class="rkr">${k ? k.code : i.tag === 'mandatory' ? 'Mandatory' : 'Tech'}</span></li>`; }).join('');
   if (!live && !ready.length) return `<div class="rcell none"><p class="rnone">Nothing to release</p></div>`;
   if (live && !out.length) return `<div class="rcell none"><p class="rnone">Nothing to release</p></div>`;
   if (live) {
-    const pinned = st === 'pinned';
     return `<div class="rcell live"><p class="rstate"><span aria-hidden="true">\u2713</span> ${pinned ? 'Regulatory release: live with customers' : 'Live with customers'}</p>
       <p class="rth"><b>${list.length}</b> ${list.length === 1 ? 'change' : 'changes'} \u00B7 ${day}</p><ul class="ritems">${items}</ul>
-      ${pinned ? '' : `<button type="button" class="rundo" data-act="hold" data-squad="${sq.id}" data-sprint="${n}" data-fid="hold-${sq.id}-${n}" aria-label="Undo the ${esc(nm)} release">Undo</button>`}</div>`;
+      ${`<button type="button" class="rundo" data-act="hold" data-squad="${sq.id}" data-sprint="${n}" data-fid="hold-${sq.id}-${n}" aria-label="Undo the ${esc(nm)} release">Undo</button>`}</div>`;
   }
   return `<div class="rcell ready"><p class="rstate">Not released yet</p>
     <p class="rth"><b>${list.length}</b> ${list.length === 1 ? 'change' : 'changes'} ready</p><ul class="ritems">${items}</ul>
