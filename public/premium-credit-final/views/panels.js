@@ -14,7 +14,7 @@ function path(arr, upto) {
 
 /** Two lines, never one: delivery (work released, at once) and key results (measured value, when the measurement arrives). */
 export function stripHtml(s, d, monthIdx) {
-  const st = d.strip, c = s.closed;
+  const st = d.strip, c = Math.min(s.closed, (monthIdx + 1) * 4);
   const at = (arr) => (arr[c] == null ? 0 : arr[c]);
   const dl = at(st.delivery), kl = at(st.measured), kp = at(st.predicted);
   const m0 = monthIdx * 4, m1 = m0 + 4;

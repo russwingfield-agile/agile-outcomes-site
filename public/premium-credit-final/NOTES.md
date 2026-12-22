@@ -58,3 +58,10 @@ The page does not claim to know how Premium Credit works today.
 
 - The fourth objective, "Deliver faster and safer", and its two key results (4.1 lead time, 4.2 escaped defects) were removed at the author's request. Read as "the 4th outcome"; if a different item was meant, it is a one-line change in `tools/premium-credit-final/build-data.mjs`.
 - The four work items that served them (broker journey regression pack, decision contract tests, decision service test pack, integration health monitoring) stay on the plan as technology health, with no key result and no predicted change, like the other health items. Delivery health measures (cycle time, escaped defects and so on) are unchanged because they are squad health, not key results.
+
+## Simplification pass (author's review)
+
+- Months two to four, and the close-out, open already played: no fast forward, no next-sprint button. Month one opens played too, with release by default at the end of every sprint.
+- Month view: no key results panel, no per-sprint zoom, no sprint events chips. Each release is a pill (Released n / Held n / Ready n / Regulatory n) with one Hold or Release button; selecting a pill shows what is in it and when its measurement arrives.
+- AI-assisted tags, the AI comparison panel and the AI line on the final screen were removed. Table view (V), the sprint view (3) and print-as-table were removed. Key results stay on the quarter screens.
+- Close-out shows only how the quarter landed, as charts, with no next-quarter panel.

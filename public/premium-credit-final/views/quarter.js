@@ -130,9 +130,43 @@ function capacityBars() {
     <p class="faint small">Easter weekend takes 40% off the last sprint. Squads differ: the same size of work takes each a different time.</p></div>`;
 }
 
+function renderCloseOut(root, ctx) {
+  const s = ctx.state;
+  const outs = closeOut(s);
+  const rows = outs.map((o) => ({
+    kr: o.kr, start: o.kr.start, target: o.kr.target, result: o.result, predicted: o.predicted, state: o.state,
+    series: E.krSeries(data, o.kr, derive(s).play.released, 12),
+    reason: o.state === 'under' ? o.kr.why1 || 'Fell short of the prediction' : o.state === 'over' ? overshootNote(o.kr) : '',
+  }));
+  const unfinished = data.workItems.filter((i) => sched.items[i.id].finishSprint === null);
+  const pend = outs.filter((o) => Math.abs(o.pending) > 1e-9);
+  const counts = ['over', 'met', 'under'].map((k) => [k, rows.filter((r) => r.state === k).length]);
+  const cards = rows.map((r) => {
+    const v = VERDICT[r.state];
+    return `<li class="lcard ${r.state}" data-fid="co-${r.kr.id}">
+      <div class="lc-top"><span class="code">${r.kr.code}</span><span class="verdict ${r.state}"><span aria-hidden="true">${v.icon}</span> ${v.text}</span></div>
+      <div class="krname">${esc(r.kr.name)}</div>
+      ${chart(r.kr, r)}
+      ${r.kr.dir < 0 ? `<p class="dirnote">${r.kr.unit === 'per release' ? 'per release \u00B7 ' : ''}lower is better</p>` : ''}
+      ${r.reason ? `<p class="reason">${esc(r.reason)}</p>` : ''}
+    </li>`;
+  }).join('');
+  root.innerHTML = `<section class="quarter closeout" aria-labelledby="qh">
+    <h1 id="qh" class="sr-only" tabindex="-1">Close-out: how the quarter landed</h1>
+    <header class="qhead"><p class="eyebrow">This quarter</p><h2>Q1 2027, landed</h2>
+      <p class="faint">Solid line: measured. Dotted line: what we predicted when the work was released. Dashed line: the target.</p>
+      <p class="cosum">${counts.map(([k, n]) => `<span class="verdict ${k}"><span aria-hidden="true">${VERDICT[k].icon}</span> ${n} ${VERDICT[k].text.toLowerCase()}</span>`).join(' ')}</p></header>
+    <ul class="cogrid">${cards}</ul>
+    <footer class="qfoot"><p class="trace">${data.workItems.length - unfinished.length} of ${data.workItems.length} work items finished; ${unfinished.length} carry over.${pend.length ? ` Late releases are still being measured: ${pend.map((o) => o.kr.code).join(', ')}.` : ''}</p><span class="spacer"></span>
+      <button type="button" class="btn primary big" data-act="outro">What I would focus on <span aria-hidden="true">\u2192</span></button></footer>
+  </section>`;
+  root.onclick = (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ctx.act(b.dataset.act, { ...b.dataset }); };
+}
+
 export function renderQuarter(root, ctx) {
   const s = ctx.state;
   const close = s.qmode === 'close';
+  if (close) return renderCloseOut(root, ctx);
   let cfg;
   if (!close) {
     const rows = q4Krs.map((k) => ({ kr: k, start: k.q4.start, target: k.q4.target, result: k.q4.result, predicted: null, state: E.settle(k, k.q4.result), reason: k.q4.reason }));

@@ -151,7 +151,6 @@ function measurement(s, d) {
     }).join('');
     return `<tr><th scope="row">${esc(sq.short)}</th>${cells}</tr>`;
   }).join('');
-  const closedMsg = c < 8 ? '<p class="flag"><span aria-hidden="true">!</span> Only ' + c + ' sprints have closed. Press F or N to let the actuals arrive.</p>' : '';
   const gap = d.krs.map((kr, i) => {
     const ser = d.strip.series[i], pred = ser.predicted[c], act = ser.actual[c];
     const moved = Math.abs(pred - kr.start) > 1e-9;
@@ -160,7 +159,6 @@ function measurement(s, d) {
   }).filter((g) => g.moved);
   return `<section class="spot" aria-labelledby="spt3">
     <h2 id="spt3">Measurement: the actuals arrive</h2>
-    ${closedMsg}
     <p class="permanent"><span aria-hidden="true">\u26D4</span> Compare a squad to its own trend, not to other squads. No league tables.</p>
     <div class="spotgrid wide">
       <div>
@@ -169,7 +167,6 @@ function measurement(s, d) {
         <p class="faint small">Each small chart is one squad\u2019s own measure by sprint, with a dashed line for its own trend. Scales are not shared between squads on purpose.</p>
       </div>
       <div>
-        ${aiPanel(s)}
         <section class="settle" aria-labelledby="sth"><h3 id="sth">Key results settle against their predictions</h3>
           <ul>${gap.map((g) => `<li><span class="code">${g.kr.code}</span><span class="sn">${esc(g.kr.name)}</span><span class="sv">predicted <b>${fmtVal(g.kr, g.pred)}</b>, measured <b>${fmtVal(g.kr, g.act)}</b></span><span class="sg ${g.diff < -0.05 ? 'short' : g.diff > 0.05 ? 'over' : 'near'}"><span aria-hidden="true">${g.diff < -0.05 ? '\u25BC' : g.diff > 0.05 ? '\u25B2' : '\u2248'}</span> ${g.diff < -0.05 ? 'short' : g.diff > 0.05 ? 'over' : 'near'}</span></li>`).join('') || '<li class="faint">Nothing released against a key result yet.</li>'}</ul>
         </section>

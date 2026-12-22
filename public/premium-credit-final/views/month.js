@@ -1,8 +1,7 @@
 // Level 2: the month, the main working view. Five squads down the side, four weekly sprints across,
 // sprint boundaries lining up for every squad. Core platform and Data and AI enablement run along the bottom.
 import { data, E, SQ, SH, WI, KR, sched, SPRINT, derive } from '../lib/store.js';
-import { stripHtml, krPanelHtml, clockText } from './panels.js';
-import { eventChips } from './cards.js';
+import { stripHtml } from './panels.js';
 import { spotlightHtml } from './spotlight.js';
 import { esc, fmtVal, fmtChange, fmtDay, fmtShort, sprintRange, SIZE_LABEL, MONTH_NAMES, MONTH_FOCUS, plural } from '../lib/format.js';
 
@@ -51,10 +50,10 @@ function barHtml(s, d, it, m) {
   const kr = it.kr ? KR[it.kr] : null;
   const contL = r.startPos < m * 4, contR = end > m * 4 + 4 || r.finishPos === null;
   const sel = s.item === it.id;
-  const label = `${it.id} ${it.title}, ${SQ[it.squad].short}, ${SIZE_LABEL[it.size]} threads, ${kr ? `moves ${kr.code} ${kr.name}, predicted ${fmtChange(kr, it.change)}` : TAG[it.tag]}${it.ai ? ', AI-assisted' : ''}, sprints ${r.startSprint} to ${r.finishSprint ?? 'not finished'}, ${st.text}`;
+  const label = `${it.id} ${it.title}, ${SQ[it.squad].short}, ${SIZE_LABEL[it.size]} threads, ${kr ? `moves ${kr.code} ${kr.name}, predicted ${fmtChange(kr, it.change)}` : TAG[it.tag]}, sprints ${r.startSprint} to ${r.finishSprint ?? 'not finished'}, ${st.text}`;
   return `<button type="button" class="bar t-${it.tag} st-${st.key}${contL ? ' contl' : ''}${contR ? ' contr' : ''}${sel ? ' sel' : ''}" style="left:${left}%;width:${right - left}%" data-bar="${it.id}" data-act="item" data-item="${it.id}" data-fid="bar-${it.id}" aria-label="${esc(label)}" aria-pressed="${sel}" title="${esc(it.title)}">
     <span class="b1"><span class="si" aria-hidden="true">${STATUS_ICON[st.key]}</span><span class="bt">${esc(it.short)}</span></span>
-    <span class="b2"><span class="sz">${it.size} ${E.SIZE_THREADS[it.size]}</span>${kr ? `<span class="kk">KR ${kr.code}</span>` : `<span class="kk">${TAG_ICON[it.tag]} ${it.tag === 'mandatory' ? 'Mandatory' : 'Tech health'}</span>`}${it.ai ? '<span class="ai" title="AI-assisted">\u2726 AI</span>' : ''}</span>
+    <span class="b2"><span class="sz">${it.size} ${E.SIZE_THREADS[it.size]}</span>${kr ? `<span class="kk">KR ${kr.code}</span>` : `<span class="kk">${TAG_ICON[it.tag]} ${it.tag === 'mandatory' ? 'Mandatory' : 'Tech health'}</span>`}</span>
   </button>`;
 }
 
@@ -77,48 +76,33 @@ function capCell(s, d, sq, sp, base) {
   const cap = sched.squads[sq.id].capacity[sp.n - 1];
   const dip = cap < base * 0.999;
   const note = sp.availability < 1 ? sp.note : sq.dipNotes[sp.n] || '';
-  const pct = Math.round((cap / base) * 100);
-  const sel = s.squad === sq.id && s.sprint === sp.n;
-  const finishing = data.workItems.filter((i) => i.squad === sq.id && sched.items[i.id].finishSprint === sp.n).length;
-  const label = `${sq.short}, sprint ${sp.n}, ${sprintRange(sp)}. Capacity ${cap.toFixed(1)} threads${dip ? `, ${100 - pct} percent below normal: ${note}` : ''}. ${plural(finishing, 'item')} finishing.`;
   return `<div class="capc">
-    <button type="button" class="cell${dip ? ' dip' : ''}${sel ? ' sel' : ''}" data-act="cell" data-squad="${sq.id}" data-sprint="${sp.n}" data-fid="cell-${sq.id}-${sp.n}" aria-label="${esc(label)}" aria-pressed="${sel}" title="${esc(note || 'Select, then press again to open this sprint')}">
+    <div class="cell${dip ? ' dip' : ''}" title="${esc(note)}">
       <span class="capbar" aria-hidden="true"><span style="width:${Math.min(100, (cap / base) * 100)}%"></span></span>
-      <span class="capn">${dip ? '<span aria-hidden="true">\u25BC</span> ' : ''}${cap.toFixed(1)}<small> thr</small></span>
-    </button>
+      <span class="capn">${dip ? '<span aria-hidden="true">\u25BC</span> ' : ''}${cap.toFixed(1)}<small> thr</small></span>${dip ? `<span class="sr-only">, below normal: ${esc(note)}</span>` : ''}
+    </div>
     ${decisionCell(s, d, sq, sp.n)}
   </div>`;
 }
 
-/** The release decision at the end of a sprint for one squad. */
+/** The release at the end of one sprint for one squad: what happened, and one button to flip it. */
 function decisionCell(s, d, sq, n) {
   const key = E.decisionKey(sq.id, n);
   const st = d.play.status[key];
-  const ready = d.play.readyToShip[key].map((id) => WI[id]);
   const pre = data.plannedReleases[key];
-  const count = ready.length;
-  const sprintEnd = fmtDay(SPRINT(n).end);
-  const names = ready.map((i) => i.short).join(', ');
-  const releasedHere = data.workItems.filter((i) => i.squad === sq.id && d.play.released[i.id] === n);
+  const ready = d.play.readyToShip[key];
+  const out = data.workItems.filter((i) => i.squad === sq.id && d.play.released[i.id] === n);
   const nm = `${sq.short}, end of sprint ${n}`;
-  const wrap = (cls, inner, title) => `<div class="rel ${cls}" ${title ? `title="${esc(title)}"` : ''}>${inner}</div>`;
+  const sel = s.rel && s.rel.squad === sq.id && s.rel.sprint === n;
+  const look = (cls, icon, text, title) => `<button type="button" class="rlook ${cls}${sel ? ' sel' : ''}" data-act="rel" data-squad="${sq.id}" data-sprint="${n}" data-fid="rel-${sq.id}-${n}" aria-pressed="${!!sel}" aria-label="${esc(nm)}: ${esc(text)}. Show what is in it" title="${esc(title || text)}"><span aria-hidden="true">${icon}</span> ${esc(text)}</button>`;
+  const flip = (kind, label) => `<button type="button" class="rflip" data-act="${kind}" data-squad="${sq.id}" data-sprint="${n}" data-fid="${kind}-${sq.id}-${n}" aria-label="${label} the ${esc(nm)} release">${label}</button>`;
+  const wrap = (cls, inner) => `<div class="rel ${cls}">${inner}</div>`;
   switch (st) {
-    case 'future':
-      return pre ? wrap(pre.pinned ? 'pinned' : 'planned', `<span aria-hidden="true">${pre.pinned ? '\u2316' : '\u25C7'}</span> ${esc(pre.short || pre.label)}`, pre.label + ': ' + pre.reason)
-        : wrap('quiet', '<span aria-hidden="true">\u25C7</span><span class="sr-only">release point</span>', `${nm}: release point`);
-    case 'nothing': return wrap('quiet', 'Nothing to release', nm);
-    case 'pending':
-      return wrap('pendingdec', `<button type="button" class="rbtn go" data-act="release" data-squad="${sq.id}" data-sprint="${n}" data-fid="rel-${sq.id}-${n}" aria-label="Release ${plural(count, 'completed item')} for ${esc(nm)}: ${esc(names)}">Release ${count}</button>
-        <button type="button" class="rbtn" data-act="hold" data-squad="${sq.id}" data-sprint="${n}" data-fid="hold-${sq.id}-${n}" aria-label="Hold ${plural(count, 'completed item')} for ${esc(nm)}">Hold</button>`, `${count} complete: ${names}`);
-    case 'planned':
-      return wrap('planned on', `<span aria-hidden="true">\u25B2</span> ${esc(pre.short || pre.label)} \u00B7 ${count}
-        ${n === s.closed ? `<button type="button" class="rbtn" data-act="hold" data-squad="${sq.id}" data-sprint="${n}" data-fid="hold-${sq.id}-${n}" aria-label="Hold the planned release for ${esc(nm)}">Hold</button>` : ''}`, pre.reason);
-    case 'pinned':
-      return wrap('pinned on', `<span aria-hidden="true">\u2316</span> ${esc(pre.short || pre.label)} \u00B7 ${releasedHere.length}`, pre.label + ': ' + pre.reason);
-    case 'released': return wrap('released', `<span aria-hidden="true">\u25B2</span> Released ${releasedHere.length}`, names);
-    case 'auto': return wrap('released', `<span aria-hidden="true">\u25B2</span> Released by default ${releasedHere.length}`, 'No decision was made, so complete work went out');
-    case 'held': return wrap('held', `<span aria-hidden="true">\u2016</span> Held ${count}${n === s.closed ? `<button type="button" class="rbtn go" data-act="release" data-squad="${sq.id}" data-sprint="${n}" data-fid="rel-${sq.id}-${n}" aria-label="Release after all for ${esc(nm)}">Release</button>` : ''}`, 'Held work goes out with the next release');
-    default: return '';
+    case 'nothing': case 'future': return wrap('quiet', '<span class="faint" aria-hidden="true">\u2013</span><span class="sr-only">Nothing to release</span>');
+    case 'pinned': return wrap('pinned', look('pinned', '\u2316', `Regulatory ${out.length}`, pre.label + ': ' + pre.reason));
+    case 'held': return wrap('held', look('held', '\u2016', `Held ${ready.length}`, 'Held work goes out with the next release') + flip('release', 'Release'));
+    case 'pending': return wrap('pendingdec', look('open', '\u25C7', `Ready ${ready.length}`) + flip('release', 'Release') + flip('hold', 'Hold'));
+    default: return wrap('released', look('went', '\u25B2', `Released ${out.length}`, out.map((i) => i.short).join(', ')) + flip('hold', 'Hold'));
   }
 }
 
@@ -159,16 +143,33 @@ function sharedLane(lane, m) {
   </div>`;
 }
 
-function inspector(s) {
+function releaseDetail(s, d) {
+  const { squad, sprint } = s.rel;
+  const sq = SQ[squad], key = E.decisionKey(squad, sprint);
+  const st = d.play.status[key];
+  const out = data.workItems.filter((i) => i.squad === squad && d.play.released[i.id] === sprint);
+  const ready = d.play.readyToShip[key].map((id) => WI[id]);
+  const held = st === 'held';
+  const list = (held ? ready : out);
+  const krs = [...new Set(list.filter((i) => i.kr).map((i) => KR[i.kr]))];
+  const rows = list.map((i) => { const k = i.kr ? KR[i.kr] : null; return `<li><b>${esc(i.short)}</b> <span class="faint">${SIZE_LABEL[i.size]}</span> ${k ? `<span>moves ${k.code}, predicted ${fmtChange(k, i.change)}</span>` : `<span class="faint">${TAG[i.tag]}, no predicted change</span>`}</li>`; }).join('');
+  const arrive = krs.map((k) => `${k.code} in sprint ${sprint + k.lag}`).join(', ');
+  const head = held ? `Held: ${list.length} complete, waiting for the next release` : list.length ? `Released ${list.length}: delivery moves now` : 'Nothing was ready to release';
+  return `<div class="reldetail"><h3>${esc(sq.short)}, end of sprint ${sprint} <span class="faint">${fmtDay(SPRINT(sprint).end)}</span></h3>
+    <p class="rh">${head}</p>${rows ? `<ul>${rows}</ul>` : ''}
+    ${held ? '<p class="faint small">Nothing reaches customers, so nothing can be measured yet. Release it and delivery moves straight away.</p>' : arrive ? `<p class="faint small">Key results move only when the measurement arrives: ${arrive}.</p>` : ''}</div>`;
+}
+
+function inspector(s, d) {
+  if (s.rel) return releaseDetail(s, d);
   const it = s.item && WI[s.item];
-  if (!it) return '<p class="insp-empty faint">Select a work item to see what it is meant to move. Select a sprint cell to look inside it.</p>';
+  if (!it) return '<p class="insp-empty faint">Release is on by default at the end of every sprint. Press Hold on any release to see what changes, or select one to see what is in it.</p>';
   const r = sched.items[it.id];
   const kr = it.kr ? KR[it.kr] : null;
   const dep = it.dependsOn ? (SH[it.dependsOn] || WI[it.dependsOn]) : null;
-  return `<div class="insp"><b>${esc(it.title)}</b> <span class="faint">${it.id} \u00B7 ${esc(SQ[it.squad].short)}</span>
+  return `<div class="insp"><b>${esc(it.title)}</b> <span class="faint">${esc(SQ[it.squad].short)}</span>
     <span>${SIZE_LABEL[it.size]} threads</span>
     <span>${kr ? `Moves <b>${kr.code} ${esc(kr.name)}</b>: predicted <b>${fmtChange(kr, it.change)}</b>` : `${TAG[it.tag]}: no predicted change`}</span>
-    ${it.ai ? '<span>\u2726 AI-assisted</span>' : ''}
     ${dep ? `<span>Needs <b>${esc(dep.title)}</b></span>` : ''}
     <span>${r.startSprint ? `Sprints ${r.startSprint} to ${r.finishSprint ?? 'beyond the quarter'}` : 'Not reached this quarter'}</span></div>`;
 }
@@ -179,41 +180,33 @@ export function renderMonth(root, ctx) {
   const sprints = E.monthSprints(m);
   const head = sprints.map((n) => {
     const sp = SPRINT(n);
-    const state = n <= s.closed ? 'closed' : n === s.closed + 1 ? 'now' : '';
-    return `<div class="shead ${state}${s.sprint === n ? ' sel' : ''}" data-sprint="${n}"><b>Sprint ${n}${state === 'closed' ? ' <i class="st">\u2713 closed</i>' : state === 'now' ? ' <i class="st">\u25B6 in progress</i>' : ''}</b><span>${sprintRange(sp)}</span>${sp.note ? `<em>${esc(sp.note)}</em>` : ''}${eventChips(n, m === 0 && n === 1, true)}</div>`;
+    return `<div class="shead closed" data-sprint="${n}"><b>Sprint ${n}</b><span>${sprintRange(sp)}</span>${sp.note ? `<em>${esc(sp.note)}</em>` : ''}</div>`;
   }).join('');
-  const nextLabel = s.closed >= 12 ? 'Quarter complete' : `Next sprint`;
   root.innerHTML = `<section class="monthview" aria-labelledby="mh">
     <h1 id="mh" class="sr-only" tabindex="-1">${MONTH_NAMES[m]}: ${MONTH_FOCUS[m]}. Sprints ${sprints[0]} to ${sprints[3]}.</h1>
     <div class="mwrap">
       <div class="mmain">
         <div class="mtitle"><h2>${MONTH_NAMES[m]} <span class="focus">${MONTH_FOCUS[m]}</span></h2>
-          <div class="mtools" role="group" aria-label="Time">
-            <span class="clock"><b>${s.closed} of 12</b> sprints closed \u00B7 ${clockText(s)}</span>
-            <button type="button" class="btn small" data-act="spot" aria-pressed="${!!s.spot}" title="Show this month's spotlight (S)">Spotlight: ${MONTH_FOCUS[m]} <kbd>S</kbd></button>
-            <button type="button" class="btn small" data-act="next" ${s.closed >= 12 ? 'disabled' : ''} title="Close the sprint (N)">${nextLabel} <kbd>N</kbd></button>
-            <button type="button" class="btn small" data-act="ff" aria-pressed="${s.ff}" ${s.closed >= 12 ? 'disabled' : ''} title="About one sprint a second (F)">${s.ff ? 'Stop' : 'Fast forward'} <kbd>F</kbd></button>
+          <div class="mtools" role="group" aria-label="View">
+            <button type="button" class="btn small" data-act="spot" aria-pressed="${!!s.spot}" title="Switch between the plan and this month's spotlight (S)">${s.spot ? 'Show the plan' : `Spotlight: ${MONTH_FOCUS[m]}`} <kbd>S</kbd></button>
           </div>
         </div>
         ${stripHtml(s, d, m)}
-        ${s.news && s.news.length ? `<ul class="news" aria-label="What just happened">${s.news.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
         ${s.spot ? spotlightHtml(s, d, m) : `<div class="mgrid" id="mgrid">
           <div class="mhead"><div></div><div class="sheads">${head}</div></div>
           ${data.squads.map((sq) => squadRow(s, d, sq, m, sprints)).join('')}
           ${LANES.map((l) => sharedLane(l, m)).join('')}
           <svg class="threads" id="threads" aria-hidden="true"></svg>
         </div>
-        <div class="inspector" aria-live="polite">${inspector(s)}</div>`}
-        ${s.spot ? '' : `<p class="legend small faint"><span>\u25CB planned</span> <span>\u25CF in progress</span> <span>\u2713 done</span> <span>\u25B2 live</span> <span class="lg-wait">\u23F3 waiting on a dependency</span> <span>\u2726 AI-assisted</span> <span>\u25BC capacity dip</span> <span>\u25C7 release point</span></p>`}
+        <div class="inspector" aria-live="polite">${inspector(s, d)}</div>`}
+        ${s.spot ? '' : `<p class="legend small faint"><span>\u25CB planned</span> <span>\u25CF in progress</span> <span>\u2713 done</span> <span>\u25B2 live</span> <span class="lg-wait">\u23F3 waiting on a dependency</span> <span>\u25BC capacity dip</span></p>`}
       </div>
-      ${krPanelHtml(s, d)}
     </div>
   </section>`;
   root.onclick = (e) => {
     const b = e.target.closest('[data-act]');
     if (b) ctx.act(b.dataset.act, { ...b.dataset });
   };
-  root.ondblclick = (e) => { const b = e.target.closest('[data-act="cell"]'); if (b) ctx.act('cell-open', { ...b.dataset }); };
   root.__closed = s.closed; if (!s.spot) requestAnimationFrame(() => drawThreads(root, s.closed));
 }
 

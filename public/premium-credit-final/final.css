@@ -510,3 +510,23 @@ h1, h2, h3 { font-weight: 900; letter-spacing: -.005em; }
 .btn, .seg, .mv, .chip { font-weight: 700; }
 .around p.awith { font-size: .92rem; line-height: 1.3; color: var(--muted); }
 .around p.alabel { font-size: 1rem; }
+
+/* ---- month: no key results panel, release controls ---- */
+.mwrap { grid-template-columns: minmax(0, 1fr); }
+.rel { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 2px 4px; }
+.rlook { display: inline-flex; gap: 4px; align-items: center; padding: 3px 9px; border: 1.5px solid var(--edge); border-radius: 999px; background: var(--panel); font-weight: 700; font-size: .82rem; cursor: pointer; color: var(--ink); }
+.rlook.went { border-color: var(--blue-edge); background: var(--blue-bg); color: var(--blue-ink); }
+.rlook.held { border-style: dashed; border-color: var(--orange-edge); background: var(--orange-bg); color: var(--orange); }
+.rlook.pinned { border-color: var(--orange-edge); color: var(--orange); }
+.rlook.sel { outline: 3px solid var(--focus); outline-offset: 1px; }
+.rflip { padding: 2px 8px; border: 1.5px solid var(--edge); border-radius: 7px; background: var(--panel); font-weight: 700; font-size: .78rem; cursor: pointer; color: var(--ink); }
+.rflip:hover { background: var(--blue-bg); }
+.reldetail { background: var(--panel); border: 1.5px solid var(--blue-edge); border-radius: 12px; padding: 10px 14px; margin-top: 8px; }
+.reldetail h3 { font-size: 1.05rem; margin: 0 0 2px; } .reldetail .rh { font-weight: 700; margin: 0 0 4px; }
+.reldetail ul { display: grid; gap: 2px; margin: 0 0 6px; } .reldetail li { display: flex; gap: 10px; flex-wrap: wrap; }
+.inspector { min-height: 70px; }
+/* ---- close-out ---- */
+.closeout { max-width: 1700px; margin: 0 auto; padding: 18px 32px 48px; }
+.cosum { display: flex; gap: 8px; margin: 8px 0 0; flex-wrap: wrap; }
+.cogrid { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1300px) { .cogrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
