@@ -71,3 +71,5 @@ The page does not claim to know how Premium Credit works today.
 - Capacity bars on the quarter screen are now a small column chart per squad: threads delivered in each of the previous 12 sprints (seeded in `build-data.mjs` with its own generator so the rest of the data is unchanged), a dashed average line, and the average per sprint. The last two sprints are lower, for the Christmas period.
 
 - Month grid redone as a release board: each squad and sprint is a release card (what shipped, in threads, with the key result each item moves), with what is still in flight and waiting underneath, and a "threads shipped" total on each sprint header. A bottom row shows what other teams land that month. The Gantt bars and dependency arrows are gone.
+
+- Delivery line is steppier on purpose: three squads cannot release weekly (Broker onboarding fortnightly, Quote to finance monthly, Partner integrations on partner windows; see `releaseWindows` in the seed script). Their finished work is held until the window opens unless someone presses Release. Key results are unchanged by this.

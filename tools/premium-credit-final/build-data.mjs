@@ -186,6 +186,13 @@ data.plannedReleases = {
   'quote:8': { label: 'Planned: monthly finance release', short: 'Planned release', reason: 'Agreed with finance operations' },
 };
 
+// squads that cannot release every week: work waits for their window unless someone decides to release it
+data.releaseWindows = {
+  broker: { sprints: [2, 4, 6, 8, 10, 11], reason: 'Broker releases go out fortnightly, after the broker support team has been briefed' },
+  quote: { sprints: [4, 8, 11], reason: 'Finance operations only accept a release once a month' },
+  partners: { sprints: [3, 6, 9, 11], reason: 'Partners publish their own change windows' },
+};
+
 // ---- outcomes per finished item (for the AI-assisted comparison) --------------------------------------------------------
 for (const it of data.workItems) {
   const r = sched.items[it.id];

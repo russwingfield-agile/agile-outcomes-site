@@ -129,6 +129,8 @@ export function decisionStatus(data, squadId, sprint, decisions, closed, hasWork
   if (chosen === 'hold') return 'held';
   if (chosen === 'release') return 'released';
   if (pre) return 'planned';
+  const win = data.releaseWindows && data.releaseWindows[squadId];
+  if (win && !win.sprints.includes(sprint)) return 'held';
   return sprint < closed ? 'auto' : 'pending';
 }
 

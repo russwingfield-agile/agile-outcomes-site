@@ -1554,6 +1554,36 @@ export default {
    "reason": "Agreed with finance operations"
   }
  },
+ "releaseWindows": {
+  "broker": {
+   "sprints": [
+    2,
+    4,
+    6,
+    8,
+    10,
+    11
+   ],
+   "reason": "Broker releases go out fortnightly, after the broker support team has been briefed"
+  },
+  "quote": {
+   "sprints": [
+    4,
+    8,
+    11
+   ],
+   "reason": "Finance operations only accept a release once a month"
+  },
+  "partners": {
+   "sprints": [
+    3,
+    6,
+    9,
+    11
+   ],
+   "reason": "Partners publish their own change windows"
+  }
+ },
  "lastQuarter": [
   {
    "kr": "kr-rt",

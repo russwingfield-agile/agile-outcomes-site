@@ -48,7 +48,7 @@ function relCard(s, d, sq, n) {
   const label = `${nm}: ${head.replace(' \u00B7 ', ' ')}${threads ? `, ${threads} threads` : ''}`;
   const top = kind === 'none'
     ? `<div class="rtop"><span class="rhead faint">${head}</span></div>`
-    : `<div class="rtop"><button type="button" class="rhead${sel ? ' sel' : ''}" data-act="rel" data-squad="${sq.id}" data-sprint="${n}" data-fid="rel-${sq.id}-${n}" aria-pressed="${!!sel}" aria-label="${esc(label)}. Show what is in it" title="${esc(pre ? pre.reason : head)}"><span aria-hidden="true">${kind === 'held' ? '\u2016' : kind === 'pinned' ? '\u2316' : '\u25B2'}</span> ${head}</button>${actions}</div>`;
+    : `<div class="rtop"><button type="button" class="rhead${sel ? ' sel' : ''}" data-act="rel" data-squad="${sq.id}" data-sprint="${n}" data-fid="rel-${sq.id}-${n}" aria-pressed="${!!sel}" aria-label="${esc(label)}. Show what is in it" title="${esc(pre ? pre.reason : held && data.releaseWindows[sq.id] ? data.releaseWindows[sq.id].reason : head)}"><span aria-hidden="true">${kind === 'held' ? '\u2016' : kind === 'pinned' ? '\u2316' : '\u25B2'}</span> ${head}</button>${actions}</div>`;
   const flow = [
     ...working.map((i) => `<li><span aria-hidden="true">\u25CF</span> ${esc(i.short)}</li>`),
     ...waiting.map((i) => { const dep = SH[i.dependsOn] || WI[i.dependsOn]; return `<li class="w"><span aria-hidden="true">\u23F3</span> ${esc(i.short)} <i>waits for ${esc(dep.title)}</i></li>`; }),
@@ -96,7 +96,7 @@ function releaseDetail(s, d) {
 function inspector(s, d) {
   if (s.rel) return releaseDetail(s, d);
   const it = s.item && WI[s.item];
-  if (!it) return '<p class="insp-empty faint">Release is on by default at the end of every sprint. Press Hold on any release to see what changes, or select one to see what is in it.</p>';
+  if (!it) return '<p class="insp-empty faint">Most squads release at the end of every sprint. Some can only release in set windows, so their work waits. Press Hold or Release on any card to see what changes.</p>';
   const r = sched.items[it.id];
   const kr = it.kr ? KR[it.kr] : null;
   const dep = it.dependsOn ? (SH[it.dependsOn] || WI[it.dependsOn]) : null;
