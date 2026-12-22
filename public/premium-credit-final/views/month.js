@@ -75,7 +75,7 @@ function releaseDetail(s, d) {
 function inspector(s, d) {
   if (s.rel) return releaseDetail(s, d);
   const it = s.item && WI[s.item];
-  if (!it) return '<p class="insp-empty faint">Nothing is released until you choose to. At the end of each sprint, release what is ready and it is with customers.</p>';
+  if (!it) return '';
   const r = sched.items[it.id];
   const kr = it.kr ? KR[it.kr] : null;
   const dep = it.dependsOn ? (SH[it.dependsOn] || WI[it.dependsOn]) : null;
