@@ -98,7 +98,7 @@ function lanes(cfg) {
   return `<div class="lanes${wide ? ' wide' : ''}">${LANES.map(([id, label, hint]) => {
     const rows = cfg.rows.filter((r) => cfg.decisions[r.kr.id] === id);
     return `<section class="qlane ${id}" data-lane="${id}" aria-label="${label}: ${hint}">
-      <header><h3>${label}</h3><p>${hint}</p><span class="count" aria-hidden="true">${rows.length}</span></header>
+      <header><h3>${label}</h3><span class="count" aria-hidden="true">${rows.length}</span></header>
       <ul class="lcards">${rows.map((r) => card(cfg, r)).join('')}</ul>
       ${cfg.locked ? '' : `<p class="lanehint" aria-hidden="true">Drop a card here</p>`}
     </section>`;
