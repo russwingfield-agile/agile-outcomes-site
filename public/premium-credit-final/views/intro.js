@@ -50,17 +50,17 @@ export function renderOutro(root, ctx) {
         <section class="panel3" aria-labelledby="p1">
           <h2 id="p1">Outcomes</h2>
           <p>Every piece of work traces to a key result, and we measure what moved after release instead of assuming it.</p>
-          <p class="diff"><span>Different</span> Decisions rest on evidence, and carry-forward is honest.</p>
+          <p class="diff"><span>Difference</span> Decisions rest on evidence, and carry-forward is honest.</p>
         </section>
         <section class="panel3" aria-labelledby="p2">
           <h2 id="p2">Delivery and cadence</h2>
           <p>One shared weekly rhythm across the squads, with a release decision at the end of every sprint, so shipping more often is a choice the squads can make.</p>
-          <p class="diff"><span>Different</span> Smaller slices, dependencies seen early, calmer releases.</p>
+          <p class="diff"><span>Difference</span> Smaller slices, dependencies seen early, calmer releases.</p>
         </section>
         <section class="panel3" aria-labelledby="p3">
           <h2 id="p3">Data</h2>
           <p>A trusted view of capacity, dependencies and delivery health, read from the work itself in Azure DevOps, with each squad compared to its own trend.</p>
-          <p class="diff"><span>Different</span> Fewer status reports, and attention goes where the data says it is needed.</p>
+          <p class="diff"><span>Difference</span> Fewer status reports, and attention goes where the data says it is needed.</p>
         </section>
       </div>
       <p class="loopline">The same cycle repeats each quarter, so evidence from one shapes the next.</p>

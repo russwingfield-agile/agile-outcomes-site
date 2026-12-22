@@ -106,10 +106,10 @@ kbd { font: 600 .72rem var(--mono); padding: 1px 6px; border: 1px solid var(--ed
 .actions { margin-top: 4vh; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .hint { color: var(--muted); font-size: .95rem; }
 .panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4vw; }
-.panel3 { background: var(--panel); border: 1.5px solid var(--line); border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow); }
+.panel3 { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; background: var(--panel); border: 1.5px solid var(--line); border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow); }
 .panel3 h2 { font-size: clamp(1.5rem, 2.2vw, 2rem); margin-bottom: 10px; color: var(--blue-ink); }
 .panel3 p { font-size: clamp(1.05rem, 1.35vw, 1.3rem); line-height: 1.4; }
-.panel3 .diff { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--edge); }
+.panel3 .diff { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed var(--edge); }
 .panel3 .diff span { display: inline-block; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--orange); margin-right: 8px; }
 .ailine { margin-top: 3vh; font-size: clamp(1.05rem, 1.4vw, 1.3rem); max-width: 70ch; }
 .loopline { margin-top: 12px; font-size: clamp(1.2rem, 1.8vw, 1.6rem); font-weight: 650; }
@@ -558,3 +558,4 @@ span.rhead { border: 0; padding: 3px 0; font-weight: 600; }
 .spotgrid.wide { align-items: start; }
 .settle { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-top: 0; }
 .settle h3 { margin: 0 0 2px; }
+.loopline { margin-top: 3vh; }
