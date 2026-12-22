@@ -118,6 +118,12 @@ function advanceTo(n) { while (state.closed < n) stepSprint(true); }
 /** A month opens already played: its four sprints are closed and anything complete went out by default. */
 function playMonth(m) {
   advanceTo(m * 4 + 4);
+  if (m === 0 && !state.m0) {
+    // month one is hands-on: nothing is released until the presenter chooses to
+    state.m0 = true;
+    for (const sq of data.squads) for (let n = 1; n <= 4; n++) { const k = E.decisionKey(sq.id, n); if (state.decisions[k] === undefined) state.decisions[k] = 'hold'; }
+    return;
+  }
   const d = derive(state);
   for (const sq of data.squads) {
     const k = E.decisionKey(sq.id, state.closed);

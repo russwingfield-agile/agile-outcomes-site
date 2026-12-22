@@ -75,3 +75,5 @@ The page does not claim to know how Premium Credit works today.
 - Delivery line is steppier on purpose: three squads cannot release weekly (Broker onboarding fortnightly, Quote to finance monthly, Partner integrations on partner windows; see `releaseWindows` in the seed script). Their finished work is held until the window opens unless someone presses Release. Key results are unchanged by this.
 
 - The spotlight toggle (S) is gone. Month one shows only the release board; months two and three show only their spotlights (improvement experiments, measurement). The month-one delivery spotlight and the plan board in months two and three were removed with it.
+
+- Month one is release-led. It opens with sprints 1 to 4 closed and nothing released: each squad and sprint shows what is ready and a "Release to customers" button; pressing it turns the card to "Live with customers" and moves the delivery line. Undo is a small link. Regulatory releases still go out by themselves. Capacity dips, waits, in-flight lists, sprint notes and the other-teams row were removed from this view.

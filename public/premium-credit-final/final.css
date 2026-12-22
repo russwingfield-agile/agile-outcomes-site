@@ -560,3 +560,17 @@ span.rhead { border: 0; padding: 3px 0; font-weight: 600; }
 .settle h3 { margin: 0 0 2px; }
 .loopline { margin-top: 3vh; }
 .role { text-align: center; }
+
+/* ---- month one, release-led ---- */
+.rcell { min-height: 150px; gap: 8px; }
+.rcell.none { align-content: center; justify-items: center; } .rnone { margin: 0; color: var(--muted); font-size: .9rem; }
+.rcell.ready { background: var(--grey-bg); }
+.rcell.live { background: var(--blue-bg); }
+.rstate { margin: 0; font-weight: 800; font-size: .95rem; color: var(--muted); }
+.rcell.live .rstate { color: var(--blue-ink); }
+.rcell .rth b { font-size: 1.5rem; }
+.rit, .ritems li { cursor: default; }
+.ritems li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: .86rem; padding: 4px 8px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); }
+.rgo { font: inherit; font-weight: 800; font-size: 1rem; padding: 10px 14px; border: 0; border-radius: 10px; background: var(--blue-ink); color: #fff; cursor: pointer; margin-top: auto; }
+.rgo:hover { filter: brightness(1.2); }
+.rundo { justify-self: start; margin-top: auto; font: inherit; font-size: .8rem; background: none; border: 0; padding: 2px 0; color: var(--muted); text-decoration: underline; cursor: pointer; }

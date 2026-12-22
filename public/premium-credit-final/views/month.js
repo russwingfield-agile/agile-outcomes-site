@@ -24,56 +24,36 @@ const STATUS_ICON = { live: '\u25B2', done: '\u2713', doing: '\u25CF', planned: 
 
 const sizeOf = (it) => E.SIZE_THREADS[it.size];
 
-/** One squad, one sprint: the release that went out (or is held), with what is still in flight underneath. */
+/** One squad, one sprint: what is ready to ship, and one clear button to ship it to customers. */
 function relCard(s, d, sq, n) {
   const key = E.decisionKey(sq.id, n);
   const st = d.play.status[key];
-  const pre = data.plannedReleases[key];
   const out = data.workItems.filter((i) => i.squad === sq.id && d.play.released[i.id] === n);
   const ready = (d.play.readyToShip[key] || []).map((id) => WI[id]);
-  const held = st === 'held' || st === 'pending';
-  const list = held ? ready : out;
-  const threads = list.reduce((a, i) => a + sizeOf(i), 0);
   const nm = `${sq.short}, end of sprint ${n}`;
-  const sel = s.rel && s.rel.squad === sq.id && s.rel.sprint === n;
-  const flip = (kind, label) => `<button type="button" class="rflip" data-act="${kind}" data-squad="${sq.id}" data-sprint="${n}" data-fid="${kind}-${sq.id}-${n}" aria-label="${label} the ${esc(nm)} release">${label}</button>`;
-  const doing = data.workItems.filter((i) => { const r = sched.items[i.id]; return i.squad === sq.id && r.startSprint && r.startSprint <= n && (r.finishSprint === null || r.finishSprint > n); });
-  const waiting = data.workItems.filter((i) => i.squad === sq.id && sched.items[i.id].waitingSprints.includes(n));
-  const working = doing.filter((i) => !waiting.includes(i));
-  let kind = 'none', head = 'No release', actions = '';
-  if (st === 'pinned') { kind = 'pinned'; head = `Regulatory release \u00B7 ${out.length}`; }
-  else if (held) { kind = 'held'; head = `Held \u00B7 ${ready.length}`; actions = flip('release', 'Release'); }
-  else if (out.length) { kind = 'went'; head = `Released \u00B7 ${out.length}`; actions = flip('hold', 'Hold'); }
-  const items = list.map((i) => { const k = i.kr ? KR[i.kr] : null; return `<li><button type="button" class="rit${s.item === i.id ? ' sel' : ''}" data-act="item" data-item="${i.id}" data-fid="it-${i.id}" aria-pressed="${s.item === i.id}" title="${esc(i.title)}"><span class="rsz">${i.size}</span><span class="rtt">${esc(i.short)}</span><span class="rkr">${k ? k.code : i.tag === 'mandatory' ? 'Mandatory' : 'Tech'}</span></button></li>`; }).join('');
-  const label = `${nm}: ${head.replace(' \u00B7 ', ' ')}${threads ? `, ${threads} threads` : ''}`;
-  const top = kind === 'none'
-    ? `<div class="rtop"><span class="rhead faint">${head}</span></div>`
-    : `<div class="rtop"><button type="button" class="rhead${sel ? ' sel' : ''}" data-act="rel" data-squad="${sq.id}" data-sprint="${n}" data-fid="rel-${sq.id}-${n}" aria-pressed="${!!sel}" aria-label="${esc(label)}. Show what is in it" title="${esc(pre ? pre.reason : held && data.releaseWindows[sq.id] ? data.releaseWindows[sq.id].reason : head)}"><span aria-hidden="true">${kind === 'held' ? '\u2016' : kind === 'pinned' ? '\u2316' : '\u25B2'}</span> ${head}</button>${actions}</div>`;
-  const flow = [
-    ...working.map((i) => `<li><span aria-hidden="true">\u25CF</span> ${esc(i.short)}</li>`),
-    ...waiting.map((i) => { const dep = SH[i.dependsOn] || WI[i.dependsOn]; return `<li class="w"><span aria-hidden="true">\u23F3</span> ${esc(i.short)} <i>waits for ${esc(dep.title)}</i></li>`; }),
-  ].join('');
-  return `<div class="rcell ${kind}">${top}${threads ? `<p class="rth"><b>${threads}</b> threads</p>` : ''}${items ? `<ul class="ritems">${items}</ul>` : ''}${flow ? `<ul class="rflow" aria-label="Still in flight">${flow}</ul>` : ''}</div>`;
+  const live = st === 'pinned' || st === 'released' || st === 'auto' || st === 'planned';
+  const list = live ? out : ready;
+  const threads = list.reduce((a, i) => a + sizeOf(i), 0);
+  const day = fmtShort(SPRINT(n).end);
+  const items = list.map((i) => { const k = i.kr ? KR[i.kr] : null; return `<li><span class="rsz">${i.size}</span><span class="rtt">${esc(i.short)}</span><span class="rkr">${k ? k.code : i.tag === 'mandatory' ? 'Mandatory' : 'Tech'}</span></li>`; }).join('');
+  if (!live && !ready.length) return `<div class="rcell none"><p class="rnone">Nothing to release</p></div>`;
+  if (live && !out.length) return `<div class="rcell none"><p class="rnone">Nothing to release</p></div>`;
+  if (live) {
+    const pinned = st === 'pinned';
+    return `<div class="rcell live"><p class="rstate"><span aria-hidden="true">\u2713</span> ${pinned ? 'Regulatory release: live with customers' : 'Live with customers'}</p>
+      <p class="rth"><b>${threads}</b> threads \u00B7 ${day}</p><ul class="ritems">${items}</ul>
+      ${pinned ? '' : `<button type="button" class="rundo" data-act="hold" data-squad="${sq.id}" data-sprint="${n}" data-fid="hold-${sq.id}-${n}" aria-label="Undo the ${esc(nm)} release">Undo</button>`}</div>`;
+  }
+  return `<div class="rcell ready"><p class="rstate">Not released yet</p>
+    <p class="rth"><b>${threads}</b> threads ready</p><ul class="ritems">${items}</ul>
+    <button type="button" class="rgo" data-act="release" data-squad="${sq.id}" data-sprint="${n}" data-fid="release-${sq.id}-${n}" aria-label="Release ${plural(ready.length, 'item')} to customers: ${esc(nm)}">Release to customers</button></div>`;
 }
 
 function squadRow(s, d, sq, m, sprints) {
-  const cap = sched.squads[sq.id].capacity;
-  const base = sq.throughput / E.WEEKS_PER_MONTH;
-  const dips = sprints.filter((n) => cap[n - 1] < base * 0.999);
-  const notes = dips.map((n) => `Sprint ${n} capacity ${cap[n - 1].toFixed(1)} threads`);
   return `<div class="srow" data-squad="${sq.id}">
-    <div class="slabel"><h3>${esc(sq.name)}</h3><p class="thr"><b>${sq.throughput}</b> threads a month</p>${notes.length ? `<p class="dipnote">\u25BC ${esc(notes[0])}</p>` : ''}</div>
+    <div class="slabel"><h3>${esc(sq.name)}</h3><p class="thr"><b>${sq.throughput}</b> threads a month</p></div>
     <div class="rcells">${sprints.map((n) => relCard(s, d, sq, n)).join('')}</div>
   </div>`;
-}
-
-/** What the other teams land this month, so waits make sense. */
-function landingRow(m, sprints) {
-  const cells = sprints.map((n) => {
-    const its = data.shared.filter((x) => x.end === n);
-    return `<div class="lcell">${its.map((x) => `<p><span aria-hidden="true">\u25C6</span> <b>${esc(x.title)}</b> <i>${LANES.find((l) => l.id === x.lane).name}, ${fmtShort(SPRINT(n).end)}</i></p>`).join('')}</div>`;
-  }).join('');
-  return `<div class="srow landing"><div class="slabel"><h3>Landing from other teams</h3><p class="thr">Shared dependencies</p></div><div class="rcells">${cells}</div></div>`;
 }
 
 function releaseDetail(s, d) {
@@ -87,16 +67,16 @@ function releaseDetail(s, d) {
   const krs = [...new Set(list.filter((i) => i.kr).map((i) => KR[i.kr]))];
   const rows = list.map((i) => { const k = i.kr ? KR[i.kr] : null; return `<li><b>${esc(i.short)}</b> <span class="faint">${SIZE_LABEL[i.size]}</span> ${k ? `<span>moves ${k.code}, predicted ${fmtChange(k, i.change)}</span>` : `<span class="faint">${TAG[i.tag]}, no predicted change</span>`}</li>`; }).join('');
   const arrive = krs.map((k) => `${k.code} in sprint ${sprint + k.lag}`).join(', ');
-  const head = held ? `Held: ${list.length} complete, waiting for the next release` : list.length ? `Released ${list.length}: delivery moves now` : 'Nothing was ready to release';
+  const head = held ? `Not released: ${list.length} ready, not with customers yet` : list.length ? `Shipped to customers: ${list.length} ${list.length === 1 ? 'item' : 'items'} live` : 'Nothing was ready to release';
   return `<div class="reldetail"><h3>${esc(sq.short)}, end of sprint ${sprint} <span class="faint">${fmtDay(SPRINT(sprint).end)}</span></h3>
     <p class="rh">${head}</p>${rows ? `<ul>${rows}</ul>` : ''}
-    ${held ? '<p class="faint small">Nothing reaches customers, so nothing can be measured yet. Release it and delivery moves straight away.</p>' : arrive ? `<p class="faint small">Key results move only when the measurement arrives: ${arrive}.</p>` : ''}</div>`;
+    ${held ? '<p class="faint small">Until this is released it is not with customers, so nothing can be measured. Release it and delivery moves straight away.</p>' : arrive ? `<p class="faint small">Key results move only when the measurement arrives: ${arrive}.</p>` : ''}</div>`;
 }
 
 function inspector(s, d) {
   if (s.rel) return releaseDetail(s, d);
   const it = s.item && WI[s.item];
-  if (!it) return '<p class="insp-empty faint">Most squads release at the end of every sprint. Some can only release in set windows, so their work waits. Press Hold or Release on any card to see what changes.</p>';
+  if (!it) return '<p class="insp-empty faint">Nothing is released until you choose to. At the end of each sprint, release what is ready and it is with customers.</p>';
   const r = sched.items[it.id];
   const kr = it.kr ? KR[it.kr] : null;
   const dep = it.dependsOn ? (SH[it.dependsOn] || WI[it.dependsOn]) : null;
@@ -115,7 +95,7 @@ export function renderMonth(root, ctx) {
     const sp = SPRINT(n);
     const shipped = data.workItems.filter((i) => d.play.released[i.id] === n);
     const th = shipped.reduce((a, i) => a + sizeOf(i), 0);
-    return `<div class="shead closed" data-sprint="${n}"><b>Sprint ${n}</b><span>${sprintRange(sp)}</span>${sp.note ? `<em>${esc(sp.note)}</em>` : ''}<span class="shipped"><b>${th}</b> threads shipped \u00B7 ${plural(shipped.length, 'item')}</span></div>`;
+    return `<div class="shead closed" data-sprint="${n}"><b>Sprint ${n}</b><span>${sprintRange(sp)}</span><span class="shipped"><b>${th}</b> threads live with customers</span></div>`;
   }).join('');
   root.innerHTML = `<section class="monthview" aria-labelledby="mh">
     <h1 id="mh" class="sr-only" tabindex="-1">${MONTH_NAMES[m]}: ${MONTH_FOCUS[m]}. Sprints ${sprints[0]} to ${sprints[3]}.</h1>
@@ -127,10 +107,8 @@ export function renderMonth(root, ctx) {
         ${m > 0 ? spotlightHtml(s, d, m) : `<div class="mgrid" id="mgrid">
           <div class="mhead"><div></div><div class="sheads">${head}</div></div>
           ${data.squads.map((sq) => squadRow(s, d, sq, m, sprints)).join('')}
-          ${landingRow(m, sprints)}
         </div>
         <div class="inspector" aria-live="polite">${inspector(s, d)}</div>`}
-        ${m > 0 ? '' : `<p class="legend small faint"><span>\u25B2 released</span> <span>\u2016 held</span> <span>\u25CF in flight</span> <span>\u23F3 waiting on a dependency</span> <span>\u25BC capacity dip</span></p>`}
       </div>
     </div>
   </section>`;
