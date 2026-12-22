@@ -1,0 +1,69 @@
+/* Look and feel: crimson, navy and warm grey on white, set in Lato (open font, SIL OFL), after the client's public website.
+   No logo or other brand assets are used. */
+@font-face { font-family: 'Lato'; src: url('fonts/Lato-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Lato'; src: url('fonts/Lato-Semibold.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Lato'; src: url('fonts/Lato-Bold.woff2') format('woff2'); font-weight: 700 900; font-style: normal; font-display: swap; }
+:root {
+  --font: 'Lato', system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --bg: #f3f3f3; --panel: #ffffff; --panel2: #f2f4f7;
+  --ink: #1d1d1b; --muted: #5b524f; --line: #dcd9d7; --edge: #877c78;
+  --brand: #9d0e17; --brand-deep: #700311; --navy: #20305c;
+  --accent: #20305c; --focus: #20305c; --link: #c2410c;
+  --bar: #dfe5f3; --bar-edge: #20305c;
+  --okr: #dde3f1; --okr-edge: #20305c;
+  --strategic: #e9e3e0; --strategic-edge: #6f625d;
+  --mandatory: #fde8b4; --mandatory-edge: #a86a00;
+  --tech: #dcebd9; --tech-edge: #2f6b3a;
+  --good: #1b6b3a; --warn: #8a5300; --bad: #9d0e17;
+  --good-bg: #e0f0e4; --warn-bg: #fdecc4; --bad-bg: #f8dcde;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0a1330; --panel: #111c42; --panel2: #16224d;
+    --ink: #f3f3f3; --muted: #bdb6b3; --line: #2a3766; --edge: #9a918d;
+    --brand: #ff6b78; --brand-deep: #ff8f99; --navy: #b8c6f2;
+    --accent: #9fb2ea; --focus: #c4d0f5; --link: #ffa45c;
+    --bar: #22336b; --bar-edge: #9fb2ea;
+    --okr: #22336b; --okr-edge: #9fb2ea;
+    --strategic: #3a3340; --strategic-edge: #c9bcc3;
+    --mandatory: #5c4210; --mandatory-edge: #f6a600;
+    --tech: #1f4a35; --tech-edge: #7fd29c;
+    --good: #7fd8a0; --warn: #f6c35f; --bad: #ff8f99;
+    --good-bg: #17382a; --warn-bg: #46351a; --bad-bg: #4d2029;
+  }
+}
+body { font-family: var(--font); word-spacing: .06em; }
+h1, h2, h3, .hl-num, .stat b, .ctitle, .card b { font-family: var(--font); }
+
+/* top bar: white, with the brand red rule across the top */
+.topbar { background: var(--panel); border-top: 4px solid var(--brand); border-bottom: 1px solid var(--line); }
+.topbar h1 { color: var(--ink); font-weight: 700; letter-spacing: -.01em; }
+.hl-num { color: var(--brand); font-weight: 900; letter-spacing: -.02em; }
+.hl-label, .sechead { color: var(--muted); font-weight: 700; }
+.stat { background: var(--panel2); border-color: var(--line); border-radius: 10px; }
+.stat.good { background: var(--good-bg); } .stat.bad { background: var(--bad-bg); }
+.tbtn { border-radius: 999px; border-color: var(--edge); background: var(--panel); font-weight: 600; }
+.tbtn.save:not(:disabled) { background: var(--brand); border-color: var(--brand); color: #fff; }
+.tbtn.save:not(:disabled):hover { background: var(--brand-deep); border-color: var(--brand-deep); }
+@media (prefers-color-scheme: dark) { .tbtn.save:not(:disabled) { color: #1d0509; } .tbtn.save:not(:disabled):hover { color: #1d0509; } }
+.tbtn:not(:disabled):hover { border-color: var(--ink); }
+.tbtn:disabled { opacity: .5; }
+
+/* objectives and key results */
+.okrs { background: var(--bg); }
+.okr { background: var(--panel); border-radius: 10px; }
+.ogroup h3 .ob { color: var(--brand); font-weight: 800; }
+.okr .wbar.prog i.jun { background: var(--navy); }
+.okr .wbar.prog i.dec { background: color-mix(in srgb, var(--navy) 30%, var(--line)); }
+@media (prefers-color-scheme: dark) { .okr .wbar.prog i.jun { background: var(--accent); } }
+.okr.st-late .wbar.prog i.jun { background: #b45309; } .okr.st-never .wbar.prog i.jun { background: var(--brand); }
+.okr .krl { color: var(--brand); font-weight: 800; }
+
+/* squads and cards */
+.colhead { border-radius: 12px 12px 0 0; border-top: 4px solid var(--navy); background: var(--panel); }
+@media (prefers-color-scheme: dark) { .colhead { border-top-color: var(--accent); } }
+.col { background: var(--panel2); border-radius: 12px; }
+.card { border-radius: 10px; box-shadow: 0 1px 2px rgba(29, 29, 27, .08); }
+.card .sz { border-radius: 6px; }
+.catkey span { border-radius: 999px; }
+.footer a, footer a { color: var(--navy); }
