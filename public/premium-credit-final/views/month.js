@@ -55,37 +55,6 @@ function squadRow(s, d, sq, m, sprints) {
   </div>`;
 }
 
-function releaseDetail(s, d) {
-  const { squad, sprint } = s.rel;
-  const sq = SQ[squad], key = E.decisionKey(squad, sprint);
-  const st = d.play.status[key];
-  const out = data.workItems.filter((i) => i.squad === squad && d.play.released[i.id] === sprint);
-  const ready = d.play.readyToShip[key].map((id) => WI[id]);
-  const held = st === 'held';
-  const list = (held ? ready : out);
-  const krs = [...new Set(list.filter((i) => i.kr).map((i) => KR[i.kr]))];
-  const rows = list.map((i) => { const k = i.kr ? KR[i.kr] : null; return `<li><b>${esc(i.short)}</b> <span class="faint">${SIZE_LABEL[i.size]}</span> ${k ? `<span>moves ${k.code}, predicted ${fmtChange(k, i.change)}</span>` : `<span class="faint">${TAG[i.tag]}, no predicted change</span>`}</li>`; }).join('');
-  const arrive = krs.map((k) => `${k.code} in sprint ${sprint + k.lag}`).join(', ');
-  const head = held ? `Not released: ${list.length} ready, not with customers yet` : list.length ? `Shipped to customers: ${list.length} ${list.length === 1 ? 'item' : 'items'} live` : 'Nothing was ready to release';
-  return `<div class="reldetail"><h3>${esc(sq.short)}, end of sprint ${sprint} <span class="faint">${fmtDay(SPRINT(sprint).end)}</span></h3>
-    <p class="rh">${head}</p>${rows ? `<ul>${rows}</ul>` : ''}
-    ${held ? '<p class="faint small">Until this is released it is not with customers, so nothing can be measured. Release it and delivery moves straight away.</p>' : arrive ? `<p class="faint small">Key results move only when the measurement arrives: ${arrive}.</p>` : ''}</div>`;
-}
-
-function inspector(s, d) {
-  if (s.rel) return releaseDetail(s, d);
-  const it = s.item && WI[s.item];
-  if (!it) return '';
-  const r = sched.items[it.id];
-  const kr = it.kr ? KR[it.kr] : null;
-  const dep = it.dependsOn ? (SH[it.dependsOn] || WI[it.dependsOn]) : null;
-  return `<div class="insp"><b>${esc(it.title)}</b> <span class="faint">${esc(SQ[it.squad].short)}</span>
-    <span>${SIZE_LABEL[it.size]} threads</span>
-    <span>${kr ? `Moves <b>${kr.code} ${esc(kr.name)}</b>: predicted <b>${fmtChange(kr, it.change)}</b>` : `${TAG[it.tag]}: no predicted change`}</span>
-    ${dep ? `<span>Needs <b>${esc(dep.title)}</b></span>` : ''}
-    <span>${r.startSprint ? `Sprints ${r.startSprint} to ${r.finishSprint ?? 'beyond the quarter'}` : 'Not reached this quarter'}</span></div>`;
-}
-
 export function renderMonth(root, ctx) {
   const s = ctx.state, m = s.month;
   const d = derive(s);
@@ -106,7 +75,8 @@ export function renderMonth(root, ctx) {
           <div class="mhead"><div></div><div class="sheads">${head}</div></div>
           ${data.squads.map((sq) => squadRow(s, d, sq, m, sprints)).join('')}
         </div>
-        <div class="inspector" aria-live="polite">${inspector(s, d)}</div>`}
+        `}
+        <div class="mnext"><button type="button" class="btn primary big" data-act="stop" data-stop="${m === 0 ? 'm1' : m === 1 ? 'm2' : 'close'}">${m === 0 ? 'Month two' : m === 1 ? 'Month three' : 'Close-out'} <span aria-hidden="true">\u2192</span></button></div>
       </div>
     </div>
   </section>`;

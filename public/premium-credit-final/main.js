@@ -219,6 +219,7 @@ function act(name, p = {}) {
     case 'item': state.item = state.item === p.item ? null : p.item; state.rel = null; rerender(); break;
     case 'rel': state.rel = { squad: p.squad, sprint: Number(p.sprint) }; state.item = null; rerender(); break;
     case 'start': lock(); zoomTo('month'); break;
+    case 'stop': goStop(p.stop); break;
     case 'zoom-month': zoomTo('month'); break;
     case 'zoom-quarter': zoomTo('quarter'); break;
     case 'outro': state.stage = 'outro'; mount(1); announce('What I would focus on.'); break;

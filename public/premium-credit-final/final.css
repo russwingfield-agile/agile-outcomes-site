@@ -581,3 +581,5 @@ span.rhead { border: 0; padding: 3px 0; font-weight: 600; }
 .capgrid li { display: grid; gap: 6px; }
 .capgrid .cname { font-weight: 700; } .capgrid .hist { height: 46px; } .capgrid .cfig { color: var(--muted); } .capgrid .cfig b { color: var(--ink); font-size: 1.15rem; }
 @media (max-width: 1200px) { .capgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.mnext { display: flex; justify-content: flex-end; margin-top: 16px; }
