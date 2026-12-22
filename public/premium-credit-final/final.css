@@ -559,3 +559,4 @@ span.rhead { border: 0; padding: 3px 0; font-weight: 600; }
 .settle { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-top: 0; }
 .settle h3 { margin: 0 0 2px; }
 .loopline { margin-top: 3vh; }
+.role { text-align: center; }
