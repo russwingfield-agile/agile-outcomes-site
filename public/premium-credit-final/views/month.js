@@ -33,7 +33,6 @@ function relCard(s, d, sq, n) {
   const nm = `${sq.short}, end of sprint ${n}`;
   const live = st === 'pinned' || st === 'released' || st === 'auto' || st === 'planned';
   const list = live ? out : ready;
-  const threads = list.reduce((a, i) => a + sizeOf(i), 0);
   const day = fmtShort(SPRINT(n).end);
   const items = list.map((i) => { const k = i.kr ? KR[i.kr] : null; return `<li><span class="rsz">${i.size}</span><span class="rtt">${esc(i.short)}</span><span class="rkr">${k ? k.code : i.tag === 'mandatory' ? 'Mandatory' : 'Tech'}</span></li>`; }).join('');
   if (!live && !ready.length) return `<div class="rcell none"><p class="rnone">Nothing to release</p></div>`;
@@ -41,11 +40,11 @@ function relCard(s, d, sq, n) {
   if (live) {
     const pinned = st === 'pinned';
     return `<div class="rcell live"><p class="rstate"><span aria-hidden="true">\u2713</span> ${pinned ? 'Regulatory release: live with customers' : 'Live with customers'}</p>
-      <p class="rth"><b>${threads}</b> threads \u00B7 ${day}</p><ul class="ritems">${items}</ul>
+      <p class="rth"><b>${list.length}</b> ${list.length === 1 ? 'change' : 'changes'} \u00B7 ${day}</p><ul class="ritems">${items}</ul>
       ${pinned ? '' : `<button type="button" class="rundo" data-act="hold" data-squad="${sq.id}" data-sprint="${n}" data-fid="hold-${sq.id}-${n}" aria-label="Undo the ${esc(nm)} release">Undo</button>`}</div>`;
   }
   return `<div class="rcell ready"><p class="rstate">Not released yet</p>
-    <p class="rth"><b>${threads}</b> threads ready</p><ul class="ritems">${items}</ul>
+    <p class="rth"><b>${list.length}</b> ${list.length === 1 ? 'change' : 'changes'} ready</p><ul class="ritems">${items}</ul>
     <button type="button" class="rgo" data-act="release" data-squad="${sq.id}" data-sprint="${n}" data-fid="release-${sq.id}-${n}" aria-label="Release ${plural(ready.length, 'item')} to customers: ${esc(nm)}">Release to customers</button></div>`;
 }
 
@@ -94,8 +93,7 @@ export function renderMonth(root, ctx) {
   const head = sprints.map((n) => {
     const sp = SPRINT(n);
     const shipped = data.workItems.filter((i) => d.play.released[i.id] === n);
-    const th = shipped.reduce((a, i) => a + sizeOf(i), 0);
-    return `<div class="shead closed" data-sprint="${n}"><b>Sprint ${n}</b><span>${sprintRange(sp)}</span><span class="shipped"><b>${th}</b> threads live with customers</span></div>`;
+    return `<div class="shead closed" data-sprint="${n}"><b>Sprint ${n}</b><span>${sprintRange(sp)}</span><span class="shipped">${shipped.length ? `<b>${shipped.length}</b> ${shipped.length === 1 ? 'change' : 'changes'} live with customers` : 'No changes live'}</span></div>`;
   }).join('');
   root.innerHTML = `<section class="monthview" aria-labelledby="mh">
     <h1 id="mh" class="sr-only" tabindex="-1">${MONTH_NAMES[m]}: ${MONTH_FOCUS[m]}. Sprints ${sprints[0]} to ${sprints[3]}.</h1>
