@@ -122,18 +122,15 @@ export function renderMonth(root, ctx) {
     <div class="mwrap">
       <div class="mmain">
         <div class="mtitle"><h2>${MONTH_NAMES[m]} <span class="focus">${MONTH_FOCUS[m]}</span></h2>
-          <div class="mtools" role="group" aria-label="View">
-            <button type="button" class="btn small" data-act="spot" aria-pressed="${!!s.spot}" title="Switch between the plan and this month's spotlight (S)">${s.spot ? 'Show the plan' : `Spotlight: ${MONTH_FOCUS[m]}`} <kbd>S</kbd></button>
-          </div>
         </div>
         ${stripHtml(s, d, m)}
-        ${s.spot ? spotlightHtml(s, d, m) : `<div class="mgrid" id="mgrid">
+        ${m > 0 ? spotlightHtml(s, d, m) : `<div class="mgrid" id="mgrid">
           <div class="mhead"><div></div><div class="sheads">${head}</div></div>
           ${data.squads.map((sq) => squadRow(s, d, sq, m, sprints)).join('')}
           ${landingRow(m, sprints)}
         </div>
         <div class="inspector" aria-live="polite">${inspector(s, d)}</div>`}
-        ${s.spot ? '' : `<p class="legend small faint"><span>\u25B2 released</span> <span>\u2016 held</span> <span>\u25CF in flight</span> <span>\u23F3 waiting on a dependency</span> <span>\u25BC capacity dip</span></p>`}
+        ${m > 0 ? '' : `<p class="legend small faint"><span>\u25B2 released</span> <span>\u2016 held</span> <span>\u25CF in flight</span> <span>\u23F3 waiting on a dependency</span> <span>\u25BC capacity dip</span></p>`}
       </div>
     </div>
   </section>`;

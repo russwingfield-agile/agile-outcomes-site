@@ -73,3 +73,5 @@ The page does not claim to know how Premium Credit works today.
 - Month grid redone as a release board: each squad and sprint is a release card (what shipped, in threads, with the key result each item moves), with what is still in flight and waiting underneath, and a "threads shipped" total on each sprint header. A bottom row shows what other teams land that month. The Gantt bars and dependency arrows are gone.
 
 - Delivery line is steppier on purpose: three squads cannot release weekly (Broker onboarding fortnightly, Quote to finance monthly, Partner integrations on partner windows; see `releaseWindows` in the seed script). Their finished work is held until the window opens unless someone presses Release. Key results are unchanged by this.
+
+- The spotlight toggle (S) is gone. Month one shows only the release board; months two and three show only their spotlights (improvement experiments, measurement). The month-one delivery spotlight and the plan board in months two and three were removed with it.

@@ -5,52 +5,7 @@ import { esc, fmtVal, fmtChange, fmtDay, fmtShort, plural, MINUS } from '../lib/
 import { eventChips } from './cards.js';
 
 export function spotlightHtml(s, d, m) {
-  return m === 0 ? delivery(s, d) : m === 1 ? improvement(s, d) : measurement(s, d);
-}
-
-// ---- month one: delivery -------------------------------------------------------------------------------------------------
-function delivery(s, d) {
-  const sprints = E.monthSprints(0);
-  const cell = (sq, n) => {
-    const key = E.decisionKey(sq.id, n);
-    const st = d.play.status[key], pre = data.plannedReleases[key];
-    const t = {
-      future: pre ? [pre.pinned ? '\u2316' : '\u25C7', pre.pinned ? 'Pinned' : 'Planned', pre.pinned ? 'pinned' : 'planned'] : ['\u25C7', 'Your choice', 'quiet'],
-      nothing: ['\u2013', 'Nothing to release', 'quiet'], pending: ['?', 'Open now', 'pendingdec'], planned: ['\u25B2', 'Planned, released', 'planned'], pinned: ['\u2316', 'Pinned, released', 'pinned'],
-      released: ['\u25B2', 'You released', 'released'], held: ['\u2016', 'You held', 'held'], auto: ['\u25B2', 'Released by default', 'released'],
-    }[st];
-    return `<td class="rc ${t[2]}"><span aria-hidden="true">${t[0]}</span><span class="rw">${t[1]}</span></td>`;
-  };
-  let planned = 0, pinned = 0, choice = 0;
-  for (const sq of data.squads) for (const n of sprints) { const pre = data.plannedReleases[E.decisionKey(sq.id, n)]; if (pre && pre.pinned) pinned++; else if (pre) planned++; else choice++; }
-  const waits = data.workItems.filter((i) => i.dependsOn && sched.items[i.id].waitingSprints.some((n) => sprints.includes(n)));
-  return `<section class="spot" aria-labelledby="spt1">
-    <h2 id="spt1">Delivery: one cadence, a release decision at the end of every sprint</h2>
-    <div class="spotgrid">
-      <div class="spotcol">
-        <h3>Release points this month: ${planned + pinned} planned, ${choice} your choice</h3>
-        <table class="rtable"><caption class="sr-only">Release points by squad and sprint</caption>
-          <thead><tr><th scope="col">Squad</th>${sprints.map((n) => `<th scope="col">Sprint ${n}<small>${fmtShort(SPRINT(n).end)}</small></th>`).join('')}</tr></thead>
-          <tbody>${data.squads.map((sq) => `<tr><th scope="row">${esc(sq.short)}</th>${sprints.map((n) => cell(sq, n)).join('')}</tr>`).join('')}</tbody></table>
-        <p class="faint small">Planned and pinned releases are agreed in advance (the pinned one has a regulatory date). Everything else is the squad\u2019s choice: ship when ready, or hold. Shipping more often is a choice the squads can make.</p>
-      </div>
-      <div class="spotcol">
-        <h3>Sessions that keep the cadence</h3>
-        <ul class="sessions">
-          <li><button type="button" class="chip big" data-act="event" data-events="quarterly" data-sprint="1"><span aria-hidden="true">\u2605</span> Quarterly planning and collaboration</button><span class="faint small">At the start, once a quarter</span></li>
-          <li><button type="button" class="chip" data-act="event" data-events="share" data-sprint="${s.sprint >= 1 && s.sprint <= 4 ? s.sprint : 1}"><span aria-hidden="true">\u25C6</span> Squads share progress</button><span class="faint small">Every Tuesday, after the sprint review</span></li>
-          <li><button type="button" class="chip" data-act="event" data-events="dependency" data-sprint="${s.sprint >= 1 && s.sprint <= 4 ? s.sprint : 1}"><span aria-hidden="true">\u21C4</span> Dependency check</button><span class="faint small">Every Thursday, 20 minutes</span></li>
-        </ul>
-        <h3>Dependencies seen early</h3>
-        <ul class="deps">${waits.map((i) => {
-          const dep = data.shared.find((x) => x.id === i.dependsOn) || WI[i.dependsOn];
-          const land = data.shared.find((x) => x.id === i.dependsOn) ? dep.end : sched.items[dep.id].finishSprint;
-          return `<li><b>${esc(i.short)}</b> waits for ${esc(dep.title)}, lands ${fmtDay(SPRINT(land).end)}</li>`;
-        }).join('') || '<li class="faint">None this month</li>'}</ul>
-        <p class="faint small">Every squad starts and ends its sprint on the same days. That is what makes a dependency between squads, or on a shared team, visible a month before it hurts.</p>
-      </div>
-    </div>
-  </section>`;
+  return m === 1 ? improvement(s, d) : measurement(s, d);
 }
 
 // ---- month two: improvement ---------------------------------------------------------------------------------------------

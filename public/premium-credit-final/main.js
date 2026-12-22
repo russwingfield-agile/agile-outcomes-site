@@ -150,7 +150,7 @@ function goStop(id) {
   else {
     const m = Number(id[1]);
     lock(); playMonth(m);
-    state.month = m; state.view = 'month'; state.spot = m > 0; state.rel = null; state.item = null;
+    state.month = m; state.view = 'month'; state.rel = null; state.item = null;
   }
   state.stop = id;
   mount(dir || 0);
@@ -209,7 +209,6 @@ function act(name, p = {}) {
     }
     case 'add': (p.scope === 'q2' ? state.q2add : state.additions).push(p.kr); rerender(); announce(`Added ${KR[p.kr].name}.`); break;
     case 'remove': { const a = p.scope === 'q2' ? state.q2add : state.additions; a.splice(a.indexOf(p.kr), 1); rerender(); announce(`Removed ${KR[p.kr].name}.`); break; }
-    case 'spot': state.spot = !state.spot; rerender(); announce(state.spot ? `Spotlight: ${MONTH_FOCUS[state.month]}.` : 'Delivery grid.'); break;
     case 'release': case 'hold': decide(name, p.squad, Number(p.sprint)); break;
     case 'item': state.item = state.item === p.item ? null : p.item; state.rel = null; rerender(); break;
     case 'rel': state.rel = { squad: p.squad, sprint: Number(p.sprint) }; state.item = null; rerender(); break;
@@ -244,7 +243,6 @@ function openKeys() {
   d.innerHTML = `<h2 id="keys-title">Keyboard shortcuts</h2><dl class="keylist">
     <dt><kbd>1</kbd> <kbd>2</kbd></dt><dd>Quarter, month</dd>
     <dt><kbd>Esc</kbd></dt><dd>Back to the quarter</dd>
-    <dt><kbd>S</kbd></dt><dd>Spotlight on or off, in a month</dd>
     <dt><kbd>R</kbd></dt><dd>Reset everything</dd></dl>
     <form method="dialog"><button class="btn primary" autofocus>Close</button></form>`;
   d.showModal();
@@ -272,7 +270,6 @@ document.addEventListener('keydown', (e) => {
   else if (k === '2') zoomTo('month');
   else if (k === 'Escape') { if (state.view === 'month') zoomTo('quarter'); }
   else if (k === 'r' || k === 'R') reset();
-  else if (k === 's' || k === 'S') { if (state.view === 'month') act('spot'); }
   else if (k === '?') openKeys();
   else return;
   if (['1', '2', '3'].includes(k)) e.preventDefault();
