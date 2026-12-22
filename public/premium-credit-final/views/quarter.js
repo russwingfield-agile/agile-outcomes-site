@@ -200,7 +200,7 @@ export function renderQuarter(root, ctx) {
   const left = lanes(cfg);
   const objs = data.objectives.map((o) => {
     const ks = cfg.next.filter((k) => k.objective === o.id);
-    return `<section class="obj"><h4>${esc(o.title)}</h4>${ks.length ? `<ul>${ks.map((k) => rightKr(cfg, k)).join('')}</ul>` : '<p class="flag"><span aria-hidden="true">!</span> No key result yet: this objective has nothing to measure it by.</p>'}</section>`;
+    return `<section class="obj"><h4>${esc(o.title)}</h4>${ks.length ? `<ul>${ks.map((k) => rightKr(cfg, k)).join('')}</ul>`  : ''}</section>`;
   }).join('');
   let status = '';
   if (close) {
