@@ -114,7 +114,6 @@ function rightKr(cfg, k) {
     <div class="krtop"><span class="code">${k.code}</span><span class="krname">${esc(k.name)}</span><span class="tag ${k.carried}">${tag}</span></div>
     <div class="vals"><span>Start <b>${fmtVal(k, k.start)}</b></span><span aria-hidden="true">\u2192</span><span>Target <b>${fmtVal(k, k.target)}</b></span><span class="faint">${fmtChange(k, gap)} to find</span></div>
     ${k.alreadyMet ? '<p class="flag"><span aria-hidden="true">!</span> Already beyond this target: nothing left to chase. Reshape it, or retire it.</p>' : ''}
-    ${cfg.showWork && work === 0 ? '<p class="flag"><span aria-hidden="true">!</span> No work planned for this yet: a key result without work is a wish.</p>' : ''}
     ${added && !cfg.locked ? `<button type="button" class="linkbtn" data-act="remove" data-kr="${k.id}" aria-label="Remove ${esc(k.name)}">Remove</button>` : ''}
   </li>`;
 }
