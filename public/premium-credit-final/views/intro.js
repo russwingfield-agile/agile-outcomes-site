@@ -10,7 +10,7 @@ export function renderIntro(root, ctx) {
         <section class="block" aria-labelledby="b1">
           <h2 id="b1">This is not day one.</h2>
           <p>It is within my first six months, and the rhythm is being established. What you will see is a typical quarter once it is running.</p>
-          <p class="soft">I do not assume how you work today. Where I am wrong, the shape changes but not the principle.</p>
+          <p class="soft">First I will learn how you work today. What I find may change the shape of this, but not the principle.</p>
         </section>
         <section class="block" aria-labelledby="b2">
           <h2 id="b2">Discovery, alongside.</h2>
