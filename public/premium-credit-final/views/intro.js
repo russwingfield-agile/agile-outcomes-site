@@ -6,6 +6,11 @@ export function renderIntro(root, ctx) {
     <div class="screen-in">
       <h1 id="ih" tabindex="-1" class="screen-title">A quarter in the new world</h1>
       <div class="blocks">
+        <section class="block" aria-labelledby="b1">
+          <h2 id="b1">This is not day one.</h2>
+          <p>It is within my first six months, and the rhythm is being established. What you will see is a typical quarter once it is running.</p>
+          <p>The aim is a steady rhythm, honest measures and outcomes that every squad can see.</p>
+        </section>
         <section class="block" aria-labelledby="b2">
           <h2 id="b2">Discovery, alongside.</h2>
           <p>A week or two to understand your world, while the first changes start inside the team.</p>
@@ -14,11 +19,6 @@ export function renderIntro(root, ctx) {
             <li>Look at the delivery data that already exists</li>
             <li>Look at the workflow tools and how work is structured in Azure DevOps</li>
           </ul>
-        </section>
-        <section class="block" aria-labelledby="b1">
-          <h2 id="b1">This is not day one.</h2>
-          <p>It is within my first six months, and the rhythm is being established. What you will see is a typical quarter once it is running.</p>
-          <p>The aim is a steady rhythm, honest measures and outcomes that every squad can see.</p>
         </section>
         <section class="block team" aria-labelledby="b3">
           <h2 id="b3">The team.</h2>
