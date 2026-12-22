@@ -127,11 +127,11 @@ function historyChart(sq) {
 }
 function capacityBars() {
   return `<section class="capsec" aria-labelledby="caph"><h2 id="caph">Available capacity next quarter</h2>
-    <p class="faint">Based on what each squad has delivered over the last 12 sprints. The line is the average.</p>
+    <p class="faint">Each squad's last 12 sprints, with the line as their average, projected across next quarter's 12 sprints.</p>
     <ul class="capgrid">${data.squads.map((sq) => `<li>
       <span class="cname">${esc(sq.short)}</span>
       ${historyChart(sq)}
-      <span class="cfig"><b>${(sq.history.reduce((a, b) => a + b, 0) / sq.history.length).toFixed(1)}</b> threads a sprint</span></li>`).join('')}</ul></section>`;
+      <span class="cfig"><b>${Math.round(sq.history.reduce((a, b) => a + b, 0) / sq.history.length * 12)}</b> threads next quarter</span></li>`).join('')}</ul></section>`;
 }
 
 function renderCloseOut(root, ctx) {
