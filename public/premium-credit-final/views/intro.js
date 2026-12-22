@@ -1,5 +1,6 @@
 // The opening and closing screens: calm, large type, no bullet walls.
 import { esc } from '../lib/format.js';
+import { data } from '../lib/store.js';
 
 export function renderIntro(root, ctx) {
   root.innerHTML = `<section class="screen intro" aria-labelledby="ih">
@@ -30,9 +31,10 @@ export function renderIntro(root, ctx) {
             <div class="role r-mgr"><b>Agile Delivery Manager</b><span>Coaches squads, resolves dependencies and uses delivery measures to improve flow</span></div>
             <div class="role r-ana"><b>Agile Data and Tooling Analyst</b><span>Builds trusted delivery insight and improves data quality at source</span></div>
           </div>
-          <div class="around" aria-label="The squads, and the people we work with">
-            <span class="squadchips"><i>Five journey squads</i></span>
-            <span>Product, Engineering, Experience and technology partners are the people we work with.</span>
+          <div class="around" role="group" aria-label="The five journey squads, and the people we work with">
+            <p class="alabel">Five journey squads</p>
+            <ul class="achips">${data.squads.map((q) => `<li>${esc(q.short)}</li>`).join('')}</ul>
+            <p class="awith">Product, Engineering, Experience and technology partners work alongside them.</p>
           </div>
         </section>
       </div>
