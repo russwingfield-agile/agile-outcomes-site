@@ -41,10 +41,10 @@ function improvement(s, d) {
 const MEASURES = [
   { id: 'cycleTime', label: 'Cycle time', unit: 'days', better: -1 },
   { id: 'wip', label: 'Work in progress', unit: 'items', better: -1 },
-  { id: 'throughput', label: 'Throughput', unit: 'threads a month', better: 0 },
+  { id: 'throughput', label: 'Throughput', unit: 'story points per sprint, average', better: 0 },
   { id: 'predictability', label: 'Predictability', unit: '% delivered of planned', better: 0, target: 100 },
   { id: 'blockerAge', label: 'Blocker age', unit: 'days', better: -1 },
-  { id: 'escaped', label: 'Escaped defects', unit: 'count', better: -1 },
+  { id: 'escaped', label: 'Escaped defects', unit: 'this quarter', better: -1 },
 ];
 const slope = (ys) => { const n = ys.length; if (n < 3) return 0; const mx = (n - 1) / 2, my = ys.reduce((a, b) => a + b, 0) / n; let num = 0, den = 0; ys.forEach((y, i) => { num += (i - mx) * (y - my); den += (i - mx) ** 2; }); return den ? num / den : 0; };
 
@@ -63,7 +63,7 @@ function trendWord(vals, upTo, m) {
   const ys = vals.slice(0, upTo);
   if (ys.length < 4) return ['\u2013', 'Too early', 'flat'];
   const sl = slope(ys), mean = ys.reduce((a, b) => a + b, 0) / ys.length;
-  if (m.id === 'escaped' && mean < 0.25) return ['\u2192', 'Rare', 'flat'];
+  if (m.id === 'escaped' && mean < 0.12) return ['\u2192', 'Rare', 'flat'];
   const rel = mean ? sl / Math.abs(mean) : 0;
   if (Math.abs(rel) < 0.015) return ['\u2192', 'Steady', 'flat'];
   const good = m.better === 0 ? null : (sl * m.better > 0);
@@ -99,7 +99,7 @@ function measurement(s, d) {
     const rows = data.healthMeasures.filter((h) => h.squad === sq.id).sort((a, b) => a.sprint - b.sprint);
     const cells = MEASURES.map((m) => {
       const vals = rows.map((r) => r[m.id]);
-      const last = c > 0 ? vals[c - 1] : null;
+      const last = c > 0 ? (m.id === 'escaped' ? vals.slice(0, c).reduce((a, b) => a + b, 0) : m.id === 'throughput' ? Math.round(vals.slice(0, c).reduce((a, b) => a + b, 0) / c) : vals[c - 1]) : null;
       const [icon, word, cls] = trendWord(vals, c, m);
       const lastTxt = last == null ? '\u2013' : m.id === 'predictability' ? `${last}%` : Number.isInteger(last) ? last : last.toFixed(1);
       return `<td class="hm ${cls}"><div class="hv"><b>${lastTxt}</b><span class="tw"><span aria-hidden="true">${icon}</span> ${word}</span></div>${spark(vals, c, m)}<span class="sr-only">${esc(sq.short)}, ${m.label}: ${lastTxt}, ${word}</span></td>`;

@@ -264,8 +264,8 @@ data.experiments = [
 // ---- delivery health per squad per sprint (month three) ----------------------------------------------------------------
 const baseCycle = { broker: 11.5, quote: 12.5, midterm: 10, collections: 9, partners: 12 };
 // each squad has its own trend; they differ on purpose (cycle time per sprint, blocker age per sprint, work in progress)
-const cycleSlope = { broker: -0.03, quote: -0.02, midterm: -0.035, collections: -0.004, partners: 0.012 };
-const blockSlope = { broker: -0.04, quote: -0.01, midterm: -0.05, collections: 0.0, partners: 0.035 };
+const cycleSlope = { broker: -0.03, quote: 0.018, midterm: -0.035, collections: 0.014, partners: 0.025 };
+const blockSlope = { broker: -0.04, quote: 0.03, midterm: -0.05, collections: 0.022, partners: 0.035 };
 const wipBase = { broker: 5.9, quote: 5.4, midterm: 5.3, collections: 4.8, partners: 5.9 };
 data.healthMeasures = [];
 for (const sq of squads) {
@@ -276,22 +276,18 @@ for (const sq of squads) {
     data.healthMeasures.push({
       squad: sq.id, sprint: s,
       cycleTime: r1(baseCycle[sq.id] * trend * between(0.92, 1.1)),
-      wip: Math.max(1, Math.round(wipBase[sq.id] + between(-0.9, 0.9) - (sq.id === 'broker' || sq.id === 'midterm' ? 0.07 * s : 0))),
-      throughput: +delivered.toFixed(1),
+      wip: Math.max(1, Math.round(wipBase[sq.id] + between(-0.9, 0.9) - (sq.id === 'broker' || sq.id === 'midterm' ? 0.07 * s : 0) + (sq.id === 'quote' || sq.id === 'collections' ? 0.09 * s : 0))),
+      throughput: Math.round(delivered * 3.3),
       planned: +planned.toFixed(1),
       predictability: Math.min(115, Math.round(delivered / planned * 100)),
       blockerAge: r1(Math.max(0.3, between(1.4, 2.8) * (1 + blockSlope[sq.id] * (s - 1)) * (sched.squads[sq.id].blockedSprints.includes(s) ? 1.5 : 1))),
-      escaped: rnd() < 0.34 - 0.012 * s ? 1 : 0,
+      escaped: rnd() < ({ broker: 0.34 - 0.02 * s, quote: 0.2 + 0.015 * s, midterm: 0.3 - 0.02 * s, collections: 0.18 + 0.03 * s, partners: 0.22 + 0.035 * s }[sq.id]) ? 1 : 0,
     });
   }
 }
 
-// throughput is shown as a rolling month (threads a month), so it reads like the squad's own 'threads a month' figure
-for (const sq of squads) {
-  const rows = data.healthMeasures.filter((h) => h.squad === sq.id).sort((a, b) => a.sprint - b.sprint);
-  const per = rows.map((r) => r.throughput);
-  rows.forEach((r, i) => { const w = per.slice(Math.max(0, i - 3), i + 1); r.throughput = Math.round((w.reduce((a, b) => a + b, 0) / w.length) * 4.33); });
-}
+// every squad has had at least one escaped defect this quarter
+for (const sq of squads) { const rows = data.healthMeasures.filter((h) => h.squad === sq.id); if (!rows.some((r) => r.escaped)) rows[2].escaped = 1; }
 
 // ---- sanity report -----------------------------------------------------------------------------------------------------
 const play = playReleases(data, sched, {}, 12);
