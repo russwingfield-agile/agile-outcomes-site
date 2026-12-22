@@ -221,7 +221,7 @@ export function renderQuarter(root, ctx) {
         ${left}
       </section>
       <section class="qright" aria-label="${cfg.nextTitle[0]}, ${cfg.nextTitle[1]}">
-        <header class="qhead"><p class="eyebrow">${cfg.nextTitle[0]}</p><h2>${cfg.nextTitle[1]}</h2><p class="faint small">${cfg.nextSub}</p></header>
+        <header class="qhead"><p class="eyebrow">${cfg.nextTitle[0]}</p><h2>${cfg.nextTitle[1]}</h2></header>
         ${tray(cfg)}
         <div class="dropzone" aria-hidden="true">Drop here to add to next quarter</div>
         ${objs}
