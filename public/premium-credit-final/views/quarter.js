@@ -127,13 +127,12 @@ function historyChart(sq) {
   return `<svg class="hist" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(sq.short)}: threads delivered in each of the last 12 sprints, average ${avg.toFixed(1)}">${bars}<line x1="0" x2="${w}" y1="${y(avg).toFixed(1)}" y2="${y(avg).toFixed(1)}"/></svg>`;
 }
 function capacityBars() {
-  return `<div class="caps"><h3>What the squads deliver</h3>
-    <p class="faint small">Threads per sprint over the last 12 sprints. The line is the average.</p>
-    <ul>${data.squads.map((sq) => `<li>
+  return `<section class="capsec" aria-labelledby="caph"><h2 id="caph">Available capacity next quarter</h2>
+    <p class="faint">Based on what each squad has delivered over the last 12 sprints. The line is the average.</p>
+    <ul class="capgrid">${data.squads.map((sq) => `<li>
       <span class="cname">${esc(sq.short)}</span>
       ${historyChart(sq)}
-      <span class="cfig"><b>${(sq.history.reduce((a, b) => a + b, 0) / sq.history.length).toFixed(1)}</b> a sprint</span></li>`).join('')}</ul>
-    <p class="faint small">Easter weekend takes 40% off the last sprint of the quarter. Squads differ: the same size of work takes each a different time.</p></div>`;
+      <span class="cfig"><b>${(sq.history.reduce((a, b) => a + b, 0) / sq.history.length).toFixed(1)}</b> threads a sprint</span></li>`).join('')}</ul></section>`;
 }
 
 function renderCloseOut(root, ctx) {
@@ -205,9 +204,6 @@ export function renderQuarter(root, ctx) {
     return `<section class="obj"><h4>${esc(o.title)}</h4>${ks.length ? `<ul>${ks.map((k) => rightKr(cfg, k)).join('')}</ul>` : '<p class="flag"><span aria-hidden="true">!</span> No key result yet: this objective has nothing to measure it by.</p>'}</section>`;
   }).join('');
   let status = '';
-  if (cfg.link) {
-    status = `<p class="trace" aria-live="polite">${cfg.link.linked.length} of ${data.workItems.length} work items trace to a key result${cfg.link.unlinked.length ? `, <b class="warnt">${cfg.link.unlinked.length} would be left without one</b>` : ''}. ${plural(cfg.link.neutral.length, 'item')} are mandatory change or technology health and carry no predicted change.</p>`;
-  }
   if (close) {
     const unfinished = data.workItems.filter((i) => sched.items[i.id].finishSprint === null);
     const outs = closeOut(s);
@@ -231,9 +227,9 @@ export function renderQuarter(root, ctx) {
         ${tray(cfg)}
         <div class="dropzone" aria-hidden="true">Drop here to add to next quarter</div>
         ${objs}
-        ${cfg.caps ? capacityBars() : ''}
       </section>
     </div>
+    ${cfg.caps ? capacityBars() : ''}
     <footer class="qfoot">${status}<span class="spacer"></span>${cta}</footer>
   </section>`;
   attach(root, ctx, cfg);

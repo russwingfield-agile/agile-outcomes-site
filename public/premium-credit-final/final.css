@@ -574,3 +574,10 @@ span.rhead { border: 0; padding: 3px 0; font-weight: 600; }
 .rgo { font: inherit; font-weight: 800; font-size: 1rem; padding: 10px 14px; border: 0; border-radius: 10px; background: var(--blue-ink); color: #fff; cursor: pointer; margin-top: auto; }
 .rgo:hover { filter: brightness(1.2); }
 .rundo { justify-self: start; margin-top: auto; font: inherit; font-size: .8rem; background: none; border: 0; padding: 2px 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+
+.capsec { margin: 18px 0 8px; padding: 14px 18px 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; }
+.capsec h2 { font-size: 1.15rem; margin: 0 0 2px; }
+.capgrid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+.capgrid li { display: grid; gap: 6px; }
+.capgrid .cname { font-weight: 700; } .capgrid .hist { height: 46px; } .capgrid .cfig { color: var(--muted); } .capgrid .cfig b { color: var(--ink); font-size: 1.15rem; }
+@media (max-width: 1200px) { .capgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
