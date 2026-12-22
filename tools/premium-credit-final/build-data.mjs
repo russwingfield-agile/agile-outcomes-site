@@ -50,7 +50,6 @@ const objectives = [
   { id: 'o1', title: 'Make real-time finance decisions the norm at quote and renewal' },
   { id: 'o2', title: 'Welcome and retain brokers quickly and simply' },
   { id: 'o3', title: 'Serve customers fairly and simply through the policy year' },
-  { id: 'o4', title: 'Deliver faster and safer' },
 ];
 const kr = (o) => o;
 const keyResults = [
@@ -73,12 +72,6 @@ const keyResults = [
     why1: 'The self-service journey waited on the identity step until sprint 6, leaving too little time to measure' }),
   kr({ id: 'kr-arrears', code: '3.2', objective: 'o3', name: 'Arrears resolved at first contact', unit: '%', dir: 1, lag: 2, step: 0.1, state: 'core',
     q4: { start: 48, target: 55, result: 58, reason: '' }, reshapeTarget: 66, reshape2: 70, continues2: true, coverage: 1.0,
-    why1: '' }),
-  kr({ id: 'kr-leadtime', code: '4.1', objective: 'o4', name: 'Lead time from ready to live', unit: 'days', dir: -1, lag: 1, step: 0.1, state: 'core',
-    q4: { start: 14, target: 9, result: 11, reason: 'Release approvals bunched at the end of the month' }, reshapeTarget: 6, reshape2: 6, continues2: true, coverage: 1.08,
-    why1: 'The broker journey regression pack did not finish, so one release check stayed manual' }),
-  kr({ id: 'kr-defects', code: '4.2', objective: 'o4', name: 'Escaped defects per release', unit: 'per release', dir: -1, lag: 2, step: 0.05, state: 'core',
-    q4: { start: 3.2, target: 2, result: 1.8, reason: '' }, reshapeTarget: 1.2, reshape2: 1.0, continues2: false, coverage: 1.04,
     why1: '' }),
   // new, proposed to replace the retiring integrations key result
   kr({ id: 'kr-viaint', code: '2.3', objective: 'o2', name: 'Quotes arriving through partner integrations', unit: '%', dir: 1, lag: 2, step: 0.1, state: 'new',
@@ -110,15 +103,15 @@ const raw = [
   I('W03', 'broker', 'Welcome pack and first-quote guide', 'XS', 'kr-live', 1, { real: 1, short: 'Welcome pack and guide' }),
   I('W05', 'broker', 'Transition wave two: existing brokers to the new journey', 'M', 'kr-live', 5, { real: 1, short: 'Transition wave two' }),
   I('W06', 'broker', 'Onboarding status page for brokers', 'XS', 'kr-live', 2, { ai: true, real: 1, short: 'Onboarding status page' }),
-  I('W08', 'broker', 'Regression pack for the broker journey', 'XS', 'kr-leadtime', 1, { ai: true, real: 0.5, short: 'Broker journey regression pack' }),
+  I('W08', 'broker', 'Regression pack for the broker journey', 'XS', null, 0, { tag: 'tech', ai: true, short: 'Broker journey regression pack' }),
   I('W09', 'broker', 'Retire the legacy broker upload', 'S', null, 0, { tag: 'tech', short: 'Retire legacy upload' }),
 
   I('Q01', 'quote', 'Real-time decision at renewal', 'L', 'kr-rt', 5, { dep: 'X01', real: 0.65, short: 'Real-time decision at renewal' }),
   I('Q02', 'quote', 'Decision audit log for regulatory reporting', 'S', null, 0, { tag: 'mandatory', short: 'Decision audit log' }),
   I('Q04', 'quote', 'Finance offer shown at quote', 'S', 'kr-value', 4, { real: 2.3, short: 'Finance offer at quote' }),
   I('Q03', 'quote', 'Affordability checks in real time', 'S', 'kr-rt', 3, { ai: true, short: 'Real-time affordability checks' }),
-  I('Q08', 'quote', 'Contract tests for the decision service', 'XS', 'kr-defects', 1, { ai: true, real: 1, short: 'Decision contract tests' }),
-  I('Q07', 'quote', 'Automated test pack for the decision service', 'S', 'kr-leadtime', 2, { ai: true, real: 0.8, short: 'Decision service test pack' }),
+  I('Q08', 'quote', 'Contract tests for the decision service', 'XS', null, 0, { tag: 'tech', ai: true, short: 'Decision contract tests' }),
+  I('Q07', 'quote', 'Automated test pack for the decision service', 'S', null, 0, { tag: 'tech', ai: true, short: 'Decision service test pack' }),
   I('Q05', 'quote', 'Decline reasons shown to brokers', 'XS', 'kr-rt', 1, { short: 'Decline reasons for brokers' }),
   I('Q06', 'quote', 'Instalment plan comparison', 'XS', 'kr-value', 3, { short: 'Instalment plan comparison' }),
   I('Q09', 'quote', 'Retire the old rating batch job', 'XS', null, 0, { tag: 'tech', short: 'Retire rating batch job' }),
@@ -142,7 +135,7 @@ const raw = [
   I('X01', 'partners', 'Renewal data feed from software houses', 'M', 'kr-viaint', 2, { real: 1, short: 'Renewal data feed' }),
   I('X02', 'partners', 'Quote API version two for software houses', 'M', 'kr-viaint', 4, { ai: true, real: 0.95, short: 'Quote API version two' }),
   I('X03', 'partners', 'Single sign-on for the broker portal', 'S', 'kr-live', 2, { real: 1.05, short: 'Broker portal sign-on' }),
-  I('X07', 'partners', 'Integration health monitoring', 'XS', 'kr-defects', 1, { real: 1, short: 'Integration health monitoring' }),
+  I('X07', 'partners', 'Integration health monitoring', 'XS', null, 0, { tag: 'tech', short: 'Integration health monitoring' }),
   I('X04', 'partners', 'Partner API security fixes', 'S', null, 0, { tag: 'mandatory', short: 'Partner API security fixes' }),
   I('X05', 'partners', 'Sandbox and onboarding kit for partners', 'XS', 'kr-viaint', 2, { real: 1, short: 'Partner sandbox and kit' }),
   I('X06', 'partners', 'Webhook notifications for policy events', 'XS', 'kr-viaint', 1, { ai: true, real: 1, short: 'Policy event webhooks' }),

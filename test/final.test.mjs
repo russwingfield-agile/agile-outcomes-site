@@ -195,7 +195,7 @@ assert.deepEqual(SIZE_THREADS, { XS: 5, S: 10, M: 20, L: 40, XL: 80 });
   assert.ok(data.workItems.some((i) => i.ai) && data.workItems.some((i) => !i.ai));
   assert.ok(data.workItems.some((i) => i.realisation === 0), 'one does not move at all');
   assert.ok(data.workItems.some((i) => i.realisation > 1.5), 'one overshoots');
-  assert.equal(data.objectives.length, 4);
+  assert.equal(data.objectives.length, 3);
   assert.equal(data.healthMeasures.length, 60);
   assert.equal(data.experiments.filter((e) => e.verdict === 'dropped').length, 1);
   // only the money key result uses pounds

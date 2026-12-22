@@ -53,3 +53,8 @@ The page does not claim to know how Premium Credit works today.
 - **Not used**: their logo, name lock-up, imagery or copy. The page still says "Prepared for Premium Credit" in plain text, carries the "Illustrative data" mark and a quiet "Agile Outcomes" footer, so it cannot be mistaken for one of their pages.
 - Colour is still never the only signal: crimson means attention (under target, mandatory, blocked) and always comes with an icon or a word. Primary buttons are crimson too, which is why attention states also use patterns and icons.
 - Nothing is fetched from their site at runtime; values were read once when the styling was updated.
+
+## Three objectives
+
+- The fourth objective, "Deliver faster and safer", and its two key results (4.1 lead time, 4.2 escaped defects) were removed at the author's request. Read as "the 4th outcome"; if a different item was meant, it is a one-line change in `tools/premium-credit-final/build-data.mjs`.
+- The four work items that served them (broker journey regression pack, decision contract tests, decision service test pack, integration health monitoring) stay on the plan as technology health, with no key result and no predicted change, like the other health items. Delivery health measures (cycle time, escaped defects and so on) are unchanged because they are squad health, not key results.

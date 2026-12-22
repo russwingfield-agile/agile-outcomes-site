@@ -12,10 +12,6 @@ export default {
   {
    "id": "o3",
    "title": "Serve customers fairly and simply through the policy year"
-  },
-  {
-   "id": "o4",
-   "title": "Deliver faster and safer"
   }
  ],
  "sprints": [
@@ -522,86 +518,6 @@ export default {
    }
   },
   {
-   "id": "kr-leadtime",
-   "code": "4.1",
-   "objective": "o4",
-   "name": "Lead time from ready to live",
-   "unit": "days",
-   "dir": -1,
-   "lag": 1,
-   "step": 0.1,
-   "state": "core",
-   "q4": {
-    "start": 14,
-    "target": 9,
-    "result": 11,
-    "reason": "Release approvals bunched at the end of the month"
-   },
-   "reshapeTarget": 6,
-   "reshape2": 6,
-   "continues2": true,
-   "coverage": 1.08,
-   "why1": "The broker journey regression pack did not finish, so one release check stayed manual",
-   "noise": [
-    0.1,
-    -0.1,
-    -0.1,
-    0,
-    0,
-    0.1,
-    -0.1,
-    0,
-    0,
-    0.1,
-    -0.1,
-    0.1
-   ],
-   "q1": {
-    "start": 11,
-    "target": 9
-   }
-  },
-  {
-   "id": "kr-defects",
-   "code": "4.2",
-   "objective": "o4",
-   "name": "Escaped defects per release",
-   "unit": "per release",
-   "dir": -1,
-   "lag": 2,
-   "step": 0.05,
-   "state": "core",
-   "q4": {
-    "start": 3.2,
-    "target": 2,
-    "result": 1.8,
-    "reason": ""
-   },
-   "reshapeTarget": 1.2,
-   "reshape2": 1,
-   "continues2": false,
-   "coverage": 1.04,
-   "why1": "",
-   "noise": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "q1": {
-    "start": 1.8,
-    "target": 1.2
-   }
-  },
-  {
    "id": "kr-viaint",
    "code": "2.3",
    "objective": "o2",
@@ -621,17 +537,17 @@ export default {
    "coverage": 1,
    "why1": "Two of the four integrations were live for only half of the measuring window",
    "noise": [
+    0.30000000000000004,
+    -0.2,
     -0.2,
     0.1,
-    0.30000000000000004,
-    -0.30000000000000004,
     -0.1,
+    0.1,
     -0.2,
-    -0.30000000000000004,
-    -0.30000000000000004,
-    -0.2,
-    0.30000000000000004,
+    0.1,
     0,
+    0.30000000000000004,
+    -0.30000000000000004,
     0.2
    ]
   },
@@ -655,18 +571,18 @@ export default {
    "coverage": 1,
    "why1": "",
    "noise": [
-    -0.1,
-    -0.1,
-    -0.1,
+    0,
     0,
     -0.1,
     0,
     0,
     0.1,
-    -0.1,
+    0.1,
     0,
     -0.1,
-    0
+    0,
+    0,
+    0.1
    ]
   },
   {
@@ -690,17 +606,17 @@ export default {
    "why1": "",
    "noise": [
     -0.1,
-    0.1,
-    0.1,
+    0,
     0.2,
-    0.1,
-    0,
+    -0.2,
     -0.1,
-    0.1,
+    -0.1,
+    -0.2,
+    -0.2,
+    -0.1,
+    0.2,
     0,
-    0,
-    0,
-    0
+    0.1
    ]
   }
  ],
@@ -722,8 +638,8 @@ export default {
    "plannedSprint": 1,
    "doneSprint": 2,
    "outcome": {
-    "cycleDays": 15.9,
-    "reworkPct": 8,
+    "cycleDays": 13.3,
+    "reworkPct": 7,
     "escaped": 0
    }
   },
@@ -744,8 +660,8 @@ export default {
    "plannedSprint": 2,
    "doneSprint": 3,
    "outcome": {
-    "cycleDays": 8.5,
-    "reworkPct": 15,
+    "cycleDays": 8,
+    "reworkPct": 17,
     "escaped": 0
    }
   },
@@ -762,12 +678,12 @@ export default {
    "note": "",
    "short": "Credit check, no hand-off",
    "change": -1.3,
-   "realisation": 1.01,
+   "realisation": 0.87,
    "plannedSprint": 5,
    "doneSprint": 7,
    "outcome": {
-    "cycleDays": 13.4,
-    "reworkPct": 8,
+    "cycleDays": 14.6,
+    "reworkPct": 7,
     "escaped": 0
    }
   },
@@ -784,12 +700,12 @@ export default {
    "note": "",
    "short": "Document upload checks",
    "change": -1.3,
-   "realisation": 1.06,
+   "realisation": 0.87,
    "plannedSprint": 3,
    "doneSprint": 5,
    "outcome": {
-    "cycleDays": 12,
-    "reworkPct": 18,
+    "cycleDays": 12.2,
+    "reworkPct": 15,
     "escaped": 0
    }
   },
@@ -810,8 +726,8 @@ export default {
    "plannedSprint": 7,
    "doneSprint": 7,
    "outcome": {
-    "cycleDays": 7.8,
-    "reworkPct": 5,
+    "cycleDays": 7.4,
+    "reworkPct": 15,
     "escaped": 0
    }
   },
@@ -832,8 +748,8 @@ export default {
    "plannedSprint": 7,
    "doneSprint": 11,
    "outcome": {
-    "cycleDays": 23.1,
-    "reworkPct": 16,
+    "cycleDays": 27,
+    "reworkPct": 5,
     "escaped": 1
    }
   },
@@ -854,8 +770,8 @@ export default {
    "plannedSprint": 11,
    "doneSprint": 12,
    "outcome": {
-    "cycleDays": 5.6,
-    "reworkPct": 11,
+    "cycleDays": 6.9,
+    "reworkPct": 10,
     "escaped": 0
    }
   },
@@ -864,15 +780,15 @@ export default {
    "squad": "broker",
    "title": "Regression pack for the broker journey",
    "size": "XS",
-   "kr": "kr-leadtime",
-   "w": 1,
+   "kr": null,
+   "w": 0,
    "ai": true,
    "dependsOn": null,
-   "tag": "okr",
+   "tag": "tech",
    "note": "",
    "short": "Broker journey regression pack",
-   "change": -0.7,
-   "realisation": 0.5,
+   "change": null,
+   "realisation": null,
    "plannedSprint": 12,
    "doneSprint": null,
    "outcome": null
@@ -912,8 +828,8 @@ export default {
    "plannedSprint": 4,
    "doneSprint": 9,
    "outcome": {
-    "cycleDays": 38.2,
-    "reworkPct": 6,
+    "cycleDays": 39.2,
+    "reworkPct": 11,
     "escaped": 0
    }
   },
@@ -934,8 +850,8 @@ export default {
    "plannedSprint": 1,
    "doneSprint": 2,
    "outcome": {
-    "cycleDays": 11.2,
-    "reworkPct": 9,
+    "cycleDays": 12.3,
+    "reworkPct": 8,
     "escaped": 0
    }
   },
@@ -956,8 +872,8 @@ export default {
    "plannedSprint": 2,
    "doneSprint": 3,
    "outcome": {
-    "cycleDays": 11.5,
-    "reworkPct": 10,
+    "cycleDays": 11.2,
+    "reworkPct": 15,
     "escaped": 1
    }
   },
@@ -974,12 +890,12 @@ export default {
    "note": "",
    "short": "Real-time affordability checks",
    "change": 2.8,
-   "realisation": 0.93,
+   "realisation": 0.83,
    "plannedSprint": 3,
    "doneSprint": 4,
    "outcome": {
-    "cycleDays": 9.7,
-    "reworkPct": 9,
+    "cycleDays": 8.6,
+    "reworkPct": 10,
     "escaped": 1
    }
   },
@@ -988,20 +904,20 @@ export default {
    "squad": "quote",
    "title": "Contract tests for the decision service",
    "size": "XS",
-   "kr": "kr-defects",
-   "w": 1,
+   "kr": null,
+   "w": 0,
    "ai": true,
    "dependsOn": null,
-   "tag": "okr",
+   "tag": "tech",
    "note": "",
    "short": "Decision contract tests",
-   "change": -0.3,
-   "realisation": 1,
+   "change": null,
+   "realisation": null,
    "plannedSprint": 9,
    "doneSprint": 10,
    "outcome": {
-    "cycleDays": 5.1,
-    "reworkPct": 13,
+    "cycleDays": 5.4,
+    "reworkPct": 18,
     "escaped": 0
    }
   },
@@ -1010,20 +926,20 @@ export default {
    "squad": "quote",
    "title": "Automated test pack for the decision service",
    "size": "S",
-   "kr": "kr-leadtime",
-   "w": 2,
+   "kr": null,
+   "w": 0,
    "ai": true,
    "dependsOn": null,
-   "tag": "okr",
+   "tag": "tech",
    "note": "",
    "short": "Decision service test pack",
-   "change": -1.4,
-   "realisation": 0.8,
+   "change": null,
+   "realisation": null,
    "plannedSprint": 10,
    "doneSprint": 11,
    "outcome": {
-    "cycleDays": 8.1,
-    "reworkPct": 12,
+    "cycleDays": 8.8,
+    "reworkPct": 7,
     "escaped": 0
    }
   },
@@ -1040,12 +956,12 @@ export default {
    "note": "",
    "short": "Decline reasons for brokers",
    "change": 0.9,
-   "realisation": 0.82,
+   "realisation": 0.95,
    "plannedSprint": 11,
    "doneSprint": 11,
    "outcome": {
-    "cycleDays": 5.1,
-    "reworkPct": 13,
+    "cycleDays": 4.7,
+    "reworkPct": 16,
     "escaped": 0
    }
   },
@@ -1062,12 +978,12 @@ export default {
    "note": "",
    "short": "Instalment plan comparison",
    "change": 380,
-   "realisation": 0.98,
+   "realisation": 0.83,
    "plannedSprint": 11,
    "doneSprint": 12,
    "outcome": {
-    "cycleDays": 8,
-    "reworkPct": 16,
+    "cycleDays": 7.4,
+    "reworkPct": 9,
     "escaped": 0
    }
   },
@@ -1106,8 +1022,8 @@ export default {
    "plannedSprint": 6,
    "doneSprint": 10,
    "outcome": {
-    "cycleDays": 27.4,
-    "reworkPct": 10,
+    "cycleDays": 32.7,
+    "reworkPct": 6,
     "escaped": 1
    }
   },
@@ -1128,8 +1044,8 @@ export default {
    "plannedSprint": 1,
    "doneSprint": 3,
    "outcome": {
-    "cycleDays": 16.9,
-    "reworkPct": 12,
+    "cycleDays": 16.5,
+    "reworkPct": 9,
     "escaped": 0
    }
   },
@@ -1146,12 +1062,12 @@ export default {
    "note": "",
    "short": "Address and vehicle changes",
    "change": 2,
-   "realisation": 1,
+   "realisation": 0.97,
    "plannedSprint": 3,
    "doneSprint": 4,
    "outcome": {
-    "cycleDays": 8.6,
-    "reworkPct": 10,
+    "cycleDays": 8.5,
+    "reworkPct": 12,
     "escaped": 1
    }
   },
@@ -1168,12 +1084,12 @@ export default {
    "note": "",
    "short": "Renewal invitation, instant price",
    "change": 250,
-   "realisation": 0.88,
+   "realisation": 0.99,
    "plannedSprint": 4,
    "doneSprint": 5,
    "outcome": {
-    "cycleDays": 7.4,
-    "reworkPct": 6,
+    "cycleDays": 9.6,
+    "reworkPct": 7,
     "escaped": 0
    }
   },
@@ -1190,12 +1106,12 @@ export default {
    "note": "",
    "short": "Clear cancellation and refund",
    "change": 2,
-   "realisation": 1.06,
+   "realisation": 1.03,
    "plannedSprint": 5,
    "doneSprint": 6,
    "outcome": {
-    "cycleDays": 8.9,
-    "reworkPct": 14,
+    "cycleDays": 8.7,
+    "reworkPct": 11,
     "escaped": 0
    }
   },
@@ -1212,12 +1128,12 @@ export default {
    "note": "",
    "short": "Change confirmations",
    "change": 1,
-   "realisation": 1.01,
+   "realisation": 0.82,
    "plannedSprint": 10,
    "doneSprint": 11,
    "outcome": {
-    "cycleDays": 6.3,
-    "reworkPct": 7,
+    "cycleDays": 6.7,
+    "reworkPct": 12,
     "escaped": 0
    }
   },
@@ -1256,8 +1172,8 @@ export default {
    "plannedSprint": 1,
    "doneSprint": 3,
    "outcome": {
-    "cycleDays": 18.9,
-    "reworkPct": 15,
+    "cycleDays": 19.5,
+    "reworkPct": 13,
     "escaped": 0
    }
   },
@@ -1279,7 +1195,7 @@ export default {
    "doneSprint": 9,
    "outcome": {
     "cycleDays": 32.5,
-    "reworkPct": 9,
+    "reworkPct": 16,
     "escaped": 0
    }
   },
@@ -1300,8 +1216,8 @@ export default {
    "plannedSprint": 3,
    "doneSprint": 4,
    "outcome": {
-    "cycleDays": 10.3,
-    "reworkPct": 20,
+    "cycleDays": 8.1,
+    "reworkPct": 12,
     "escaped": 0
    }
   },
@@ -1322,8 +1238,8 @@ export default {
    "plannedSprint": 9,
    "doneSprint": 10,
    "outcome": {
-    "cycleDays": 10,
-    "reworkPct": 16,
+    "cycleDays": 9.3,
+    "reworkPct": 14,
     "escaped": 0
    }
   },
@@ -1340,12 +1256,12 @@ export default {
    "note": "",
    "short": "Chaser wording and channels",
    "change": 1,
-   "realisation": 0.95,
+   "realisation": 0.93,
    "plannedSprint": 10,
    "doneSprint": 12,
    "outcome": {
-    "cycleDays": 9.1,
-    "reworkPct": 10,
+    "cycleDays": 12.3,
+    "reworkPct": 8,
     "escaped": 1
    }
   },
@@ -1384,8 +1300,8 @@ export default {
    "plannedSprint": 1,
    "doneSprint": 3,
    "outcome": {
-    "cycleDays": 20.6,
-    "reworkPct": 8,
+    "cycleDays": 20.7,
+    "reworkPct": 6,
     "escaped": 0
    }
   },
@@ -1406,8 +1322,8 @@ export default {
    "plannedSprint": 3,
    "doneSprint": 6,
    "outcome": {
-    "cycleDays": 17.2,
-    "reworkPct": 12,
+    "cycleDays": 19.3,
+    "reworkPct": 16,
     "escaped": 1
    }
   },
@@ -1428,8 +1344,8 @@ export default {
    "plannedSprint": 6,
    "doneSprint": 8,
    "outcome": {
-    "cycleDays": 13.4,
-    "reworkPct": 17,
+    "cycleDays": 12.6,
+    "reworkPct": 5,
     "escaped": 0
    }
   },
@@ -1438,20 +1354,20 @@ export default {
    "squad": "partners",
    "title": "Integration health monitoring",
    "size": "XS",
-   "kr": "kr-defects",
-   "w": 1,
+   "kr": null,
+   "w": 0,
    "ai": false,
    "dependsOn": null,
-   "tag": "okr",
+   "tag": "tech",
    "note": "",
    "short": "Integration health monitoring",
-   "change": -0.3,
-   "realisation": 1,
+   "change": null,
+   "realisation": null,
    "plannedSprint": 8,
    "doneSprint": 9,
    "outcome": {
-    "cycleDays": 6,
-    "reworkPct": 8,
+    "cycleDays": 6.1,
+    "reworkPct": 15,
     "escaped": 0
    }
   },
@@ -1472,8 +1388,8 @@ export default {
    "plannedSprint": 9,
    "doneSprint": 10,
    "outcome": {
-    "cycleDays": 12.6,
-    "reworkPct": 14,
+    "cycleDays": 10.7,
+    "reworkPct": 9,
     "escaped": 0
    }
   },
@@ -1494,8 +1410,8 @@ export default {
    "plannedSprint": 10,
    "doneSprint": 11,
    "outcome": {
-    "cycleDays": 5.9,
-    "reworkPct": 9,
+    "cycleDays": 7.1,
+    "reworkPct": 18,
     "escaped": 0
    }
   },
@@ -1516,7 +1432,7 @@ export default {
    "plannedSprint": 11,
    "doneSprint": 12,
    "outcome": {
-    "cycleDays": 7.3,
+    "cycleDays": 7.7,
     "reworkPct": 16,
     "escaped": 0
    }
@@ -1622,22 +1538,6 @@ export default {
    "start": 48,
    "target": 55,
    "result": 58,
-   "reason": "",
-   "state": "over"
-  },
-  {
-   "kr": "kr-leadtime",
-   "start": 14,
-   "target": 9,
-   "result": 11,
-   "reason": "Release approvals bunched at the end of the month",
-   "state": "under"
-  },
-  {
-   "kr": "kr-defects",
-   "start": 3.2,
-   "target": 2,
-   "result": 1.8,
    "reason": "",
    "state": "over"
   }
@@ -1865,480 +1765,414 @@ export default {
   {
    "squad": "broker",
    "sprint": 1,
-   "cycleTime": 11.7,
-   "wip": 3,
+   "cycleTime": 10.8,
+   "wip": 2,
    "throughput": 5.4,
-   "planned": 5.8,
-   "predictability": 93,
+   "planned": 5.1,
+   "predictability": 105,
    "blockerAge": 1.7,
-   "escaped": 1
+   "escaped": 0
   },
   {
    "squad": "broker",
    "sprint": 2,
-   "cycleTime": 10.3,
+   "cycleTime": 11,
    "wip": 2,
    "throughput": 6,
-   "planned": 6.6,
-   "predictability": 91,
-   "blockerAge": 1.4,
+   "planned": 5.8,
+   "predictability": 104,
+   "blockerAge": 1.9,
    "escaped": 0
   },
   {
    "squad": "broker",
    "sprint": 3,
-   "cycleTime": 10.8,
+   "cycleTime": 11.8,
    "wip": 2,
    "throughput": 6,
-   "planned": 7,
-   "predictability": 86,
-   "blockerAge": 3.7,
+   "planned": 6.3,
+   "predictability": 95,
+   "blockerAge": 2.5,
    "escaped": 0
   },
   {
    "squad": "broker",
    "sprint": 4,
-   "cycleTime": 10,
-   "wip": 3,
+   "cycleTime": 11.5,
+   "wip": 2,
    "throughput": 6,
-   "planned": 6.3,
-   "predictability": 96,
-   "blockerAge": 2.4,
-   "escaped": 0
+   "planned": 6.2,
+   "predictability": 97,
+   "blockerAge": 2.1,
+   "escaped": 1
   },
   {
    "squad": "broker",
    "sprint": 5,
-   "cycleTime": 11.1,
+   "cycleTime": 11,
    "wip": 2,
    "throughput": 5.4,
-   "planned": 5.9,
-   "predictability": 92,
-   "blockerAge": 2.2,
+   "planned": 5.3,
+   "predictability": 101,
+   "blockerAge": 2,
    "escaped": 0
   },
   {
    "squad": "broker",
    "sprint": 6,
-   "cycleTime": 9.2,
-   "wip": 2,
+   "cycleTime": 10.3,
+   "wip": 1,
    "throughput": 6,
-   "planned": 6.8,
-   "predictability": 88,
-   "blockerAge": 2.1,
+   "planned": 6.3,
+   "predictability": 95,
+   "blockerAge": 1.2,
    "escaped": 0
   },
   {
    "squad": "broker",
    "sprint": 7,
-   "cycleTime": 10.4,
+   "cycleTime": 9.1,
    "wip": 1,
    "throughput": 6,
-   "planned": 6,
-   "predictability": 100,
-   "blockerAge": 1.8,
+   "planned": 5.4,
+   "predictability": 111,
+   "blockerAge": 1.9,
    "escaped": 0
   },
   {
    "squad": "broker",
    "sprint": 8,
-   "cycleTime": 9.9,
+   "cycleTime": 8.8,
    "wip": 2,
    "throughput": 6,
-   "planned": 6.1,
-   "predictability": 99,
-   "blockerAge": 1.3,
+   "planned": 5.9,
+   "predictability": 102,
+   "blockerAge": 1.2,
    "escaped": 0
   },
   {
    "squad": "broker",
    "sprint": 9,
-   "cycleTime": 9.4,
-   "wip": 1,
+   "cycleTime": 9.5,
+   "wip": 2,
    "throughput": 6,
    "planned": 5.6,
-   "predictability": 108,
+   "predictability": 107,
    "blockerAge": 1.7,
    "escaped": 0
   },
   {
    "squad": "broker",
    "sprint": 10,
-   "cycleTime": 7.7,
-   "wip": 1,
+   "cycleTime": 8.5,
+   "wip": 2,
    "throughput": 6,
-   "planned": 6.2,
-   "predictability": 96,
-   "blockerAge": 1,
-   "escaped": 0
-  },
-  {
-   "squad": "broker",
-   "sprint": 11,
-   "cycleTime": 8.6,
-   "wip": 1,
-   "throughput": 6,
-   "planned": 6.3,
-   "predictability": 96,
+   "planned": 6.5,
+   "predictability": 93,
    "blockerAge": 1.1,
    "escaped": 0
   },
   {
    "squad": "broker",
+   "sprint": 11,
+   "cycleTime": 8.3,
+   "wip": 2,
+   "throughput": 6,
+   "planned": 5.6,
+   "predictability": 108,
+   "blockerAge": 1.3,
+   "escaped": 0
+  },
+  {
+   "squad": "broker",
    "sprint": 12,
-   "cycleTime": 8.1,
+   "cycleTime": 7.6,
    "wip": 2,
    "throughput": 3.6,
-   "planned": 3.7,
-   "predictability": 97,
-   "blockerAge": 1.5,
+   "planned": 3.9,
+   "predictability": 93,
+   "blockerAge": 1.2,
    "escaped": 0
   },
   {
    "squad": "quote",
    "sprint": 1,
-   "cycleTime": 12.3,
-   "wip": 3,
+   "cycleTime": 13.5,
+   "wip": 2,
    "throughput": 7.5,
-   "planned": 6.8,
-   "predictability": 111,
-   "blockerAge": 3.4,
-   "escaped": 0
+   "planned": 8.7,
+   "predictability": 86,
+   "blockerAge": 2.9,
+   "escaped": 1
   },
   {
    "squad": "quote",
    "sprint": 2,
-   "cycleTime": 11.9,
+   "cycleTime": 11.5,
    "wip": 3,
    "throughput": 8.3,
-   "planned": 9.2,
-   "predictability": 91,
-   "blockerAge": 2.6,
+   "planned": 9.5,
+   "predictability": 87,
+   "blockerAge": 2.7,
    "escaped": 0
   },
   {
    "squad": "quote",
    "sprint": 3,
-   "cycleTime": 13.1,
-   "wip": 3,
+   "cycleTime": 11.2,
+   "wip": 2,
    "throughput": 8.3,
-   "planned": 8.8,
-   "predictability": 94,
-   "blockerAge": 3.8,
+   "planned": 7.5,
+   "predictability": 111,
+   "blockerAge": 4,
    "escaped": 0
   },
   {
    "squad": "quote",
    "sprint": 4,
-   "cycleTime": 12.8,
-   "wip": 3,
+   "cycleTime": 10.8,
+   "wip": 2,
    "throughput": 8.3,
-   "planned": 9.2,
-   "predictability": 90,
-   "blockerAge": 2.6,
+   "planned": 9.4,
+   "predictability": 89,
+   "blockerAge": 2.4,
    "escaped": 0
   },
   {
    "squad": "quote",
    "sprint": 5,
-   "cycleTime": 12.5,
-   "wip": 2,
+   "cycleTime": 12.6,
+   "wip": 3,
    "throughput": 8.3,
-   "planned": 8.1,
-   "predictability": 102,
-   "blockerAge": 1.7,
-   "escaped": 0
+   "planned": 9.2,
+   "predictability": 90,
+   "blockerAge": 2.3,
+   "escaped": 1
   },
   {
    "squad": "quote",
    "sprint": 6,
-   "cycleTime": 12.1,
+   "cycleTime": 11.8,
    "wip": 3,
    "throughput": 8.3,
-   "planned": 7.5,
-   "predictability": 110,
-   "blockerAge": 2.3,
+   "planned": 8.3,
+   "predictability": 101,
+   "blockerAge": 1.6,
    "escaped": 0
   },
   {
    "squad": "quote",
    "sprint": 7,
-   "cycleTime": 10.2,
-   "wip": 3,
+   "cycleTime": 11.3,
+   "wip": 2,
    "throughput": 8.3,
-   "planned": 8,
-   "predictability": 104,
-   "blockerAge": 1.6,
+   "planned": 7.9,
+   "predictability": 105,
+   "blockerAge": 2,
    "escaped": 0
   },
   {
    "squad": "quote",
    "sprint": 8,
-   "cycleTime": 11.4,
+   "cycleTime": 10.8,
    "wip": 3,
    "throughput": 8.3,
-   "planned": 8.5,
-   "predictability": 98,
-   "blockerAge": 1.7,
+   "planned": 8.9,
+   "predictability": 93,
+   "blockerAge": 2.1,
    "escaped": 0
   },
   {
    "squad": "quote",
    "sprint": 9,
-   "cycleTime": 10.3,
-   "wip": 2,
+   "cycleTime": 10.6,
+   "wip": 3,
    "throughput": 8.3,
-   "planned": 7.9,
-   "predictability": 105,
-   "blockerAge": 2.6,
+   "planned": 8.9,
+   "predictability": 94,
+   "blockerAge": 2.2,
    "escaped": 0
   },
   {
    "squad": "quote",
    "sprint": 10,
-   "cycleTime": 11,
-   "wip": 3,
+   "cycleTime": 10,
+   "wip": 2,
    "throughput": 8.3,
-   "planned": 8.5,
-   "predictability": 98,
-   "blockerAge": 1.9,
-   "escaped": 0
+   "planned": 8.9,
+   "predictability": 94,
+   "blockerAge": 1.8,
+   "escaped": 1
   },
   {
    "squad": "quote",
    "sprint": 11,
-   "cycleTime": 10.4,
+   "cycleTime": 10.1,
    "wip": 3,
    "throughput": 8.3,
-   "planned": 8.6,
-   "predictability": 96,
-   "blockerAge": 1.7,
+   "planned": 8.8,
+   "predictability": 95,
+   "blockerAge": 1.6,
    "escaped": 0
   },
   {
    "squad": "quote",
    "sprint": 12,
-   "cycleTime": 10.1,
-   "wip": 3,
+   "cycleTime": 10,
+   "wip": 2,
    "throughput": 5,
-   "planned": 4.7,
-   "predictability": 107,
-   "blockerAge": 1.6,
+   "planned": 4.5,
+   "predictability": 110,
+   "blockerAge": 1.7,
    "escaped": 0
   },
   {
    "squad": "midterm",
    "sprint": 1,
-   "cycleTime": 10.5,
+   "cycleTime": 10.7,
    "wip": 1,
    "throughput": 4.6,
-   "planned": 4.9,
-   "predictability": 93,
-   "blockerAge": 4.2,
-   "escaped": 1
+   "planned": 5.1,
+   "predictability": 89,
+   "blockerAge": 3.6,
+   "escaped": 0
   },
   {
    "squad": "midterm",
    "sprint": 2,
-   "cycleTime": 10.3,
+   "cycleTime": 9.5,
+   "wip": 3,
+   "throughput": 5.1,
+   "planned": 5.1,
+   "predictability": 100,
+   "blockerAge": 2.4,
+   "escaped": 0
+  },
+  {
+   "squad": "midterm",
+   "sprint": 3,
+   "cycleTime": 9.6,
    "wip": 2,
    "throughput": 5.1,
    "planned": 5.8,
    "predictability": 87,
+   "blockerAge": 2.3,
+   "escaped": 0
+  },
+  {
+   "squad": "midterm",
+   "sprint": 4,
+   "cycleTime": 9.7,
+   "wip": 1,
+   "throughput": 5.1,
+   "planned": 5.5,
+   "predictability": 92,
+   "blockerAge": 3.4,
+   "escaped": 0
+  },
+  {
+   "squad": "midterm",
+   "sprint": 5,
+   "cycleTime": 8.8,
+   "wip": 1,
+   "throughput": 5.1,
+   "planned": 5.5,
+   "predictability": 92,
    "blockerAge": 3,
    "escaped": 0
   },
   {
    "squad": "midterm",
-   "sprint": 3,
-   "cycleTime": 9.9,
-   "wip": 2,
-   "throughput": 5.1,
-   "planned": 4.8,
-   "predictability": 106,
-   "blockerAge": 3.4,
-   "escaped": 0
-  },
-  {
-   "squad": "midterm",
-   "sprint": 4,
-   "cycleTime": 9.6,
-   "wip": 1,
-   "throughput": 5.1,
-   "planned": 5.8,
-   "predictability": 88,
-   "blockerAge": 3.2,
-   "escaped": 0
-  },
-  {
-   "squad": "midterm",
-   "sprint": 5,
-   "cycleTime": 9.1,
-   "wip": 2,
-   "throughput": 5.1,
-   "planned": 4.9,
-   "predictability": 103,
-   "blockerAge": 3.4,
-   "escaped": 0
-  },
-  {
-   "squad": "midterm",
    "sprint": 6,
-   "cycleTime": 9,
+   "cycleTime": 7.9,
    "wip": 2,
    "throughput": 5.1,
-   "planned": 6,
-   "predictability": 85,
-   "blockerAge": 1.1,
+   "planned": 5.6,
+   "predictability": 90,
+   "blockerAge": 1.2,
    "escaped": 0
   },
   {
    "squad": "midterm",
    "sprint": 7,
-   "cycleTime": 7.5,
+   "cycleTime": 8.6,
    "wip": 1,
    "throughput": 5.1,
-   "planned": 5,
-   "predictability": 102,
-   "blockerAge": 1.1,
+   "planned": 5.3,
+   "predictability": 96,
+   "blockerAge": 1.6,
    "escaped": 0
   },
   {
    "squad": "midterm",
    "sprint": 8,
-   "cycleTime": 7.4,
+   "cycleTime": 8.2,
    "wip": 2,
    "throughput": 5.1,
-   "planned": 4.8,
-   "predictability": 106,
-   "blockerAge": 1.3,
+   "planned": 5.3,
+   "predictability": 95,
+   "blockerAge": 1.7,
    "escaped": 0
   },
   {
    "squad": "midterm",
    "sprint": 9,
-   "cycleTime": 7.1,
+   "cycleTime": 7.2,
    "wip": 2,
    "throughput": 4.3,
-   "planned": 4.6,
-   "predictability": 93,
-   "blockerAge": 1.1,
+   "planned": 4.5,
+   "predictability": 95,
+   "blockerAge": 1.3,
    "escaped": 0
   },
   {
    "squad": "midterm",
    "sprint": 10,
-   "cycleTime": 6.8,
+   "cycleTime": 7.1,
    "wip": 2,
    "throughput": 5.1,
    "planned": 5.3,
-   "predictability": 96,
+   "predictability": 97,
    "blockerAge": 1.2,
    "escaped": 0
   },
   {
    "squad": "midterm",
    "sprint": 11,
-   "cycleTime": 6.5,
-   "wip": 2,
+   "cycleTime": 6.9,
+   "wip": 1,
    "throughput": 5.1,
-   "planned": 4.8,
-   "predictability": 105,
-   "blockerAge": 1.3,
+   "planned": 5.4,
+   "predictability": 93,
+   "blockerAge": 0.9,
    "escaped": 0
   },
   {
    "squad": "midterm",
    "sprint": 12,
-   "cycleTime": 5.8,
-   "wip": 2,
+   "cycleTime": 6.1,
+   "wip": 1,
    "throughput": 3,
    "planned": 2.8,
-   "predictability": 109,
-   "blockerAge": 1,
+   "predictability": 108,
+   "blockerAge": 1.1,
    "escaped": 0
   },
   {
    "squad": "collections",
    "sprint": 1,
-   "cycleTime": 9.5,
-   "wip": 3,
+   "cycleTime": 9.7,
+   "wip": 2,
    "throughput": 3.7,
-   "planned": 3.9,
-   "predictability": 96,
-   "blockerAge": 2.7,
-   "escaped": 1
+   "planned": 3.7,
+   "predictability": 101,
+   "blockerAge": 2,
+   "escaped": 0
   },
   {
    "squad": "collections",
    "sprint": 2,
-   "cycleTime": 9.9,
-   "wip": 2,
-   "throughput": 4.2,
-   "planned": 4.1,
-   "predictability": 101,
-   "blockerAge": 2.2,
-   "escaped": 1
-  },
-  {
-   "squad": "collections",
-   "sprint": 3,
-   "cycleTime": 9.6,
-   "wip": 2,
-   "throughput": 4.2,
-   "planned": 4.1,
-   "predictability": 101,
-   "blockerAge": 2.3,
-   "escaped": 1
-  },
-  {
-   "squad": "collections",
-   "sprint": 4,
-   "cycleTime": 9.2,
-   "wip": 2,
-   "throughput": 3.3,
-   "planned": 3.9,
-   "predictability": 86,
-   "blockerAge": 2.1,
-   "escaped": 0
-  },
-  {
-   "squad": "collections",
-   "sprint": 5,
-   "cycleTime": 8.9,
-   "wip": 2,
-   "throughput": 4.2,
-   "planned": 4.1,
-   "predictability": 102,
-   "blockerAge": 2.2,
-   "escaped": 0
-  },
-  {
-   "squad": "collections",
-   "sprint": 6,
-   "cycleTime": 8.8,
-   "wip": 2,
-   "throughput": 4.2,
-   "planned": 4.4,
-   "predictability": 94,
-   "blockerAge": 1.6,
-   "escaped": 0
-  },
-  {
-   "squad": "collections",
-   "sprint": 7,
-   "cycleTime": 9.9,
-   "wip": 2,
-   "throughput": 4.2,
-   "planned": 3.8,
-   "predictability": 111,
-   "blockerAge": 1.9,
-   "escaped": 0
-  },
-  {
-   "squad": "collections",
-   "sprint": 8,
-   "cycleTime": 9.5,
+   "cycleTime": 9.7,
    "wip": 2,
    "throughput": 4.2,
    "planned": 4.2,
@@ -2348,178 +2182,244 @@ export default {
   },
   {
    "squad": "collections",
-   "sprint": 9,
-   "cycleTime": 9.1,
+   "sprint": 3,
+   "cycleTime": 9.5,
+   "wip": 2,
+   "throughput": 4.2,
+   "planned": 4.2,
+   "predictability": 99,
+   "blockerAge": 2.8,
+   "escaped": 0
+  },
+  {
+   "squad": "collections",
+   "sprint": 4,
+   "cycleTime": 9.5,
+   "wip": 3,
+   "throughput": 3.3,
+   "planned": 3.4,
+   "predictability": 98,
+   "blockerAge": 2,
+   "escaped": 1
+  },
+  {
+   "squad": "collections",
+   "sprint": 5,
+   "cycleTime": 9.6,
+   "wip": 2,
+   "throughput": 4.2,
+   "planned": 3.9,
+   "predictability": 107,
+   "blockerAge": 2.1,
+   "escaped": 0
+  },
+  {
+   "squad": "collections",
+   "sprint": 6,
+   "cycleTime": 10.3,
+   "wip": 3,
+   "throughput": 4.2,
+   "planned": 4.6,
+   "predictability": 90,
+   "blockerAge": 1.5,
+   "escaped": 0
+  },
+  {
+   "squad": "collections",
+   "sprint": 7,
+   "cycleTime": 10,
+   "wip": 2,
+   "throughput": 4.2,
+   "planned": 4.5,
+   "predictability": 93,
+   "blockerAge": 1.6,
+   "escaped": 0
+  },
+  {
+   "squad": "collections",
+   "sprint": 8,
+   "cycleTime": 8.5,
    "wip": 1,
    "throughput": 4.2,
-   "planned": 3.8,
-   "predictability": 109,
-   "blockerAge": 2.2,
+   "planned": 4.4,
+   "predictability": 95,
+   "blockerAge": 1.5,
+   "escaped": 0
+  },
+  {
+   "squad": "collections",
+   "sprint": 9,
+   "cycleTime": 9,
+   "wip": 2,
+   "throughput": 4.2,
+   "planned": 4.2,
+   "predictability": 99,
+   "blockerAge": 2,
    "escaped": 0
   },
   {
    "squad": "collections",
    "sprint": 10,
-   "cycleTime": 8.4,
-   "wip": 1,
+   "cycleTime": 8.8,
+   "wip": 2,
    "throughput": 4.2,
-   "planned": 4,
-   "predictability": 105,
-   "blockerAge": 2.5,
+   "planned": 4.1,
+   "predictability": 101,
+   "blockerAge": 2.4,
    "escaped": 0
   },
   {
    "squad": "collections",
    "sprint": 11,
-   "cycleTime": 8.3,
-   "wip": 2,
+   "cycleTime": 8.8,
+   "wip": 1,
    "throughput": 4.2,
-   "planned": 4.4,
-   "predictability": 95,
-   "blockerAge": 2.7,
-   "escaped": 0
+   "planned": 3.8,
+   "predictability": 109,
+   "blockerAge": 2.3,
+   "escaped": 1
   },
   {
    "squad": "collections",
    "sprint": 12,
-   "cycleTime": 8.1,
+   "cycleTime": 8.5,
    "wip": 2,
    "throughput": 2.5,
-   "planned": 2.5,
-   "predictability": 101,
-   "blockerAge": 2,
-   "escaped": 1
-  },
-  {
-   "squad": "partners",
-   "sprint": 1,
-   "cycleTime": 11.6,
-   "wip": 2,
-   "throughput": 6.2,
-   "planned": 6.5,
-   "predictability": 96,
-   "blockerAge": 1.5,
-   "escaped": 1
-  },
-  {
-   "squad": "partners",
-   "sprint": 2,
-   "cycleTime": 12.3,
-   "wip": 3,
-   "throughput": 6.9,
-   "planned": 6.3,
-   "predictability": 110,
-   "blockerAge": 2.8,
-   "escaped": 1
-  },
-  {
-   "squad": "partners",
-   "sprint": 3,
-   "cycleTime": 12.7,
-   "wip": 3,
-   "throughput": 6.9,
-   "planned": 7.1,
-   "predictability": 98,
+   "planned": 2.6,
+   "predictability": 97,
    "blockerAge": 1.9,
    "escaped": 0
   },
   {
    "squad": "partners",
-   "sprint": 4,
-   "cycleTime": 12.5,
+   "sprint": 1,
+   "cycleTime": 12.4,
+   "wip": 2,
+   "throughput": 6.2,
+   "planned": 7.2,
+   "predictability": 87,
+   "blockerAge": 1.6,
+   "escaped": 1
+  },
+  {
+   "squad": "partners",
+   "sprint": 2,
+   "cycleTime": 11.5,
    "wip": 2,
    "throughput": 6.9,
-   "planned": 7.9,
-   "predictability": 88,
+   "planned": 7.5,
+   "predictability": 92,
+   "blockerAge": 2.4,
+   "escaped": 0
+  },
+  {
+   "squad": "partners",
+   "sprint": 3,
+   "cycleTime": 11.7,
+   "wip": 3,
+   "throughput": 6.9,
+   "planned": 6.7,
+   "predictability": 103,
+   "blockerAge": 1.7,
+   "escaped": 0
+  },
+  {
+   "squad": "partners",
+   "sprint": 4,
+   "cycleTime": 12.6,
+   "wip": 3,
+   "throughput": 6.9,
+   "planned": 6.6,
+   "predictability": 105,
    "blockerAge": 2,
    "escaped": 0
   },
   {
    "squad": "partners",
    "sprint": 5,
-   "cycleTime": 11.6,
-   "wip": 3,
+   "cycleTime": 13.2,
+   "wip": 2,
    "throughput": 6.9,
-   "planned": 6.8,
-   "predictability": 102,
-   "blockerAge": 1.8,
+   "planned": 6.4,
+   "predictability": 108,
+   "blockerAge": 1.7,
    "escaped": 0
   },
   {
    "squad": "partners",
    "sprint": 6,
-   "cycleTime": 13.9,
-   "wip": 3,
+   "cycleTime": 12.7,
+   "wip": 2,
    "throughput": 6.9,
    "planned": 6.7,
    "predictability": 103,
-   "blockerAge": 2.2,
-   "escaped": 0
+   "blockerAge": 1.9,
+   "escaped": 1
   },
   {
    "squad": "partners",
    "sprint": 7,
-   "cycleTime": 12.7,
-   "wip": 2,
+   "cycleTime": 13.6,
+   "wip": 3,
    "throughput": 5.2,
    "planned": 5.2,
-   "predictability": 100,
-   "blockerAge": 2.5,
-   "escaped": 0
-  },
-  {
-   "squad": "partners",
-   "sprint": 8,
-   "cycleTime": 13.4,
-   "wip": 2,
-   "throughput": 6.9,
-   "planned": 6.8,
-   "predictability": 103,
-   "blockerAge": 2.9,
-   "escaped": 0
-  },
-  {
-   "squad": "partners",
-   "sprint": 9,
-   "cycleTime": 12.9,
-   "wip": 2,
-   "throughput": 6.9,
-   "planned": 6.7,
-   "predictability": 104,
+   "predictability": 101,
    "blockerAge": 1.8,
    "escaped": 0
   },
   {
    "squad": "partners",
-   "sprint": 10,
+   "sprint": 8,
    "cycleTime": 13.9,
    "wip": 2,
    "throughput": 6.9,
-   "planned": 7.3,
-   "predictability": 95,
-   "blockerAge": 2.3,
+   "planned": 7,
+   "predictability": 99,
+   "blockerAge": 2.4,
    "escaped": 0
   },
   {
    "squad": "partners",
-   "sprint": 11,
-   "cycleTime": 13.1,
-   "wip": 3,
+   "sprint": 9,
+   "cycleTime": 12.1,
+   "wip": 2,
    "throughput": 6.9,
-   "planned": 7.3,
-   "predictability": 95,
+   "planned": 6.8,
+   "predictability": 101,
    "blockerAge": 2.7,
    "escaped": 0
   },
   {
    "squad": "partners",
-   "sprint": 12,
-   "cycleTime": 13.5,
-   "wip": 3,
-   "throughput": 4.2,
-   "planned": 4.1,
-   "predictability": 101,
+   "sprint": 10,
+   "cycleTime": 14.6,
+   "wip": 2,
+   "throughput": 6.9,
+   "planned": 6.3,
+   "predictability": 111,
    "blockerAge": 3.3,
+   "escaped": 0
+  },
+  {
+   "squad": "partners",
+   "sprint": 11,
+   "cycleTime": 14.2,
+   "wip": 2,
+   "throughput": 6.9,
+   "planned": 7.4,
+   "predictability": 93,
+   "blockerAge": 2.4,
+   "escaped": 0
+  },
+  {
+   "squad": "partners",
+   "sprint": 12,
+   "cycleTime": 13.2,
+   "wip": 2,
+   "throughput": 4.2,
+   "planned": 4,
+   "predictability": 103,
+   "blockerAge": 3.8,
    "escaped": 0
   }
  ]
