@@ -91,14 +91,16 @@ kbd { font: 600 .72rem var(--mono); padding: 1px 6px; border: 1px solid var(--ed
 .block .soft { color: var(--muted); }
 .lines li { font-size: clamp(1.05rem, 1.4vw, 1.3rem); padding: 6px 0 6px 22px; position: relative; line-height: 1.35; }
 .lines li::before { content: ""; position: absolute; left: 2px; top: 1.05em; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--blue-edge); }
-.org { position: relative; height: 400px; margin: 12px 0 22px; }
-.orgsvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.org { margin: 12px 0 22px; }
+.orgsvg { display: block; width: 100%; height: 64px; }
 .orgsvg path { fill: none; stroke: var(--edge); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .role { position: absolute; width: 47%; padding: 10px 12px; border: 2px solid var(--blue-edge); background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); }
 .role b { display: block; font-size: 1.02rem; line-height: 1.2; }
 .role span { display: block; font-size: .88rem; color: var(--muted); margin-top: 3px; line-height: 1.25; }
-.r-head { left: 26%; top: 0; width: 48%; background: var(--blue-bg); }
-.r-mgr, .r-ana { top: 54%; height: 188px; box-sizing: border-box; } .r-mgr { left: 0; } .r-ana { right: 0; }
+.r-head { position: relative; margin: 0 auto; width: 48%; background: var(--blue-bg); }
+.orgrow { position: relative; display: flex; justify-content: space-between; align-items: stretch; }
+.orgrow .role { position: static; }
+.orgrow::before { content: ""; position: absolute; left: 47%; right: 47%; top: 30px; border-top: 2px solid var(--edge); }
 .around { display: grid; gap: 8px; margin-top: 22px; justify-items: center; text-align: center; font-size: .98rem; color: var(--muted); }
 .squadchips i { font-style: normal; border: 2px dashed var(--edge); border-radius: 999px; padding: 3px 12px; color: var(--ink); }
 .actions { margin-top: 4vh; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }

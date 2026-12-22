@@ -23,12 +23,12 @@ export function renderIntro(root, ctx) {
         <section class="block team" aria-labelledby="b3">
           <h2 id="b3">The team.</h2>
           <div class="org" role="group" aria-label="Three roles, joined, with the squads around them">
-            <svg class="orgsvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M50 30 L22 62 M50 30 L78 62 M30 70 L70 70" />
-            </svg>
             <div class="role r-head"><b>Head of Agile Delivery</b><span>Sets the rhythm and the way outcomes are measured</span></div>
+            <svg class="orgsvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 L22 100 M50 0 L78 100" /></svg>
+            <div class="orgrow">
             <div class="role r-mgr"><b>Agile Delivery Manager</b><span>Coaches squads, resolves dependencies and uses delivery measures to improve flow</span></div>
             <div class="role r-ana"><b>Agile Data and Tooling Analyst</b><span>Builds trusted delivery insight and improves data quality at source</span></div>
+            </div>
           </div>
           <div class="around" aria-label="The squads, and the people we work with">
             <span class="squadchips"><i>Five journey squads</i></span>
