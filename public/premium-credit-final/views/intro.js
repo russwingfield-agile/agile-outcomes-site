@@ -63,7 +63,7 @@ export function renderOutro(root, ctx) {
           <p class="diff"><span>Different</span> Fewer status reports, and attention goes where the data says it is needed.</p>
         </section>
       </div>
-      <p class="loopline">The same loop repeats each quarter, so evidence from one shapes the next.</p>
+      <p class="loopline">The same cycle repeats each quarter, so evidence from one shapes the next.</p>
       <div class="actions"><button type="button" class="btn" data-act="back-close">\u2190 Back to the close-out</button><button type="button" class="btn" data-act="restart">Start again</button></div>
     </div>
   </section>`;
