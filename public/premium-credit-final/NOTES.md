@@ -65,3 +65,5 @@ The page does not claim to know how Premium Credit works today.
 - Month view: no key results panel, no per-sprint zoom, no sprint events chips. Each release is a pill (Released n / Held n / Ready n / Regulatory n) with one Hold or Release button; selecting a pill shows what is in it and when its measurement arrives.
 - AI-assisted tags, the AI comparison panel and the AI line on the final screen were removed. Table view (V), the sprint view (3) and print-as-table were removed. Key results stay on the quarter screens.
 - Close-out shows only how the quarter landed, as charts, with no next-quarter panel.
+
+- Reshaping a key result that fell short now lowers the ambition (1.1 to 70%, 2.1 to 13 days, 3.1 to 58%), because the original target proved too ambitious for the window. Reshaping one that over-landed still raises it.
