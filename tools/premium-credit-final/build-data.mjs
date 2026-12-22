@@ -164,6 +164,9 @@ for (const it of workItems) {
 const items2 = workItems.map((it) => ({ ...it, realisation: it.real, real: undefined }));
 for (const it of items2) delete it.real;
 // key results with a rounded predicted change of exactly zero should not happen
+// the previous twelve sprints of delivered threads per squad: own generator so it never shifts the rest of the seeded data
+{ let h = 777; const hr = () => { h |= 0; h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (const sq of squads) { const base = sq.throughput / 4.33; sq.history = Array.from({ length: 12 }, (_, i) => r1(base * (0.9 + hr() * 0.22) * (i === 10 ? 0.8 : 1) * (i === 11 ? 0.65 : 1))); } }
 const data = { objectives, sprints, squads, shared, keyResults, workItems: items2 };
 
 // ---- schedule with the real engine, then record planned and done sprints -----------------------------------------------

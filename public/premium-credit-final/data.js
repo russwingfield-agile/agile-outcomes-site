@@ -123,7 +123,21 @@ export default {
    },
    "dipNotes": {
     "5": "Planned leave"
-   }
+   },
+   "history": [
+    6.3,
+    5.4,
+    5.7,
+    5.6,
+    6.2,
+    5.9,
+    5.7,
+    6.4,
+    6.2,
+    6.4,
+    5.1,
+    4.2
+   ]
   },
   {
    "id": "quote",
@@ -131,7 +145,21 @@ export default {
    "short": "Quote to finance",
    "throughput": 36,
    "dips": {},
-   "dipNotes": {}
+   "dipNotes": {},
+   "history": [
+    7.7,
+    8.7,
+    8.5,
+    9.2,
+    8.4,
+    7.6,
+    9.2,
+    8.8,
+    9.3,
+    7.7,
+    6.5,
+    4.9
+   ]
   },
   {
    "id": "midterm",
@@ -143,7 +171,21 @@ export default {
    },
    "dipNotes": {
     "9": "Squad training week"
-   }
+   },
+   "history": [
+    5.4,
+    5.2,
+    5.3,
+    5.4,
+    4.6,
+    5.2,
+    4.6,
+    4.9,
+    5.3,
+    5.1,
+    3.7,
+    3
+   ]
   },
   {
    "id": "collections",
@@ -155,7 +197,21 @@ export default {
    },
    "dipNotes": {
     "4": "Month-end support peak"
-   }
+   },
+   "history": [
+    4.3,
+    4.1,
+    4.4,
+    4.1,
+    4.1,
+    4.6,
+    4.3,
+    3.9,
+    4.4,
+    4.6,
+    3.6,
+    3
+   ]
   },
   {
    "id": "partners",
@@ -167,7 +223,21 @@ export default {
    },
    "dipNotes": {
     "7": "Partner go-live support"
-   }
+   },
+   "history": [
+    6.4,
+    7.8,
+    7.2,
+    6.6,
+    7.5,
+    6.7,
+    7.3,
+    7.5,
+    6.6,
+    6.7,
+    5.3,
+    4.7
+   ]
   }
  ],
  "shared": [

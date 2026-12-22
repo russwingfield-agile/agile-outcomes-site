@@ -119,15 +119,21 @@ function rightKr(cfg, k) {
   </li>`;
 }
 
+function historyChart(sq) {
+  const v = sq.history, w = 240, h = 34, n = v.length, gap = 8, bw = (w - gap * (n - 1)) / n;
+  const avg = v.reduce((a, b) => a + b, 0) / n, max = Math.max(...v, avg) * 1.1;
+  const y = (x) => h - (x / max) * h;
+  const bars = v.map((x, i) => `<rect x="${(i * (bw + gap)).toFixed(1)}" y="${y(x).toFixed(1)}" width="${bw.toFixed(1)}" height="${(h - y(x)).toFixed(1)}"/>`).join('');
+  return `<svg class="hist" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(sq.short)}: threads delivered in each of the last 12 sprints, average ${avg.toFixed(1)}">${bars}<line x1="0" x2="${w}" y1="${y(avg).toFixed(1)}" y2="${y(avg).toFixed(1)}"/></svg>`;
+}
 function capacityBars() {
-  const totals = data.squads.map((sq) => ({ sq, t: sched.squads[sq.id].capacity.reduce((a, b) => a + b, 0) }));
-  const max = Math.max(...totals.map((x) => x.t));
-  return `<div class="caps"><h3>Capacity for the quarter</h3>
-    <ul>${totals.map(({ sq, t }) => `<li>
+  return `<div class="caps"><h3>What the squads deliver</h3>
+    <p class="faint small">Threads per sprint over the last 12 sprints. The line is the average.</p>
+    <ul>${data.squads.map((sq) => `<li>
       <span class="cname">${esc(sq.short)}</span>
-      <span class="cbar" role="img" aria-label="${esc(sq.short)}: about ${Math.round(t)} threads this quarter"><span style="width:${t / max * 100}%"></span></span>
-      <span class="cfig"><b>${sq.throughput}</b> threads a month</span></li>`).join('')}</ul>
-    <p class="faint small">Easter weekend takes 40% off the last sprint. Squads differ: the same size of work takes each a different time.</p></div>`;
+      ${historyChart(sq)}
+      <span class="cfig"><b>${(sq.history.reduce((a, b) => a + b, 0) / sq.history.length).toFixed(1)}</b> a sprint</span></li>`).join('')}</ul>
+    <p class="faint small">Easter weekend takes 40% off the last sprint of the quarter. Squads differ: the same size of work takes each a different time.</p></div>`;
 }
 
 function renderCloseOut(root, ctx) {

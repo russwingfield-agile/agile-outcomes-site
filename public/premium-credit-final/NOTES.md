@@ -67,3 +67,5 @@ The page does not claim to know how Premium Credit works today.
 - Close-out shows only how the quarter landed, as charts, with no next-quarter panel.
 
 - Reshaping a key result that fell short now lowers the ambition (1.1 to 70%, 2.1 to 13 days, 3.1 to 58%), because the original target proved too ambitious for the window. Reshaping one that over-landed still raises it.
+
+- Capacity bars on the quarter screen are now a small column chart per squad: threads delivered in each of the previous 12 sprints (seeded in `build-data.mjs` with its own generator so the rest of the data is unchanged), a dashed average line, and the average per sprint. The last two sprints are lower, for the Christmas period.
