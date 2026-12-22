@@ -58,7 +58,7 @@ function improvement(s, d) {
   const bar = (v, max, cls) => `<span class="eb ${cls}" style="width:${Math.max(3, (v / max) * 100)}%"></span>`;
   return `<section class="spot" aria-labelledby="spt2">
     <h2 id="spt2">Improvement: small experiments, honest results</h2>
-    <p class="faint">Each has a hypothesis, one measure, and a before and after. Results arrive as the sprints close.</p>
+    <p class="faint">Each has a hypothesis, one measure, and a before and after.</p>
     <div class="exps">${data.experiments.map((e) => {
       const done = s.closed >= e.sprints[1];
       const running = s.closed >= e.sprints[0] - 1 && !done;
