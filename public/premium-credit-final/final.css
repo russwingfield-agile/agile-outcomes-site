@@ -91,20 +91,15 @@ kbd { font: 600 .72rem var(--mono); padding: 1px 6px; border: 1px solid var(--ed
 .block .soft { color: var(--muted); }
 .lines li { font-size: clamp(1.05rem, 1.4vw, 1.3rem); padding: 6px 0 6px 22px; position: relative; line-height: 1.35; }
 .lines li::before { content: ""; position: absolute; left: 2px; top: 1.05em; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--blue-edge); }
-.org { position: relative; height: 322px; margin: 12px 0 0; }
+.org { position: relative; height: 330px; margin: 12px 0 26px; }
 .orgsvg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .orgsvg path { fill: none; stroke: var(--edge); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .role { position: absolute; width: 47%; padding: 10px 12px; border: 2px solid var(--blue-edge); background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); }
 .role b { display: block; font-size: 1.02rem; line-height: 1.2; }
 .role span { display: block; font-size: .88rem; color: var(--muted); margin-top: 3px; line-height: 1.25; }
 .r-head { left: 26%; top: 0; width: 48%; background: var(--blue-bg); }
-.r-mgr { left: 0; top: 60%; } .r-ana { right: 0; top: 60%; }
-.around { position: relative; display: grid; gap: 8px; margin-top: 18px; padding: 12px 14px 12px; border: 2px dashed var(--edge); border-radius: 14px; font-size: .95rem; color: var(--muted); }
-.around::before { content: ""; position: absolute; left: 50%; top: -20px; height: 18px; border-left: 2px solid var(--edge); }
-.alabel { font-weight: 700; color: var(--ink); font-size: 1rem; }
-.achips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.achips li { padding: 2px 10px; border: 1.5px solid var(--blue-edge); border-radius: 999px; background: var(--blue-bg); color: var(--blue-ink); font-size: .85rem; font-weight: 700; }
-.awith { margin: 0; line-height: 1.3; }
+.r-mgr, .r-ana { top: 60%; height: 122px; box-sizing: border-box; } .r-mgr { left: 0; } .r-ana { right: 0; }
+.around { display: grid; gap: 8px; margin-top: 22px; font-size: .98rem; color: var(--muted); }
 .squadchips i { font-style: normal; border: 2px dashed var(--edge); border-radius: 999px; padding: 3px 12px; color: var(--ink); }
 .actions { margin-top: 4vh; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .hint { color: var(--muted); font-size: .95rem; }
@@ -508,8 +503,6 @@ dialog form { margin-top: 14px; }
 
 h1, h2, h3 { font-weight: 900; letter-spacing: -.005em; }
 .btn, .seg, .mv, .chip { font-weight: 700; }
-.around p.awith { font-size: .92rem; line-height: 1.3; color: var(--muted); }
-.around p.alabel { font-size: 1rem; }
 
 /* ---- month: no key results panel, release controls ---- */
 .mwrap { grid-template-columns: minmax(0, 1fr); }
