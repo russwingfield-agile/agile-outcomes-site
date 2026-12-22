@@ -223,7 +223,7 @@ export function renderQuarter(root, ctx) {
     <h1 id="qh" class="sr-only" tabindex="-1">${close ? 'Close-out and next quarter' : 'The quarter: last quarter reviewed, next quarter planned'}</h1>
     <div class="qgrid" data-act-scope="${cfg.act}">
       <section class="qleft" aria-label="${cfg.title[0]}, ${cfg.title[1]}">
-        <header class="qhead"><p class="eyebrow">${cfg.title[0]}</p><h2>${cfg.title[1]}</h2>${cfg.locked ? '<p class="faint small">The quarter has started: these choices are locked in.</p>' : close ? '<p class="faint small">Next quarter is already half shaped from what we learned. Change any of it: drag a card between the lanes, or use the buttons on the card.</p>' : '<p class="faint small">Choose what carries forward. Proposals are pre-selected. Drag a card between the lanes, or use the buttons on the card.</p>'}</header>
+        <header class="qhead"><p class="eyebrow">${cfg.title[0]}</p><h2>${cfg.title[1]}</h2>${cfg.locked ? '<p class="faint small">The quarter has started: these choices are locked in.</p>' : close ? '<p class="faint small">Next quarter is already half shaped from what we learned. Change any of it: drag a card between the lanes, or use the buttons on the card.</p>' : ''}</header>
         ${left}
       </section>
       <section class="qright" aria-label="${cfg.nextTitle[0]}, ${cfg.nextTitle[1]}">
