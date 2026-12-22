@@ -38,7 +38,7 @@ h1, h2, h3, .hl-num, .stat b, .ctitle, .card b { font-family: var(--font); }
 /* top bar: white, with the brand red rule across the top */
 .topbar { background: var(--panel); border-top: 4px solid var(--brand); border-bottom: 1px solid var(--line); }
 .topbar h1 { color: var(--ink); font-weight: 700; letter-spacing: -.01em; }
-.hl-num { color: var(--brand); font-weight: 900; letter-spacing: -.02em; }
+.hl-num { color: var(--navy); font-weight: 900; letter-spacing: -.02em; }
 .hl-label, .sechead { color: var(--muted); font-weight: 700; }
 .stat { background: var(--panel2); border-color: var(--line); border-radius: 10px; }
 .stat.good { background: var(--good-bg); } .stat.bad { background: var(--bad-bg); }
