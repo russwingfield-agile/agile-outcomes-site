@@ -41,7 +41,7 @@ function improvement(s, d) {
 const MEASURES = [
   { id: 'cycleTime', label: 'Cycle time', unit: 'days', better: -1 },
   { id: 'wip', label: 'Work in progress', unit: 'items', better: -1 },
-  { id: 'throughput', label: 'Throughput', unit: 'threads', better: 0 },
+  { id: 'throughput', label: 'Throughput', unit: 'threads a month', better: 0 },
   { id: 'predictability', label: 'Predictability', unit: '% delivered of planned', better: 0, target: 100 },
   { id: 'blockerAge', label: 'Blocker age', unit: 'days', better: -1 },
   { id: 'escaped', label: 'Escaped defects', unit: 'count', better: -1 },
@@ -111,7 +111,7 @@ function measurement(s, d) {
     const moved = Math.abs(pred - kr.start) > 1e-9;
     const pr = E.progressOf(kr, pred), ar = E.progressOf(kr, act);
     return { kr, pred, act, moved, diff: ar - pr };
-  }).filter((g) => g.moved);
+  });
   return `<section class="spot" aria-labelledby="spt3">
     <h2 id="spt3">Measurement: the actuals arrive</h2>
     <div class="spotgrid wide">
@@ -123,7 +123,7 @@ function measurement(s, d) {
       <div>
         <section class="settle" aria-labelledby="sth"><h3 id="sth">Key results: a separate set of measures</h3>
           <p class="faint small">They are set for the quarter and belong to no one team. Each settles against what we predicted.</p>
-          <ul>${gap.map((g) => `<li><span class="code">${g.kr.code}</span><span class="sn">${esc(g.kr.name)}</span><span class="sv">predicted <b>${fmtVal(g.kr, g.pred)}</b>, measured <b>${fmtVal(g.kr, g.act)}</b></span><span class="sg ${g.diff < -0.05 ? 'short' : g.diff > 0.05 ? 'over' : 'near'}"><span aria-hidden="true">${g.diff < -0.05 ? '\u25BC' : g.diff > 0.05 ? '\u25B2' : '\u2248'}</span> ${g.diff < -0.05 ? 'short' : g.diff > 0.05 ? 'over' : 'near'}</span></li>`).join('') || '<li class="faint">Nothing released against a key result yet.</li>'}</ul>
+          <ul>${gap.map((g) => `<li><span class="code">${g.kr.code}</span><span class="sn">${esc(g.kr.name)}</span>${g.moved ? `<span class="sv">predicted <b>${fmtVal(g.kr, g.pred)}</b>, measured <b>${fmtVal(g.kr, g.act)}</b></span><span class="sg ${g.diff < -0.05 ? 'short' : g.diff > 0.05 ? 'over' : 'near'}"><span aria-hidden="true">${g.diff < -0.05 ? '\u25BC' : g.diff > 0.05 ? '\u25B2' : '\u2248'}</span> ${g.diff < -0.05 ? 'short' : g.diff > 0.05 ? 'over' : 'near'}</span>` : `<span class="sv">no work released against it, still <b>${fmtVal(g.kr, g.act)}</b></span><span class="sg near">\u2013 not moved</span>`}</li>`).join('') || '<li class="faint">No key results this quarter.</li>'}</ul>
         </section>
       </div>
     </div>

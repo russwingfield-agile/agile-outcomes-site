@@ -136,11 +136,11 @@ function capacityBars() {
 
 function renderCloseOut(root, ctx) {
   const s = ctx.state;
-  const outs = closeOut(s);
+  const outs = closeOut(s).sort((a, b) => a.kr.code.localeCompare(b.kr.code, undefined, { numeric: true }));
   const rows = outs.map((o) => ({
     kr: o.kr, start: o.kr.start, target: o.kr.target, result: o.result, predicted: o.predicted, state: o.state,
     series: E.krSeries(data, o.kr, derive(s).play.released, 12),
-    reason: o.state === 'under' ? o.kr.why1 || 'Fell short of the prediction' : o.state === 'over' ? overshootNote(o.kr) : '',
+    reason: Math.abs(o.predicted - o.kr.start) < 1e-9 ? '' : o.state === 'under' ? o.kr.why1 || 'Fell short of the prediction' : o.state === 'over' ? overshootNote(o.kr) : '',
   }));
   const unfinished = data.workItems.filter((i) => sched.items[i.id].finishSprint === null);
   const pend = outs.filter((o) => Math.abs(o.pending) > 1e-9);
@@ -161,7 +161,7 @@ function renderCloseOut(root, ctx) {
       <p class="faint">Solid line: measured. Dotted line: what we predicted when the work was released. Dashed line: the target.</p>
       <p class="cosum">${counts.map(([k, n]) => `<span class="verdict ${k}"><span aria-hidden="true">${VERDICT[k].icon}</span> ${n} ${VERDICT[k].text.toLowerCase()}</span>`).join(' ')}</p></header>
     <ul class="cogrid">${cards}</ul>
-    <footer class="qfoot"><p class="trace">${data.workItems.length - unfinished.length} of ${data.workItems.length} work items finished; ${unfinished.length} carry over.${pend.length ? ` Late releases are still being measured: ${pend.map((o) => o.kr.code).join(', ')}.` : ''}</p><span class="spacer"></span>
+    <footer class="qfoot"><span class="spacer"></span>
       <button type="button" class="btn primary big" data-act="outro">What I would focus on <span aria-hidden="true">\u2192</span></button></footer>
   </section>`;
   root.onclick = (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ctx.act(b.dataset.act, { ...b.dataset }); };
@@ -188,7 +188,7 @@ export function renderQuarter(root, ctx) {
     if (!s.q2) s.q2 = E.proposeCarry(krs, results, (id) => krs.find((k) => k.id === id).continues2);
     const rows = outs.map((o) => ({
       kr: o.kr, start: o.kr.start, target: o.kr.target, result: o.result, predicted: o.predicted, state: o.state, series: E.krSeries(data, o.kr, derive(s).play.released, 12),
-      reason: o.state === 'under' ? o.kr.why1 || 'Fell short of the prediction' : o.state === 'over' ? overshootNote(o.kr) : '',
+      reason: Math.abs(o.predicted - o.kr.start) < 1e-9 ? '' : o.state === 'under' ? o.kr.why1 || 'Fell short of the prediction' : o.state === 'over' ? overshootNote(o.kr) : '',
     }));
     const next = E.nextQuarter(krs, results, s.q2, s.q2add.map((id) => CAND[id]).filter(Boolean));
     cfg = {
