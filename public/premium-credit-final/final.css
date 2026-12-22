@@ -160,7 +160,7 @@ kbd { font: 600 .72rem var(--mono); padding: 1px 6px; border: 1px solid var(--ed
 .nkr.new { border-left-style: double; }
 .nkr .krname { font-size: 1rem; }
 .tag { font-size: .76rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; border: 1.5px solid var(--edge); color: var(--muted); }
-.tag.reshape::before { content: "\21BB "; } .tag.carry::before { content: "\2192 "; } .tag.new::before { content: "+ "; }
+.tag.reshape::before { content: "\21BB"; margin-right: .4em; } .tag.carry::before { content: "\2192"; margin-right: .4em; } .tag.new::before { content: "+"; margin-right: .4em; }
 .flag { margin-top: 4px; font-size: .88rem; color: var(--orange); font-weight: 600; }
 .flag span { display: inline-block; width: 1.2em; height: 1.2em; border: 1.5px solid currentColor; border-radius: 50%; text-align: center; line-height: 1.05em; font-size: .85em; margin-right: 4px; }
 .adds h3, .caps h3 { font-size: .95rem; margin: 8px 0 6px; }
